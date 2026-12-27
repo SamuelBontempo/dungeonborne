@@ -1,0 +1,282 @@
+--!strict
+-- StatusService: gerencia as variáveis de cada player no servidor
+-- (status vitais, atributos e progressão como LVL/EXP).
+-- Os valores também ficam expostos como Attributes no Player
+-- (ex.: player:GetAttribute("HP"), player:GetAttribute("MaxHP"), player:GetAttribute("LVL")),
+-- assim o client consegue ler sem precisar de RemoteEvents.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local RPGConfig = require(ReplicatedStorage.Shared.RPGConfig)
+
+type StatDefinition = RPGConfig.StatDefinition
+type StatusData = RPGConfig.StatusData
+
+local StatusService = {}
+
+local statusByPlayer: { [Player]: StatusData } = {}
+local characterConnections: { [Player]: { RBXScriptConnection } } = {}
+local applyingToHumanoid: { [Player]: boolean } = {}
+
+-- Lookup por nome de variável (HP, MP, STR, LVL, EXP, ...).
+local definitions: { [string]: StatDefinition } = {}
+for _, definition in RPGConfig.Stats do
+	definitions[definition.Name] = definition
+end
+
+local function isValidNumber(value: any): boolean
+	return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
+end
+
+local function maxNameFor(statName: string): string
+	return "Max" .. statName
+end
+
+-- Aplica o limite mínimo (quando definido) de uma variável simples.
+local function clampPlainValue(definition: StatDefinition, value: number): number
+	if definition.Min then
+		return math.max(definition.Min, value)
+	end
+	return value
+end
+
+-- Descobre qual variável "statName" representa.
+-- Retorna (definição, isMax) ou (nil, false) se o nome não existir.
+local function resolveStat(statName: string): (StatDefinition?, boolean)
+	local definition = definitions[statName]
+	if definition then
+		return definition, false
+	end
+
+	local baseName = string.match(statName, "^Max(.+)$")
+	if baseName then
+		local baseDefinition = definitions[baseName]
+		if baseDefinition and baseDefinition.Kind == "Vital" then
+			return baseDefinition, true
+		end
+	end
+
+	return nil, false
+end
+
+local function buildDefaultStatus(): StatusData
+	local status: StatusData = {}
+	for _, definition in RPGConfig.Stats do
+		status[definition.Name] = definition.Default
+		if definition.Kind == "Vital" then
+			status[maxNameFor(definition.Name)] = definition.Default
+		end
+	end
+	return status
+end
+
+-- Aplica dados salvos em cima dos padrões (ignora campos inválidos/desconhecidos).
+local function applySavedData(status: StatusData, saved: StatusData)
+	for _, definition in RPGConfig.Stats do
+		local savedValue = saved[definition.Name]
+		if definition.Kind == "Vital" then
+			local maxName = maxNameFor(definition.Name)
+			local savedMax = saved[maxName]
+			if isValidNumber(savedMax) then
+				status[maxName] = math.max(0, savedMax)
+			end
+			if isValidNumber(savedValue) then
+				status[definition.Name] = math.clamp(savedValue, 0, status[maxName])
+			end
+		elseif isValidNumber(savedValue) then
+			status[definition.Name] = clampPlainValue(definition, savedValue)
+		end
+	end
+end
+
+local function syncAttributes(player: Player, status: StatusData)
+	for _, definition in RPGConfig.Stats do
+		player:SetAttribute(definition.Name, status[definition.Name])
+		if definition.Kind == "Vital" then
+			local maxName = maxNameFor(definition.Name)
+			player:SetAttribute(maxName, status[maxName])
+		end
+	end
+end
+
+local function getHumanoid(player: Player): Humanoid?
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	return character:FindFirstChildOfClass("Humanoid")
+end
+
+local function disconnectCharacter(player: Player)
+	local connections = characterConnections[player]
+	if not connections then
+		return
+	end
+	characterConnections[player] = nil
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+end
+
+local function applyHealthToHumanoid(player: Player, status: StatusData)
+	local humanoid = getHumanoid(player)
+	if not humanoid then
+		return
+	end
+
+	applyingToHumanoid[player] = true
+	local ok, err = pcall(function()
+		humanoid.MaxHealth = status.MaxHP
+		humanoid.Health = status.HP
+	end)
+	applyingToHumanoid[player] = nil
+
+	if not ok then
+		warn(string.format("[StatusService] Falha ao aplicar HP em %s: %s", player.Name, tostring(err)))
+	end
+end
+
+-- Cria as variáveis do player (chamado quando o player entra).
+-- Se "savedData" for passado (dados carregados do DataStore), aplica em cima dos padrões.
+function StatusService.Create(player: Player, savedData: StatusData?): StatusData
+	local existing = statusByPlayer[player]
+	if existing then
+		return existing
+	end
+
+	local status = buildDefaultStatus()
+	if savedData then
+		applySavedData(status, savedData)
+	end
+	statusByPlayer[player] = status
+	syncAttributes(player, status)
+	return status
+end
+
+-- Retorna uma cópia da tabela de variáveis do player (ou nil se ainda não foi criada).
+-- Por ser uma cópia, alterá-la não muda os valores de verdade: use Set/Add.
+function StatusService.Get(player: Player): StatusData?
+	local status = statusByPlayer[player]
+	if not status then
+		return nil
+	end
+	return table.clone(status)
+end
+
+-- Retorna uma variável específica (ex.: "HP", "MaxHP", "STR", "LVL", "EXP").
+function StatusService.GetStat(player: Player, statName: string): number?
+	local status = statusByPlayer[player]
+	if not status then
+		return nil
+	end
+	return status[statName]
+end
+
+-- Define uma variável. Aceita status atuais ("HP", "MP", "SP"), atributos ("STR", ...),
+-- progressão ("LVL", "EXP") e os máximos vitais ("MaxHP", "MaxMP", "MaxSP").
+-- Retorna true se aplicou.
+function StatusService.Set(player: Player, statName: string, value: number): boolean
+	local status = statusByPlayer[player]
+	if not status or not isValidNumber(value) then
+		return false
+	end
+
+	local definition, isMax = resolveStat(statName)
+	if not definition then
+		return false
+	end
+
+	if definition.Kind ~= "Vital" then
+		local clamped = clampPlainValue(definition, value)
+		status[statName] = clamped
+		player:SetAttribute(statName, clamped)
+		return true
+	end
+
+	if isMax then
+		local newMax = math.max(0, value)
+		status[statName] = newMax
+		player:SetAttribute(statName, newMax)
+		-- Se o máximo caiu abaixo do atual, ajusta o atual junto.
+		if status[definition.Name] > newMax then
+			status[definition.Name] = newMax
+			player:SetAttribute(definition.Name, newMax)
+		end
+	else
+		local clamped = math.clamp(value, 0, status[maxNameFor(statName)])
+		status[statName] = clamped
+		player:SetAttribute(statName, clamped)
+	end
+
+	if definition.Name == "HP" then
+		applyHealthToHumanoid(player, status)
+	end
+	return true
+end
+
+-- Soma (ou subtrai, com valor negativo) uma variável.
+function StatusService.Add(player: Player, statName: string, amount: number): boolean
+	local status = statusByPlayer[player]
+	if not status or not isValidNumber(amount) or type(status[statName]) ~= "number" then
+		return false
+	end
+	return StatusService.Set(player, statName, status[statName] + amount)
+end
+
+-- Conecta os status ao personagem (Humanoid): MaxHP vira MaxHealth e HP vira Health.
+function StatusService.BindCharacter(player: Player, character: Model)
+	local status = statusByPlayer[player]
+	if not status then
+		return
+	end
+
+	disconnectCharacter(player)
+
+	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 5)
+	if not humanoid or not humanoid:IsA("Humanoid") then
+		return
+	end
+
+	-- O player pode ter saído ou trocado de personagem durante a espera acima.
+	if statusByPlayer[player] ~= status then
+		return
+	end
+
+	-- Se o personagem anterior morreu (HP zerado), o novo nasce com HP cheio.
+	if status.HP <= 0 then
+		status.HP = status.MaxHP
+		player:SetAttribute("HP", status.HP)
+	end
+
+	local connections: { RBXScriptConnection } = {}
+	characterConnections[player] = connections
+
+	-- Dano/cura no Humanoid refletem no status HP.
+	table.insert(connections, humanoid.HealthChanged:Connect(function(newHealth: number)
+		if applyingToHumanoid[player] then
+			return
+		end
+		local currentStatus = statusByPlayer[player]
+		if not currentStatus then
+			return
+		end
+		local clamped = math.clamp(newHealth, 0, currentStatus.MaxHP)
+		currentStatus.HP = clamped
+		player:SetAttribute("HP", clamped)
+	end))
+
+	table.insert(connections, character.Destroying:Connect(function()
+		disconnectCharacter(player)
+	end))
+
+	applyHealthToHumanoid(player, status)
+end
+
+-- Limpa os dados do player (chamado quando o player sai).
+function StatusService.Destroy(player: Player)
+	disconnectCharacter(player)
+	statusByPlayer[player] = nil
+	applyingToHumanoid[player] = nil
+end
+
+return StatusService

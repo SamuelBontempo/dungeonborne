@@ -1,0 +1,20 @@
+{
+  "properties": {
+    "ExplorerIconContent": {
+      "Content": "None"
+    },
+    "SerializedOverrides": {
+      "BinaryString": ""
+    }
+  },
+  "attributes": {
+    "Color": {
+      "Color3": [
+        0.28235295,
+        0.23921569,
+        0.20392157
+      ]
+    },
+    "Material": "Fabric"
+  }
+}
