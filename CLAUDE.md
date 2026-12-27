@@ -31,7 +31,8 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 - `src/client/Animacoes.client.luau`: animacoes procedurais (por codigo, sem AnimationId) de andar, correr, parado, pular, cair, aterrissar, sentar e escalar. Ajustes no CONFIG do topo.
 - Cada cliente anima todos os jogadores escrevendo em Motor6D.Transform no PreSimulation. AnimationTracks de prioridade Action sem loop (ataques) passam por cima em bracos, cabeca e cintura, nao nas pernas nem no Torso.
 - Shift alterna andar (10) e correr (21). O Shift Lock foi desligado por usar a mesma tecla. A corrida ainda nao gasta SP.
-- Testado so em simulacao fora do Studio; falta conferir no jogo.
+- Sem junta de tornozelo (removida a pedido do Samuel). O codigo aceita cotovelo e joelho, mas o personagem R6 atual nao tem.
+- Velocidade, giro e contato com o chao sao filtrados para reduzir tremidas; falta conferir no jogo.
 
 ### Observacoes
 - As calcas sao as pecas mais simples (camisa e bota cobrem boa parte das pernas); candidatas ao proximo polimento.
