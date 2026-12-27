@@ -66,6 +66,7 @@
         "CameraMaxZoomDistance": 128.0,
         "CharacterBreakJointsOnDeath": false,
         "CharacterUseJumpPower": false,
+        "EnableMouseLockOption": false,
         "LoadCharacterAppearance": false,
         "SerializedOverrides": {
           "BinaryString": ""

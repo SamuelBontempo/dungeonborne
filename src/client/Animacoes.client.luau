@@ -1,0 +1,866 @@
+--!nonstrict
+--[[
+	ANIMAÇÕES PROCEDURAIS + CORRIDA
+	- Shift liga/desliga o modo corrida.
+	- Andar, correr, parado, pular, cair, aterrissar, sentar e escalar são calculados
+	  por código (não precisa publicar animação nem usar AnimationId).
+	- Cada cliente anima TODOS os jogadores, então todo mundo vê as animações.
+	- Precisa que o modelo seja ligado por Motor6D e olhe para a frente do HumanoidRootPart.
+]]
+
+local CONFIG = {
+	VelocidadeAndar = 10,
+	VelocidadeCorrer = 21,
+	Aceleracao = 45, -- studs/s² na troca entre andar e correr
+	ModoShift = "Alternar", -- "Alternar" (aperta e troca) ou "Segurar" (corre só segurando)
+
+	-- Estilo: 1 = padrão, 0 = sem efeito, 1.5 = exagerado
+	Balanco = 1, -- amplitude de braços e pernas
+	Inclinacao = 1, -- corpo inclinando na corrida, nas curvas e ao frear
+	Impacto = 1, -- quanto o corpo afunda ao aterrissar
+
+	-- Quantos studs o personagem anda em 1 ciclo (2 passos), para uma perna de 2 studs.
+	-- Pé deslizando no chão? Diminua. Passinhos rápidos demais? Aumente.
+	PassadaAndar = 5.4,
+	PassadaCorrer = 10,
+
+	DistanciaMaxima = 250, -- não anima personagens mais longe que isso da câmera
+	MostrarDiagnostico = true, -- escreve no Output quais partes foram reconhecidas
+
+	-- Só preencha se o diagnóstico disser que não reconheceu alguma parte.
+	-- Valores: "torso", "head", "arm", "hand", "leg", "foot" ou "ignorar"
+	-- Exemplo: ["Cubo3"] = "arm",
+	NomesDasPartes = {} :: { [string]: string },
+}
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local localPlayer = Players.LocalPlayer
+local rad, sin, cos, abs, max, min, pi = math.rad, math.sin, math.cos, math.abs, math.max, math.min, math.pi
+local TAU = pi * 2
+local IDENTITY = CFrame.new()
+
+local function lerp(a, b, t)
+	return a + (b - a) * t
+end
+
+local function smoothstep(a, b, x)
+	local t = math.clamp((x - a) / (b - a), 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+-- Suavização que funciona igual em qualquer FPS
+local function damp(current, target, rate, dt)
+	return target + (current - target) * math.exp(-rate * dt)
+end
+
+local function angles(x, y, z)
+	return CFrame.fromEulerAnglesYXZ(rad(x), rad(y), rad(z))
+end
+
+--------------------------------------------------------------------------------
+-- RECONHECIMENTO DO MODELO
+--------------------------------------------------------------------------------
+
+local ACCENTS = {
+	["á"] = "a", ["ã"] = "a", ["â"] = "a", ["é"] = "e", ["ê"] = "e", ["í"] = "i", ["ó"] = "o", ["ç"] = "c",
+	["Á"] = "a", ["Ã"] = "a", ["Â"] = "a", ["É"] = "e", ["Ê"] = "e", ["Í"] = "i", ["Ó"] = "o", ["Ç"] = "c",
+}
+
+-- A ordem importa: "LeftHand" tem que virar mão antes de qualquer outra coisa
+local PATTERNS = {
+	{ "foot", { "foot", "feet", "^pe$", "^pe[de]", "ankle" } },
+	{ "hand", { "hand", "^mao", "mao$", "wrist" } },
+	{ "head", { "head", "cabeca", "neck", "pescoco" } },
+	{ "arm", { "arm", "braco", "shoulder", "ombro", "elbow", "cotovelo" } },
+	{ "leg", { "leg", "perna", "thigh", "coxa", "shin", "calf", "canela", "knee", "joelho" } },
+	{ "torso", { "torso", "tronco", "corpo", "body", "chest", "peito", "waist", "cintura", "hips", "pelvis", "quadril", "spine" } },
+}
+
+local function kindFromName(name)
+	if CONFIG.NomesDasPartes[name] then
+		return CONFIG.NomesDasPartes[name]
+	end
+	local clean = name
+	for from, to in ACCENTS do
+		clean = clean:gsub(from, to)
+	end
+	clean = clean:lower():gsub("[^%a]", "")
+	for _, entry in PATTERNS do
+		for _, pattern in entry[2] do
+			if clean:find(pattern) then
+				return entry[1]
+			end
+		end
+	end
+	return nil
+end
+
+-- Metade da altura (eixo Y) e da profundidade (eixo Z) de uma parte, vista pelo personagem
+local function halfExtents(cf, size)
+	local r, u, l = cf.RightVector, cf.UpVector, cf.LookVector
+	return (abs(r.Y) * size.X + abs(u.Y) * size.Y + abs(l.Y) * size.Z) / 2,
+		(abs(r.Z) * size.X + abs(u.Z) * size.Y + abs(l.Z) * size.Z) / 2
+end
+
+local function buildRig(character, root)
+	local motorsByPart0 = {}
+	for _, motor in character:GetDescendants() do
+		if motor:IsA("Motor6D") and motor.Part0 and motor.Part1 then
+			local inTool = motor.Part1:FindFirstAncestorOfClass("Tool") or motor.Part1:FindFirstAncestorOfClass("Accessory")
+			if not inTool then
+				motorsByPart0[motor.Part0] = motorsByPart0[motor.Part0] or {}
+				table.insert(motorsByPart0[motor.Part0], motor)
+			end
+		end
+	end
+
+	-- Percorre o esqueleto a partir do root guardando a pose de descanso de tudo
+	local joints, unknown = {}, {}
+	local visited = { [root] = true }
+	local rig = { root = root, joints = joints, leg = {}, arm = {} }
+
+	local function visit(part0, rest0, parentJoint)
+		local motors = motorsByPart0[part0] or {}
+		-- De cima para baixo: garante coxa antes de canela mesmo se tudo sai do mesmo ponto
+		table.sort(motors, function(a, b)
+			local heightA = (rest0 * a.C0 * a.C1:Inverse()).Position.Y
+			return heightA > (rest0 * b.C0 * b.C1:Inverse()).Position.Y
+		end)
+		for _, motor in motors do
+			local part1 = motor.Part1
+			if not visited[part1] then
+				visited[part1] = true
+				local pivot = (rest0 * motor.C0).Position
+				local rest = rest0 * motor.C0 * motor.C1:Inverse()
+				local kind = kindFromName(part1.Name) or kindFromName(motor.Name)
+				local halfY, halfZ = halfExtents(rest, part1.Size)
+
+				local joint = {
+					motor = motor, part0 = part0, part1 = part1, rest = rest, rest0 = rest0,
+					c0Inv = motor.C0:Inverse(), c1 = motor.C1, parent = parentJoint,
+					pivot = pivot, kind = kind, halfY = halfY, halfZ = halfZ, delta = IDENTITY,
+				}
+				table.insert(joints, joint)
+
+				if kind == "torso" then
+					if not rig.torso then
+						joint.role, rig.torso = "torso", joint
+					elseif not rig.waist then
+						joint.role, rig.waist = "waist", joint
+					end
+				elseif kind == "head" then
+					if not rig.head then
+						joint.role, rig.head = "head", joint
+					end
+				elseif kind == "arm" or kind == "leg" or kind == "foot" then
+					-- O lado vem da posição, não do nome: +X é a direita do personagem
+					local side = if rest.Position.X >= 0 then 1 else -1
+					local group = if kind == "arm" then rig.arm else rig.leg
+					local limb = group[side] or {}
+					group[side] = limb
+					if kind == "foot" then
+						if not limb.foot then
+							joint.role, limb.foot = "foot", joint
+						end
+					elseif not limb.upper then
+						joint.role, limb.upper = "upper", joint
+					elseif not limb.lower then
+						joint.role, limb.lower = "lower", joint
+					end
+					joint.side, joint.limb = side, limb
+				elseif not kind then
+					table.insert(unknown, part1.Name)
+				end
+
+				visit(part1, rest, joint)
+			end
+		end
+	end
+	visit(root, IDENTITY, nil)
+
+	-- Se a junta foi criada no meio da parte, gira a partir do topo dela (ombro/quadril)
+	for _, group in { rig.arm, rig.leg } do
+		for side, limb in group do
+			if not limb.upper then
+				if limb.foot then
+					limb.foot.role = nil
+				end
+				group[side] = nil
+				continue
+			end
+			for _, joint in { limb.upper, limb.lower } do
+				local center = joint.rest.Position
+				if (joint.pivot - center).Magnitude < joint.halfY * 0.3 then
+					local inset = if group == rig.arm then min(joint.halfZ, joint.halfY) else 0
+					joint.pivot = center + Vector3.new(0, joint.halfY - inset, 0)
+				end
+			end
+		end
+	end
+
+	-- No R6 a junta da perna fica na lateral; centraliza para ela não afundar ao abrir
+	for _, limb in rig.leg do
+		local pivot, center = limb.upper.pivot, limb.upper.rest.Position
+		limb.upper.pivot = Vector3.new(center.X, pivot.Y, pivot.Z)
+	end
+
+	-- Medidas das pernas
+	local ground, hips, legs = math.huge, Vector3.zero, 0
+	for _, limb in rig.leg do
+		for _, joint in { limb.upper, limb.lower or limb.upper, limb.foot or limb.upper } do
+			ground = min(ground, joint.rest.Position.Y - joint.halfY)
+		end
+		hips += limb.upper.pivot
+		legs += 1
+	end
+	if legs > 0 then
+		rig.hips = hips / legs
+		rig.legLength = max(rig.hips.Y - ground, 0.1)
+	else
+		rig.hips = Vector3.zero
+		rig.legLength = 2
+		ground = -root.Size.Y / 2 - 2
+	end
+	rig.ground = ground
+	rig.scale = rig.legLength / 2
+	for _, limb in rig.leg do
+		if limb.lower then
+			limb.shin = max(limb.lower.pivot.Y - ground, 0.05)
+			limb.thigh = max(limb.upper.pivot.Y - limb.lower.pivot.Y, 0.05)
+		end
+	end
+	rig.unknown = unknown
+	return rig
+end
+
+local function printDiagnostics(character, rig)
+	local function name(joint)
+		return joint and joint.part1.Name or "-"
+	end
+	print("[Animacoes] Modelo de " .. character.Name .. ":")
+	print("  tronco: " .. name(rig.torso) .. " | cintura: " .. name(rig.waist) .. " | cabeça: " .. name(rig.head))
+	for _, side in { -1, 1 } do
+		local arm, leg = rig.arm[side] or {}, rig.leg[side] or {}
+		print(
+			(if side == 1 then "  lado direito" else "  lado esquerdo")
+				.. " -> braço: " .. name(arm.upper) .. " / " .. name(arm.lower)
+				.. " | perna: " .. name(leg.upper) .. " / " .. name(leg.lower) .. " / " .. name(leg.foot)
+		)
+	end
+	if #rig.unknown > 0 then
+		warn("[Animacoes] Partes não reconhecidas (ficam paradas): " .. table.concat(rig.unknown, ", "))
+	end
+	if not (rig.leg[1] and rig.leg[-1] and rig.arm[1] and rig.arm[-1]) then
+		warn("[Animacoes] Faltou braço ou perna. O modelo usa Motor6D? Ajuste CONFIG.NomesDasPartes se for só o nome.")
+		for _, item in character:GetDescendants() do
+			if item:IsA("JointInstance") or item:IsA("WeldConstraint") then
+				print("   ", item.ClassName, item.Name, tostring(item.Part0), "->", tostring(item.Part1))
+			end
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- POSES
+-- Cada pose é uma tabela de números (graus e studs), então dá para misturar
+-- qualquer uma com qualquer outra. Convenções: perna/braço X+ = para a frente,
+-- Z+ = para fora do corpo; tronco/cabeça X- = inclinado para a frente.
+--------------------------------------------------------------------------------
+
+local function newPose()
+	return {
+		x = 0, hop = 0, pitch = 0, yaw = 0, roll = 0, -- quadril
+		chestX = 0, chestY = 0, chestZ = 0, -- peito, somado ao quadril
+		headX = 0, headY = 0, headZ = 0,
+		legXR = 0, legXL = 0, legZR = 0, legZL = 0, kneeR = 0, kneeL = 0,
+		footR = 0, footL = 0, liftR = 0, liftL = 0,
+		armXR = 0, armXL = 0, armZR = 0, armZL = 0, armYR = 0, armYL = 0,
+		elbowR = 0, elbowL = 0, crouch = 0,
+	}
+end
+
+local function blendInto(target, other, weight)
+	if weight > 0.001 then
+		for key, value in other do
+			target[key] = lerp(target[key], value, weight)
+		end
+	end
+end
+
+local function idlePose(p, t)
+	local breath = sin(t * 1.9)
+	local late = sin(t * 1.9 - 0.7)
+	local shift = sin(t * 0.55)
+	p.crouch = 0.022 * (1 - breath)
+	p.x, p.hop = shift * 0.03, 0
+	p.pitch, p.yaw, p.roll = 0, shift * 1.5, 0
+	p.chestX, p.chestY, p.chestZ = breath * 1.3, shift * 1.5, shift * -0.8
+	p.headX, p.headY, p.headZ = late * -1.6, sin(t * 0.37) * 7 * smoothstep(0.1, 0.8, abs(sin(t * 0.21))), shift * 1.2
+	p.legXR, p.legXL, p.legZR, p.legZL = 1, -1, 2, 2
+	p.kneeR, p.kneeL, p.footR, p.footL, p.liftR, p.liftL = 3, 3, 0, 0, 0, 0
+	p.armXR, p.armXL = late * 2.5, late * -1.5 + 1
+	p.armZR, p.armZL = 4.5 + late * 1.8, 4.5 + late * 1.8
+	p.armYR, p.armYL, p.elbowR, p.elbowL = 0, 0, 9 + late * 2, 9 + late * 2
+end
+
+-- Um passo: no apoio o pé vai para trás em velocidade constante (não patina);
+-- no ar ele volta para a frente em arco.
+local function legCycle(phase, duty)
+	local u = (phase / TAU) % 1
+	if u < duty then
+		local k = u / duty
+		return 1 - 2 * k, 0, 0, sin(pi * k)
+	end
+	local k = (u - duty) / (1 - duty)
+	return -cos(pi * k), sin(pi * k), sin(pi * (1 - (1 - k) ^ 1.4)), 0
+end
+
+-- run: 0 = andando, 1 = correndo (qualquer valor no meio funciona)
+local function movePose(p, phase, run, forward, side, scale)
+	local style = CONFIG.Balanco
+	local duty = lerp(0.58, 0.37, run)
+	local swing = lerp(34, 50, run) * style
+	local sideways = abs(side)
+
+	for _, s in { 1, -1 } do
+		local suffix = if s == 1 then "R" else "L"
+		local legPhase = if s == 1 then phase else phase + pi
+		local reach, air, kick, support = legCycle(legPhase, duty)
+		local angle = reach * swing + lerp(1, 4, run) + air * lerp(4, 16, run)
+
+		p["legX" .. suffix] = angle * forward
+		-- De lado as pernas abrem e fecham em vez de cruzarem uma na outra
+		p["legZ" .. suffix] = angle * side * s * 0.6 + lerp(1.5, 0.5, run) + sideways * 7
+		p["knee" .. suffix] = lerp(5, 14, run) + kick * lerp(46, 98, run) + support * lerp(5, 20, run)
+		p["lift" .. suffix] = air * lerp(0.2, 0.5, run) * scale * style
+		-- Ponta do pé cai na saída e levanta antes de pisar
+		p["foot" .. suffix] = kick * air * lerp(-14, -24, run) + max(reach, 0) * air * lerp(26, 20, run)
+
+		-- Braço oposto à perna, um tiquinho atrasado para não parecer robô
+		local armSwing = cos(legPhase + pi - lerp(0.42, 0.3, run))
+		local armAmount = lerp(30, 62, run) * style * lerp(1, 0.45, sideways)
+		p["armX" .. suffix] = armSwing * armAmount * lerp(-0.6, 1, smoothstep(-0.5, 0.2, forward)) + lerp(2, 6, run)
+		p["armZ" .. suffix] = lerp(5, 11, run) + abs(armSwing) * lerp(1, 5, run) + sideways * 6
+		-- Na frente o braço fecha em direção ao peito
+		p["armY" .. suffix] = s * max(armSwing, 0) * lerp(6, 20, run)
+		p["elbow" .. suffix] = lerp(16, 78, run) + armSwing * lerp(11, 20, run)
+	end
+
+	local stride = cos(phase - 0.12) -- 1 = perna direita na frente
+	local weightSide = sin(phase - 0.12) -- 1 = peso na perna direita
+	local step = cos(2 * (phase - pi * (duty + 0.5))) -- 1 = no ar, -1 = no meio do apoio
+
+	p.x = weightSide * lerp(0.09, 0.04, run) * scale
+	p.hop = run * 0.2 * (0.5 + 0.5 * step) * scale * style
+	p.crouch = run * 0.05 * (0.5 - 0.5 * step)
+
+	local lean = CONFIG.Inclinacao
+	p.pitch = (lerp(-1.5, -7, run) + step * lerp(0.4, 1.5, run)) * forward * lean
+	p.yaw = stride * lerp(5, 8, run) * forward
+	p.roll = weightSide * lerp(-2.2, -2.8, run) - side * lerp(2, 7, run) * lean
+	p.chestX = (lerp(-2, -10, run) - step * lerp(0.6, 2.2, run)) * forward * lean
+	p.chestY = -stride * lerp(13, 23, run) * forward * style
+	p.chestZ = weightSide * lerp(3.4, 4.5, run)
+
+	-- A cabeça segura o olhar na frente e balança com atraso
+	p.headX = -(p.pitch + p.chestX) * 0.85 + cos(2 * (phase - pi * (duty + 0.5)) - 0.9) * lerp(1.2, 2.6, run)
+	p.headY = -(p.yaw + p.chestY) * 0.9
+	p.headZ = -(p.roll + p.chestZ) * 0.8
+end
+
+local function airPose(p, rising, t, scale, speedRatio)
+	local flap = sin(t * 17) * (1 - rising)
+	p.x, p.hop, p.crouch = 0, 0, 0
+	p.pitch, p.yaw, p.roll = lerp(3, -5, rising) - speedRatio * 5, 0, 0
+	p.chestX, p.chestY, p.chestZ = lerp(-7, 5, rising), rising * 7, flap
+	p.headX, p.headY, p.headZ = lerp(-13, 9, rising), rising * -6, 0
+	p.legXR, p.legXL = lerp(26, 46, rising), lerp(-14, -20, rising)
+	p.legZR, p.legZL = lerp(7, 2, rising), lerp(7, 2, rising)
+	p.kneeR, p.kneeL = lerp(38, 78, rising), lerp(30, 24, rising)
+	p.footR, p.footL = lerp(8, -22, rising), lerp(-8, -34, rising)
+	p.liftR, p.liftL = lerp(0.12, 0.4, rising) * scale, 0
+	p.armXR, p.armXL = lerp(18, -38, rising), lerp(-8, 82, rising)
+	p.armZR, p.armZL = lerp(82, 20, rising) + flap * 11, lerp(82, 16, rising) - flap * 11
+	p.armYR, p.armYL = 0, 0
+	p.elbowR, p.elbowL = lerp(22, 48, rising), lerp(22, 38, rising)
+end
+
+local function sitPose(p, t)
+	idlePose(p, t)
+	p.crouch, p.x, p.yaw = 0, 0, 0
+	p.legXR, p.legXL, p.legZR, p.legZL = 90, 90, 3, 3
+	p.kneeR, p.kneeL = 88, 88
+	p.armXR, p.armXL = 28, 28
+end
+
+local function climbPose(p, phase, scale)
+	local a = sin(phase)
+	p.x, p.hop, p.crouch = 0, 0, 0
+	p.pitch, p.yaw, p.roll = -3, 0, a * 3
+	p.chestX, p.chestY, p.chestZ = 0, a * 7, a * 3
+	p.headX, p.headY, p.headZ = 14, a * -5, 0
+	p.armXR, p.armXL, p.armZR, p.armZL = 138 + a * 32, 138 - a * 32, 4, 4
+	p.armYR, p.armYL, p.elbowR, p.elbowL = 0, 0, 28 - a * 22, 28 + a * 22
+	p.legXR, p.legXL, p.legZR, p.legZL = 32 - a * 24, 32 + a * 24, 4, 4
+	p.kneeR, p.kneeL, p.footR, p.footL = 52 - a * 34, 52 + a * 34, 0, 0
+	p.liftR, p.liftL = (0.2 - a * 0.2) * scale, (0.2 + a * 0.2) * scale
+end
+
+--------------------------------------------------------------------------------
+-- APLICAÇÃO DA POSE NO MODELO
+--------------------------------------------------------------------------------
+
+local function rotateAbout(pivot, rotation)
+	return CFrame.new(pivot) * rotation * CFrame.new(-pivot)
+end
+
+-- Quanto o tornozelo gira, e o ângulo final do pé em relação ao chão
+local function footAngles(pose, suffix, hasKnee)
+	local level = pose["legX" .. suffix] - (if hasKnee then pose["knee" .. suffix] else 0)
+	local ankle = math.clamp(-level, -45, 60) + pose["foot" .. suffix]
+	return ankle, level + ankle
+end
+
+-- Desnível entre a pose atual e a perna esticada: mantém o pé de apoio no chão
+local function groundOffset(rig, pose, hipsRotation)
+	local best = -math.huge
+	for side, limb in rig.leg do
+		local suffix = if side == 1 then "R" else "L"
+		local tilt = rad(math.sqrt(pose["legX" .. suffix] ^ 2 + pose["legZ" .. suffix] ^ 2))
+		local reach
+		if limb.lower then
+			local shinAngle = rad(pose["legX" .. suffix] - pose["knee" .. suffix])
+			reach = limb.thigh * cos(tilt)
+			if limb.foot then
+				local _, footAngle = footAngles(pose, suffix, true)
+				local sole = limb.foot.halfY * 2
+				reach += (limb.shin - sole) * cos(shinAngle) + sole + limb.foot.halfZ * abs(sin(rad(footAngle)))
+			else
+				reach += limb.shin * cos(shinAngle) + limb.lower.halfZ * abs(sin(shinAngle))
+			end
+		else
+			reach = rig.legLength * cos(tilt) + limb.upper.halfZ * abs(sin(tilt)) - pose["lift" .. suffix]
+		end
+		-- O quadril inclinado levanta um lado e abaixa o outro
+		local arm = limb.upper.pivot - rig.hips
+		best = max(best, reach - (hipsRotation * arm).Y + arm.Y)
+	end
+	return if best == -math.huge then 0 else best - rig.legLength
+end
+
+local function applyPose(rig, pose, height, actionWeight)
+	-- Agachar: com joelho dobra a perna; perna de um bloco só entra no tronco
+	if pose.crouch > 0 then
+		for side, limb in rig.leg do
+			local suffix = if side == 1 then "R" else "L"
+			if limb.lower then
+				local bend = math.deg(math.acos(math.clamp(1 - pose.crouch, 0.3, 1)))
+				pose["legX" .. suffix] += bend
+				pose["knee" .. suffix] += bend * 2
+			else
+				pose["lift" .. suffix] += pose.crouch * rig.legLength
+				pose["legZ" .. suffix] += pose.crouch * 22
+			end
+		end
+	end
+	-- Quadril gira em torno da linha das pernas, para os pés não escaparem
+	local hipsRotation = angles(pose.pitch, pose.yaw, pose.roll)
+	local chestRotation = angles(pose.chestX, pose.chestY, pose.chestZ)
+	local tilt = if rig.waist then hipsRotation else hipsRotation * chestRotation
+	local y = groundOffset(rig, pose, if rig.torso then tilt else IDENTITY) * height + pose.hop
+	local move = CFrame.new(pose.x, y, 0)
+	local hips, chest
+	if rig.waist then
+		hips = move * rotateAbout(rig.hips, hipsRotation)
+		chest = hips * rotateAbout(rig.waist.pivot, chestRotation)
+	else
+		hips = move * rotateAbout(rig.hips, tilt)
+		chest = hips
+	end
+	-- Tronco preso direto no root sem junta: só os membros se mexem
+	if not rig.torso then
+		hips, chest = CFrame.new(0, y, 0), IDENTITY
+	end
+
+	for _, joint in rig.joints do
+		local role = joint.role
+		local parentDelta = if joint.parent then joint.parent.delta else IDENTITY
+		if not role then
+			joint.delta = parentDelta
+			continue
+		end
+
+		local delta
+		if role == "torso" then
+			delta = hips
+		elseif role == "waist" then
+			delta = chest
+		elseif role == "head" then
+			delta = chest * rotateAbout(joint.pivot, angles(pose.headX, pose.headY, pose.headZ))
+		else
+			local s = joint.side
+			local suffix = if s == 1 then "R" else "L"
+			if joint.kind == "arm" then
+				if role == "upper" then
+					local rotation = angles(0, 0, s * pose["armZ" .. suffix])
+						* angles(pose["armX" .. suffix], pose["armY" .. suffix], 0)
+					delta = chest * rotateAbout(joint.pivot, rotation)
+				else
+					delta = joint.limb.upper.delta * rotateAbout(joint.pivot, angles(pose["elbow" .. suffix], 0, 0))
+				end
+			elseif role == "upper" then
+				-- A perna acompanha a posição do quadril, mas não a inclinação dele
+				local hip = hips * joint.pivot + Vector3.new(0, pose["lift" .. suffix] * (if joint.limb.lower then 0 else 1), 0)
+				local rotation = angles(0, pose.yaw * 0.4, 0)
+					* angles(0, 0, s * pose["legZ" .. suffix])
+					* angles(pose["legX" .. suffix], 0, 0)
+				delta = CFrame.new(hip) * rotation * CFrame.new(-joint.pivot)
+			elseif role == "lower" then
+				delta = joint.limb.upper.delta * rotateAbout(joint.pivot, angles(-pose["knee" .. suffix], 0, 0))
+			else
+				local above = joint.limb.lower or joint.limb.upper
+				local ankle = footAngles(pose, suffix, joint.limb.lower ~= nil)
+				delta = above.delta * rotateAbout(joint.pivot, angles(ankle, 0, 0))
+			end
+		end
+		joint.delta = delta
+
+		-- delta está no espaço do personagem; converte para o espaço do Motor6D
+		local transform = joint.c0Inv * (parentDelta * joint.rest0):Inverse() * delta * joint.rest * joint.c1
+		local isLeg = joint.kind == "leg" or joint.kind == "foot"
+		if actionWeight > 0 and not isLeg and role ~= "torso" then
+			-- Um ataque/gesto está tocando nesta junta: deixa ele aparecer
+			local current = joint.motor.Transform
+			if current ~= IDENTITY then
+				transform = transform:Lerp(current, actionWeight)
+			end
+		end
+		joint.motor.Transform = transform
+	end
+end
+
+--------------------------------------------------------------------------------
+-- ANIMADOR DE CADA PERSONAGEM
+--------------------------------------------------------------------------------
+
+local animators = {}
+
+local function newAnimator(player, character)
+	local self = {
+		player = player, character = character, isLocal = player == localPlayer,
+		dirty = true, dirtyAt = os.clock() + 0.2, rig = nil, time = math.random() * 20, phase = 0, climbPhase = 0,
+		speed = 0, moving = 0, run = 0, forward = 1, side = 0,
+		air = 0, rising = 0, airborne = false, airTime = 0, fallSpeed = 0,
+		sit = 0, climb = 0, tool = 0, action = 0,
+		slowForward = 0, slowSide = 0, leanX = 0, leanZ = 0, look = nil,
+		squash = 0, squashVelocity = 0,
+		pose = newPose(), scratch = newPose(), connections = {}, printed = false,
+		rayParams = RaycastParams.new(),
+	}
+	self.rayParams.FilterDescendantsInstances = { character }
+	self.rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+	local function markDirty(item)
+		if item:IsA("Motor6D") or item:IsA("BasePart") then
+			self.dirty, self.dirtyAt = true, os.clock()
+		end
+	end
+	table.insert(self.connections, character.DescendantAdded:Connect(markDirty))
+	table.insert(self.connections, character.DescendantRemoving:Connect(markDirty))
+	return self
+end
+
+local function isAirborne(self, humanoid, root, velocity, dt)
+	if self.isLocal then
+		return humanoid.FloorMaterial == Enum.Material.Air
+	end
+	-- Nos outros jogadores o estado do Humanoid não é confiável: olha o chão com um raio
+	local reach = -self.rig.ground + 0.6 * self.rig.scale
+	if workspace:Raycast(root.Position, Vector3.new(0, -reach, 0), self.rayParams) then
+		return false
+	end
+	-- Parado na beirada de um bloco: o raio não acerta nada, mas ele não está caindo
+	self.still = if abs(velocity.Y) < 1.5 then (self.still or 0) + dt else 0
+	return self.still < 0.15 and (self.airborne or abs(velocity.Y) > 4)
+end
+
+local function actionWeightOf(humanoid)
+	local animator = humanoid:FindFirstChildOfClass("Animator")
+	local weight = 0
+	if animator then
+		for _, track in animator:GetPlayingAnimationTracks() do
+			local priority = track.Priority.Value
+			-- Action..Action4. Animações em loop (o andar antigo, por exemplo) não contam
+			if priority >= 2 and priority <= 5 and not track.Looped then
+				weight = max(weight, track.WeightCurrent)
+			end
+		end
+	end
+	return min(weight, 1)
+end
+
+local function step(self, dt)
+	local character = self.character
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart") or (humanoid and humanoid.RootPart)
+	if not humanoid or not root or humanoid.Health <= 0 then
+		return
+	end
+	local camera = workspace.CurrentCamera
+	if camera and (camera.CFrame.Position - root.Position).Magnitude > CONFIG.DistanciaMaxima then
+		return
+	end
+
+	if self.dirty and os.clock() - self.dirtyAt > 0.1 then
+		self.dirty = false
+		self.rig = buildRig(character, root)
+		if self.isLocal and CONFIG.MostrarDiagnostico and not self.printed then
+			self.printed = true
+			printDiagnostics(character, self.rig)
+		end
+	end
+	local rig = self.rig
+	if not rig then
+		return
+	end
+	local scale = rig.scale
+	self.time += dt
+
+	-- Leitura do movimento
+	local velocity = root.AssemblyLinearVelocity
+	local flat = Vector3.new(velocity.X, 0, velocity.Z)
+	if self.isLocal and humanoid.MoveDirection.Magnitude < 0.05 and self.air < 0.5 then
+		flat = Vector3.zero -- empurrado ou em cima de plataforma: não é passo
+	end
+	local localVelocity = root.CFrame:VectorToObjectSpace(flat)
+	local forwardSpeed, sideSpeed = -localVelocity.Z, localVelocity.X
+	local rawSpeed = flat.Magnitude
+
+	self.speed = damp(self.speed, rawSpeed, 14, dt)
+	self.moving = damp(self.moving, smoothstep(0.3, CONFIG.VelocidadeAndar * 0.55, self.speed), 16, dt)
+	self.run = damp(
+		self.run,
+		smoothstep(CONFIG.VelocidadeAndar * 1.15, lerp(CONFIG.VelocidadeAndar, CONFIG.VelocidadeCorrer, 0.9), self.speed),
+		12, dt
+	)
+	if rawSpeed > 0.5 then
+		self.forward = damp(self.forward, forwardSpeed / rawSpeed, 12, dt)
+		self.side = damp(self.side, sideSpeed / rawSpeed, 12, dt)
+	end
+
+	local state = humanoid:GetState()
+	local seated = humanoid.Sit or state == Enum.HumanoidStateType.Seated
+	local climbing = state == Enum.HumanoidStateType.Climbing
+	local wasAirborne = self.airborne
+	self.airborne = not seated and not climbing and isAirborne(self, humanoid, root, velocity, dt)
+
+	-- Fase do passo avança pela distância percorrida, não pelo tempo
+	local strideLength = lerp(CONFIG.PassadaAndar, CONFIG.PassadaCorrer, self.run) * scale
+	if self.moving < 0.03 and not self.airborne then
+		self.phase = -0.6 -- recomeça sempre com o mesmo pé saindo
+	else
+		self.phase += self.speed * dt / strideLength * TAU
+	end
+	self.climbPhase += abs(velocity.Y) * dt * 1.5 / scale
+
+	-- Ar e aterrissagem
+	if self.airborne then
+		self.airTime += dt
+		self.fallSpeed = max(0, -velocity.Y)
+	elseif wasAirborne then
+		if self.airTime > 0.12 and not seated and not climbing then
+			self.squashVelocity += math.clamp(self.fallSpeed / 50, 0.15, 1.3) * 5.5 * CONFIG.Impacto
+		end
+		self.airTime = 0
+	end
+	-- Descer degrau não pode virar pose de queda, por isso a pequena espera
+	local inAir = self.airborne and (self.airTime > 0.09 or velocity.Y > 12)
+	self.air = damp(self.air, if inAir then 1 else 0, if inAir then 14 else 15, dt)
+	self.rising = damp(self.rising, smoothstep(-14, 14, velocity.Y), 11, dt)
+
+	-- Mola amortecida do impacto (passos pequenos para não explodir com FPS baixo)
+	local remaining = dt
+	while remaining > 0 do
+		local h = min(remaining, 1 / 120)
+		self.squashVelocity += (-260 * self.squash - 21 * self.squashVelocity) * h
+		self.squash += self.squashVelocity * h
+		remaining -= h
+	end
+
+	-- Inércia: inclina ao arrancar, joga para trás ao frear, deita nas curvas
+	self.slowForward = damp(self.slowForward, forwardSpeed, 6, dt)
+	self.slowSide = damp(self.slowSide, sideSpeed, 6, dt)
+	local look = root.CFrame.LookVector
+	local turn = 0
+	if self.look and dt > 0 then
+		turn = math.clamp((self.look.Z * look.X - self.look.X * look.Z) / dt, -8, 8)
+	end
+	self.look = look
+	local leanGain = CONFIG.Inclinacao * (1 - self.air)
+	self.leanX = damp(self.leanX, math.clamp((self.slowForward - forwardSpeed) * 1.1, -13, 13) * leanGain, 13, dt)
+	self.leanZ = damp(
+		self.leanZ,
+		(math.clamp(turn * self.speed * 0.16, -15, 15) + math.clamp((self.slowSide - sideSpeed) * 0.6, -8, 8)) * leanGain,
+		9, dt
+	)
+
+	self.sit = damp(self.sit, if seated then 1 else 0, 12, dt)
+	self.climb = damp(self.climb, if climbing then 1 else 0, 14, dt)
+	self.tool = damp(self.tool, if character:FindFirstChildOfClass("Tool") then 1 else 0, 14, dt)
+
+	-- Mistura das poses
+	local pose, other = self.pose, self.scratch
+	idlePose(pose, self.time)
+	if self.moving > 0.001 then
+		movePose(other, self.phase, self.run, self.forward, self.side, scale)
+		blendInto(pose, other, self.moving)
+	end
+	if self.air > 0.001 then
+		airPose(other, self.rising, self.time, scale, min(self.speed / CONFIG.VelocidadeCorrer, 1))
+		blendInto(pose, other, self.air)
+	end
+	if self.climb > 0.001 then
+		climbPose(other, self.climbPhase, scale)
+		blendInto(pose, other, self.climb)
+	end
+	if self.sit > 0.001 then
+		sitPose(other, self.time)
+		blendInto(pose, other, self.sit)
+	end
+
+	-- Camadas somadas por cima
+	local squash = self.squash * (1 - self.air)
+	pose.crouch += math.clamp(squash, 0, 0.32)
+	pose.chestX += self.leanX * 0.6 - max(squash, 0) * 45
+	pose.pitch += self.leanX * 0.4
+	pose.headX += -self.leanX * 0.6 + max(squash, 0) * 22
+	pose.roll += self.leanZ * 0.5
+	pose.chestZ += self.leanZ * 0.5
+	pose.headZ -= self.leanZ * 0.55
+	pose.armZR += max(squash, 0) * 90
+	pose.armZL += max(squash, 0) * 90
+
+	-- Segurando ferramenta: braço direito estendido
+	pose.armXR = lerp(pose.armXR, 90 + pose.armXR * 0.08, self.tool)
+	pose.armZR = lerp(pose.armZR, 0, self.tool)
+	pose.armYR = lerp(pose.armYR, 0, self.tool)
+	pose.elbowR = lerp(pose.elbowR, 0, self.tool)
+
+	local grounded = (1 - self.air) * (1 - self.sit) * (1 - self.climb)
+	self.action = actionWeightOf(humanoid)
+	applyPose(rig, pose, grounded, self.action)
+end
+
+--------------------------------------------------------------------------------
+-- CORRIDA
+--------------------------------------------------------------------------------
+
+local running = false
+local changingSpeed = false
+
+local function setRunning(value)
+	running = value
+	changingSpeed = true
+end
+
+local function isShift(input)
+	return input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift
+end
+
+UserInputService.InputBegan:Connect(function(input)
+	-- Digitando no chat não conta
+	if isShift(input) and not UserInputService:GetFocusedTextBox() then
+		setRunning(CONFIG.ModoShift == "Segurar" or not running)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if isShift(input) and CONFIG.ModoShift == "Segurar" then
+		setRunning(false)
+	end
+end)
+
+-- O Shift Lock do Roblox usa a mesma tecla
+pcall(function()
+	localPlayer.DevEnableMouseLock = false
+end)
+
+-- Só mexe no WalkSpeed durante a troca, para não brigar com outros scripts (stun, slow...)
+local function updateSpeed(dt)
+	local character = localPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not changingSpeed or not humanoid then
+		return
+	end
+	local target = if running then CONFIG.VelocidadeCorrer else CONFIG.VelocidadeAndar
+	local difference = target - humanoid.WalkSpeed
+	local change = CONFIG.Aceleracao * dt
+	if abs(difference) <= change then
+		humanoid.WalkSpeed = target
+		changingSpeed = false
+	else
+		humanoid.WalkSpeed += math.sign(difference) * change
+	end
+end
+
+--------------------------------------------------------------------------------
+-- LIGAÇÃO COM OS JOGADORES
+--------------------------------------------------------------------------------
+
+local function removeCharacter(player)
+	local animator = animators[player]
+	if animator then
+		for _, connection in animator.connections do
+			connection:Disconnect()
+		end
+		animators[player] = nil
+	end
+end
+
+local function addCharacter(player, character)
+	removeCharacter(player)
+	animators[player] = newAnimator(player, character)
+	if player == localPlayer then
+		setRunning(false)
+	end
+end
+
+local function addPlayer(player)
+	player.CharacterAdded:Connect(function(character)
+		addCharacter(player, character)
+	end)
+	if player.Character then
+		addCharacter(player, player.Character)
+	end
+end
+
+Players.PlayerAdded:Connect(addPlayer)
+Players.PlayerRemoving:Connect(removeCharacter)
+for _, player in Players:GetPlayers() do
+	addPlayer(player)
+end
+
+-- Com um ataque tocando, zera as juntas antes do Animator para saber quais ele moveu
+RunService.PreAnimation:Connect(function()
+	for _, animator in animators do
+		if animator.action > 0 and animator.rig then
+			for _, joint in animator.rig.joints do
+				if joint.role and joint.role ~= "torso" and joint.kind ~= "leg" and joint.kind ~= "foot" then
+					joint.motor.Transform = IDENTITY
+				end
+			end
+		end
+	end
+end)
+
+-- PreSimulation roda depois do Animator, então esta pose vence as animações antigas
+RunService.PreSimulation:Connect(function(dt)
+	dt = min(dt, 0.1)
+	updateSpeed(dt)
+	for _, animator in animators do
+		step(animator, dt)
+	end
+end)
