@@ -5,3 +5,28 @@ Jogo de Roblox sincronizado com Rojo (ver default.project.json).
 - Scripts em src/server, src/shared, src/client e src/character. Arquivos .rbxm sao binarios.
 - O PC do Samuel puxa a branch main automaticamente (atualizar.bat) enquanto o iniciar.bat esta aberto.
 - O mapa (Workspace) nao esta no repositorio.
+
+## Estado em 27/12/2026
+
+### Objetivo do personagem (definido pelo Samuel)
+Modelo simples, para (1) dar mais opcoes de customizacao, (2) receber mais detalhes depois e (3) focar em animacoes e fluidez no combate. Manter a estetica atual (blocos, tons de couro e tecido). Customizacao e so visual: pecas com cara de equipamento ficam de fora.
+O Samuel autorizou mexer em tudo que envolva este projeto sem pedir permissao a cada passo.
+
+### Personagem e sistema de aparencia
+- R6 (Head, Torso, bracos, pernas; juntas Motor6D). Sem cotovelo nem joelho, o que limita a animacao de combate. R6 x R15 ainda nao foi decidido.
+- `src/shared/CharacterAppearanceModule.luau` aplica os itens de `src/shared/CustomizationAssets/<Categoria>/<Item>/<Membro>/`.
+- `src/server/PlayerAppearanceHandler.server.luau` aplica sempre o visual padrao. Ainda nao existe tela para o jogador escolher pecas.
+
+### Pecas disponiveis
+- Shirts: DefaultShirt, BlueTraveler, CrimsonLaced, LinenSuspenders, ForestVest, DuskTunic
+- Pants: DefaultPants, BrownTrousers, StripedBlue, RolledCanvas, GreenCargo, CharcoalWraps
+- Faces: DefaultFace, Cheerful, Serious, Determined, Freckled, Wink
+- Hair: DefaultHair, ShortMessyBrown, LongStraightSilver, HighPonytailBlack, BraidedBlonde, WildSpikyAuburn
+- Boots: DefaultBoots (refeita), LeatherBoots, ShadowBoots (sem a adaga), MageSlippers
+- Accessories: DefaultBelt, DefaultPouch, TravelerCloak, RoyalCape, NomadScarf, FurMantle
+
+Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): IronGreaves, RoyalGuardBoots, IronCirclet.
+
+### Observacoes
+- As calcas sao as pecas mais simples (camisa e bota cobrem boa parte das pernas); candidatas ao proximo polimento.
+- Na ultima mudanca o Rojo parecia desconectado; a alteracao foi feita tambem direto no Studio. Conferir a conexao (iniciar.bat + Connect no plugin) e salvar o jogo.
