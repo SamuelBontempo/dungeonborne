@@ -59,7 +59,7 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 
 ### Trava de mira (Ctrl)
 - `src/client/Trava.client.luau`: Ctrl liga e desliga. Prende o mouse no centro, leva a camera para o ombro direito e vira o personagem para a mira. Substitui o Shift Lock do Roblox (o Shift e a corrida, e o original depende de uma opcao do jogador).
-- `src/client/IconeMira.luau`: o icone (quatro espadas de blocos em volta de uma brasa), desenhado em Frames, sem imagem publicada.
+- `src/client/IconeMira.luau`: o icone, um losango pequeno (14 px em 1080p) com um ponto no meio, desenhado em Frames. O Samuel pediu discreto: nao aumentar.
 - `src/client/Giro.luau`: unico lugar que mexe no AutoRotate. Quem quiser virar o personagem usa `Giro.pedir(nome, olhar, prioridade, rapidez)`: trava 1, bloqueio 2, dash 3.
 
 ### Menu inicial e logo
