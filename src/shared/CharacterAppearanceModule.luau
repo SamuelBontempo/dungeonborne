@@ -384,34 +384,31 @@ local function applySingleInstance(
 	if inst:IsA("Accessory") then
 		local clone = inst:Clone()
 		tagInstance(clone, folderName, itemName)
-		local humanoid = character:FindFirstChildOfClass("Humanoid")
-		if humanoid then
-			humanoid:AddAccessory(clone)
-		else
-			-- Sem Humanoid (bonecos do menu) o Roblox não encaixa o acessório: faz o mesmo encaixe aqui
-			local head = character:FindFirstChild("Head")
-			local handle = clone:FindFirstChild("Handle")
-			if head and head:IsA("BasePart") and handle and handle:IsA("BasePart") then
-				local move = head.CFrame * CFrame.new(0, 0.5, 0) * clone.AttachmentPoint:Inverse() * handle.CFrame:Inverse()
-				local targets: { [BasePart]: CFrame } = {}
-				for _, desc in clone:GetDescendants() do
-					if desc:IsA("BasePart") then
-						targets[desc] = move * desc.CFrame
-					end
+		-- Encaixa peça por peça antes de entrar no personagem: o AddAccessory só leva o Handle e
+		-- deixa para trás as mechas presas a ele por WeldConstraint (e não funciona nos bonecos do
+		-- menu, que não têm Humanoid).
+		local head = character:FindFirstChild("Head")
+		local handle = clone:FindFirstChild("Handle")
+		if head and head:IsA("BasePart") and handle and handle:IsA("BasePart") then
+			local move = head.CFrame * CFrame.new(0, 0.5, 0) * clone.AttachmentPoint:Inverse() * handle.CFrame:Inverse()
+			local targets: { [BasePart]: CFrame } = {}
+			for _, desc in clone:GetDescendants() do
+				if desc:IsA("BasePart") then
+					targets[desc] = move * desc.CFrame
 				end
-				for part, target in targets do
-					part.CFrame = target
-					part.Anchored = false
-					part.CanCollide = false
-					part.Massless = true
-				end
-				local weld = Instance.new("WeldConstraint")
-				weld.Part0 = head
-				weld.Part1 = handle
-				weld.Parent = handle
 			end
-			clone.Parent = character
+			for part, target in targets do
+				part.CFrame = target
+				part.Anchored = false
+				part.CanCollide = false
+				part.Massless = true
+			end
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = head
+			weld.Part1 = handle
+			weld.Parent = handle
 		end
+		clone.Parent = character
 		return
 	end
 

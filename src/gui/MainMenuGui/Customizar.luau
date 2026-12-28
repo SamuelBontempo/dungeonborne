@@ -19,10 +19,10 @@ local AMOSTRA = 48 -- quadrado de cor
 
 -- Como cada categoria aparece na miniatura. Boneco com o Torso na origem, de frente para -Z.
 local MINIATURAS: { [string]: { olhar: Vector3, de: Vector3, membros: { string } } } = {
-	Hair = { olhar = Vector3.new(0, 1.45, 0.1), de = Vector3.new(-1.9, 0.9, -3.6), membros = { "Head" } },
+	Hair = { olhar = Vector3.new(0, 1.45, 0.1), de = Vector3.new(-1.6, 0.75, -3), membros = { "Head" } },
 	Shirt = { olhar = Vector3.new(0, -0.1, 0), de = Vector3.new(-1.7, 0.6, -5.2), membros = { "Torso", "Left Arm", "Right Arm" } },
 	Pants = { olhar = Vector3.new(0, -2, 0), de = Vector3.new(-1.5, 0.5, -3.7), membros = { "Left Leg", "Right Leg" } },
-	Boots = { olhar = Vector3.new(0, -2.45, 0), de = Vector3.new(-2, 1.1, -2.8), membros = { "Left Leg", "Right Leg" } },
+	Boots = { olhar = Vector3.new(0, -2.55, 0), de = Vector3.new(-1.8, 1, -2.6), membros = { "Left Leg", "Right Leg" } },
 	Cape = { olhar = Vector3.new(0, -0.35, 0), de = Vector3.new(2.2, 0.7, 5.6), membros = { "Torso", "Left Arm", "Right Arm" } },
 	Belt = { olhar = Vector3.new(0, -0.7, 0), de = Vector3.new(-1.2, 0.6, -3.3), membros = { "Torso" } },
 }
@@ -57,7 +57,7 @@ function Customizar.nova(gui: ScreenGui, visual: any, acoes: Acoes)
 	self.dentro = false
 
 	local raiz = Instance.new("Frame")
-	raiz.Name = "Customizar"
+	raiz.Name = "TelaCustomizar"
 	raiz.Size = UDim2.fromScale(1, 1)
 	raiz.BackgroundTransparency = 1
 	raiz.Visible = false
@@ -205,7 +205,7 @@ function Customizar:_miniatura(pai: Frame, categoria: any, id: string)
 	vitrine.Name = "Vitrine"
 	vitrine.Size = UDim2.fromScale(1, 1)
 	vitrine.BackgroundTransparency = 1
-	vitrine.Ambient = Color3.fromRGB(150, 140, 135)
+	vitrine.Ambient = Color3.fromRGB(185, 175, 168)
 	vitrine.LightColor = Color3.fromRGB(255, 236, 210)
 	vitrine.LightDirection = -receita.de + Vector3.new(-1.5, -3, 0)
 	local olho = Instance.new("Camera")

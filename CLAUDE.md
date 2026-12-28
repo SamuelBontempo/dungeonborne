@@ -6,7 +6,7 @@ Jogo de Roblox sincronizado com Rojo (ver default.project.json).
 - O PC do Samuel puxa a branch main automaticamente (atualizar.bat) enquanto o iniciar.bat esta aberto.
 - O mapa (Workspace) nao esta no repositorio.
 
-## Estado em 27/12/2026
+## Estado em 28/12/2026
 
 ### Objetivo do personagem (definido pelo Samuel)
 Modelo simples, para (1) dar mais opcoes de customizacao, (2) receber mais detalhes depois e (3) focar em animacoes e fluidez no combate. Manter a estetica atual (blocos, tons de couro e tecido). Customizacao e so visual: pecas com cara de equipamento ficam de fora.
@@ -15,7 +15,10 @@ O Samuel autorizou mexer em tudo que envolva este projeto sem pedir permissao a 
 ### Personagem e sistema de aparencia
 - R6 (Head, Torso, bracos, pernas; juntas Motor6D). Sem cotovelo nem joelho, o que limita a animacao de combate. R6 x R15 ainda nao foi decidido.
 - `src/shared/CharacterAppearanceModule.luau` aplica os itens de `src/shared/CustomizationAssets/<Categoria>/<Item>/<Membro>/`.
-- `src/server/PlayerAppearanceHandler.server.luau` aplica sempre o visual padrao. Ainda nao existe tela para o jogador escolher pecas.
+- `src/shared/CatalogoAparencia.luau`: lista de tudo que o jogador pode escolher (categorias, nomes, cores). Peca nova = criar em CustomizationAssets e acrescentar uma linha aqui; o menu e a validacao do servidor saem dessa lista.
+- `src/server/PlayerAppearanceHandler.server.luau` veste o visual salvo ao entrar e no respawn, e publica no Attribute `Visual` do Player (JSON). O menu manda a escolha pelo RemoteEvent `SalvarAparencia`. `AparenciaStore` salva no DataStore `PlayerAppearance_v1` (`_Studio` no Studio).
+- Cor de pele e de cabelo: `SkinColor` e `HairColor` no ApplyAppearance. O cabelo tinge so as pecas em SmoothPlastic; presilhas em Metal/Fabric ficam como estao.
+- Penteados sao Accessory com mechas presas por WeldConstraint: nao usar `Humanoid:AddAccessory` (so leva o Handle). O modulo encaixa peca por peca.
 
 ### Pecas disponiveis
 - Shirts: DefaultShirt, BlueTraveler, CrimsonLaced, LinenSuspenders, ForestVest, DuskTunic
@@ -46,7 +49,13 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 - O cenario so existe no cliente, em (0, 2000, 0), e e destruido no PLAY. A noite tambem e so no cliente: `ajustar()` guarda cada valor do Lighting e devolve no fim.
 - O heroi do menu e uma copia do personagem do jogador, entao mostra a aparencia atual dele.
 - Animacoes e Dash sabem que o menu esta aberto pela existencia do `MainMenuGui` no PlayerGui. Nao mudar o nome.
-- O botao CUSTOMIZE ainda so avisa "EM BREVE" (falta a tela de customizacao).
+- `Cena.luau` e a base dos dois cenarios (blocos, fogo, copia do personagem). `Blocos.luau`: botoes e textos em bloco.
+
+### Customizacao (taverna)
+- CUSTOMIZE: `Porta.luau` monta uma porta de tabuas na frente da camera, o cenario e trocado atras dela e ela abre em `Taverna.luau`. A volta faz o contrario.
+- A taverna fica logo atras da camera do portao de proposito: longe, o Roblox demora cerca de 1 s para acender as luzes na troca.
+- `Customizar.luau` e so a interface (abas, miniaturas, cores; layout proprio para tela em pe). Camera e personagem ficam no MenuController (`FOCOS` = enquadramento de cada categoria).
+- PRONTO salva; VOLTAR descarta. Traits e sorteio de raca ficaram de fora por enquanto, a pedido do Samuel.
 - Logo em imagem, fundo transparente: `assets/logo-dungeonborne.png`.
 
 ### Observacoes

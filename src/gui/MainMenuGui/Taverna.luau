@@ -4,7 +4,9 @@
 
 local Cena = require(script.Parent:WaitForChild("Cena")) :: any
 
-local ORIGEM = Vector3.new(0, 2000, -900)
+-- Logo atrás da câmera do portão: se ficar longe, o Roblox demora cerca de 1 s para acender as
+-- luzes depois da troca de cenário
+local ORIGEM = Vector3.new(0, 2000, 110)
 local MEIA = 19 -- metade da largura do salão
 local FUNDO = -16
 local FRENTE = 22
@@ -26,7 +28,7 @@ local CORES = {
 	cera = Color3.fromHex("F0E3C4"),
 	cerveja = Color3.fromHex("E8A02E"),
 	espuma = Color3.fromHex("FFF6E3"),
-	noite = Color3.fromHex("33508F"),
+	noite = Color3.fromHex("263A63"),
 	brasa = Color3.fromHex("FF7A24"),
 	garrafas = { Color3.fromHex("3F7D5A"), Color3.fromHex("8C3A3A"), Color3.fromHex("3E6C9C"), Color3.fromHex("C08A2E"), Color3.fromHex("6A4A8C") },
 }
@@ -123,8 +125,8 @@ function Taverna:_construirSala()
 			local parte = self:_bloco(Vector3.new(0.9, ALTURA - 4, 1.5), Vector3.zero, CORES.viga, MADEIRA)
 			parte.CFrame = colocar(passo, 4 + (ALTURA - 4) / 2, 0)
 		end
-		for _, y in { 4.2, ALTURA - 0.5 } do
-			local parte = self:_bloco(Vector3.new(comprimento, 0.8, 1.7), Vector3.zero, CORES.viga, MADEIRA)
+		for _, y in { 0.1, 4.2, ALTURA - 0.5 } do
+			local parte = self:_bloco(Vector3.new(comprimento + 1, 0.8, 1.7), Vector3.zero, CORES.viga, MADEIRA)
 			parte.CFrame = colocar(0, y, 0)
 		end
 	end
@@ -191,8 +193,8 @@ function Taverna:_construirLareira()
 		self:_bloco(Vector3.new(0.8, 0.7, 2), Vector3.new(X + dx, 0.6, z + 0.2), CORES.viga, MADEIRA)
 	end
 	self:_bloco(Vector3.new(3.4, 0.2, 1.8), Vector3.new(X, 0.3, z + 0.2), CORES.brasa, Enum.Material.Neon)
-	self:_fogo(Vector3.new(X, 1, z + 0.4), 1.35, 1.5, 26)
-	self:_luz(Vector3.new(X - 2, 4, z + 6), Color3.fromHex("FF8A3C"), 0.8, 20)
+	self:_fogo(Vector3.new(X, 1, z + 0.4), 1.35, 0.8, 26)
+	self:_luz(Vector3.new(X - 2, 4, z + 6), Color3.fromHex("FF8A3C"), 0.35, 20)
 
 	-- Em cima da lareira
 	self:_vela(Vector3.new(X - 4.6, 5, z + 1.2), 0.8)
@@ -250,7 +252,7 @@ function Taverna:_construirBar()
 			end
 		end
 	end
-	self:_luz(Vector3.new(-11, 9.5, FUNDO + 5), Color3.fromHex("FFB15C"), 0.9, 16)
+	self:_luz(Vector3.new(-11, 9.5, FUNDO + 5), Color3.fromHex("FFB15C"), 0.4, 16)
 	self:_barril(Vector3.new(-17.4, 0, FUNDO + 1.6))
 	self:_barril(Vector3.new(-14.9, 0, FUNDO + 1.6))
 	self:_barril(Vector3.new(-16.2, 2.6, FUNDO + 1.6))
@@ -332,11 +334,11 @@ function Taverna:_construirLustres()
 	end
 	-- As luzes do salão nascem apagadas e sobem junto com as velas
 	self.luzes = {
-		{ luz = self:_luz(Vector3.new(0, 10.5, 9), Color3.fromHex("FFC27A"), 0, 26), brilho = 0.9, z = 9 },
-		{ luz = self:_luz(Vector3.new(0, 10.5, -5), Color3.fromHex("FFB566"), 0, 26), brilho = 0.8, z = -5 },
+		{ luz = self:_luz(Vector3.new(0, 10.5, 9), Color3.fromHex("FFD2A0"), 0, 26), brilho = 0.28, z = 9 },
+		{ luz = self:_luz(Vector3.new(0, 10.5, -5), Color3.fromHex("FFC488"), 0, 26), brilho = 0.32, z = -5 },
 		-- Luz de frente, para ler bem as cores do personagem
-		{ luz = self:_luz(Vector3.new(-3.5, 7.5, 8.5), Color3.fromHex("FFEBD2"), 0, 15), brilho = 0.75, z = 4 },
-		{ luz = self:_luz(Vector3.new(4.5, 3.5, 8), Color3.fromHex("FFE0C0"), 0, 13), brilho = 0.4, z = 4 },
+		{ luz = self:_luz(Vector3.new(-3.5, 7.5, 8.5), Color3.fromHex("FFF6EC"), 0, 15), brilho = 0.42, z = 4 },
+		{ luz = self:_luz(Vector3.new(4.5, 3.5, 8), Color3.fromHex("E8F0FF"), 0, 13), brilho = 0.16, z = 4 },
 	}
 	self.acenderEm = nil :: number?
 end

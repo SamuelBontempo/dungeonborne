@@ -28,7 +28,7 @@ local ESPERA_HEROI = 3 -- segundos, no máximo, esperando o personagem ficar pro
 type Foco = { distancia: number, altura: number, giro: number }
 local FOCOS: { [string]: Foco } = {
 	Tudo = { distancia = 11, altura = 3.9, giro = 0.35 },
-	Hair = { distancia = 6.8, altura = 5.1, giro = 0.5 },
+	Hair = { distancia = 6.6, altura = 5.2, giro = 0.5 },
 	Face = { distancia = 5.6, altura = 5.2, giro = 0 },
 	Skin = { distancia = 9, altura = 4.2, giro = 0.25 },
 	Shirt = { distancia = 7.6, altura = 4, giro = 0.35 },
@@ -41,7 +41,7 @@ local PORTA_DA_TAVERNA = Vector3.new(0, 6, 22) -- centro do vão
 
 -- Luz ambiente de cada cenário
 local AMBIENTE_NOITE = { Ambient = Color3.fromRGB(44, 48, 78), OutdoorAmbient = Color3.fromRGB(52, 58, 96) }
-local AMBIENTE_TAVERNA = { Ambient = Color3.fromRGB(74, 56, 50), OutdoorAmbient = Color3.fromRGB(60, 46, 44) }
+local AMBIENTE_TAVERNA = { Ambient = Color3.fromRGB(72, 62, 64), OutdoorAmbient = Color3.fromRGB(60, 46, 44) }
 
 local gui = script.Parent :: ScreenGui
 local jogador = Players.LocalPlayer
@@ -482,7 +482,7 @@ local ALTURA_ESTOURO = { Hair = 5, Face = 4, Skin = 3, Shirt = 3, Pants = 1.4, B
 
 local function criarCustomizacao()
 	taverna = Taverna.nova()
-	telaCustomizar = Customizar.nova(gui, visualAtual, {
+	telaCustomizar = Customizar.nova(gui, visualSalvo(), {
 		podeUsar = podeUsarCustomizar,
 		mudar = function(visual, categoria)
 			vestir(taverna.heroi, visual)
@@ -517,8 +517,14 @@ irParaTaverna = function()
 	if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui) then
 		GuiService.SelectedObject = nil
 	end
+	if not taverna then
+		criarCustomizacao()
+	end
 	visualAtual = visualAtual or visualSalvo()
 
+	-- Já deixa a taverna no mundo: as luzes levam um instante para aparecer
+	taverna:prepararEntrada()
+	taverna:mostrar(true)
 	Blocos.soltar(customizar)
 	animar(painel, "Position", UDim2.new(0.5, 0, 1, 260), 0.35, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 	animar(avanco, "Value", 0.14, 1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
@@ -535,9 +541,6 @@ irParaTaverna = function()
 	if devolvido then
 		return
 	end
-	if not taverna then
-		criarCustomizacao()
-	end
 	if taverna.heroi then
 		taverna.heroi:Destroy()
 		taverna.heroi = nil
@@ -546,15 +549,13 @@ irParaTaverna = function()
 	if personagem and taverna:colocarHeroi(personagem) then
 		vestir(taverna.heroi, visualAtual)
 	end
-	taverna:prepararEntrada()
 	entrada.Value = 0
 	foco = FOCOS.Tudo
 	distanciaAtual, alturaAtual = foco.distancia, foco.altura
 	cenario:mostrar(false)
-	taverna:mostrar(true)
 	trocarAmbiente(AMBIENTE_TAVERNA)
 	lugar = "taverna"
-	task.wait(0.3)
+	task.wait(0.25)
 
 	animar(aberturaPorta, "Value", 1, 1.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	taverna:acender()
@@ -590,6 +591,7 @@ voltarAoPortao = function(salvar: boolean)
 			evento:FireServer(visualAtual)
 		end
 	end
+	cenario:mostrar(true) -- idem: dá tempo de as luzes aparecerem
 	telaCustomizar:sair()
 	taverna:virarPara(foco.giro)
 	montagemPorta.Value = Porta.TEMPO_MONTAR
@@ -608,11 +610,10 @@ voltarAoPortao = function(salvar: boolean)
 	-- Tela coberta: volta para o portão, já com o visual novo
 	vestir(cenario.heroi, visualAtual)
 	taverna:mostrar(false)
-	cenario:mostrar(true)
 	trocarAmbiente(AMBIENTE_NOITE)
 	lugar = "portao"
 	avanco.Value = 0.14
-	task.wait(0.1)
+	task.wait(0.25)
 	animar(montagemPorta, "Value", 0, Porta.TEMPO_MONTAR, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
 	animar(avanco, "Value", 0, 1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	task.wait(0.5)
@@ -725,4 +726,10 @@ if not saindo then
 		Position = UDim2.fromScale(0.5, 1),
 	}):Play()
 	atualizarDica()
+end
+
+-- Monta a taverna enquanto o jogador olha o menu, para não travar no clique do CUSTOMIZE
+task.wait(0.8)
+if not saindo and not devolvido and not taverna then
+	criarCustomizacao()
 end
