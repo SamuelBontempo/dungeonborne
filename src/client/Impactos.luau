@@ -15,7 +15,9 @@ local Impactos = {}
 
 type Boneco = { base: CFrame, eixo: Vector3, angulo: number, velocidade: number }
 
-local bonecos: { [Model]: Boneco } = setmetatable({}, { __mode = "k" }) :: any
+-- Só os que estão balançando. Referência forte de propósito: com chave fraca o Roblox pode
+-- esquecer o boneco no meio do tombo, e ele fica deitado
+local bonecos: { [Model]: Boneco } = {}
 local tranco, trancoVelocidade = Vector3.zero, Vector3.zero
 
 local function lascas(ponto: Vector3, para: Vector3, quantas: number, cor: Color3, forca: number)

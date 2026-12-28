@@ -229,14 +229,16 @@ local function escolher(pesado: boolean, humanoid: Humanoid, root: BasePart, emG
 	return if proximo and os.clock() < retomarAte then proximo else "Leve1"
 end
 
--- Impulso do golpe: arranca e freia dentro do trecho
+-- Impulso do golpe: arranca e freia dentro do trecho. Os de corrida começam em t = 0 e já saem
+-- embalados, sem perder a velocidade que o corpo trazia
 local function impulso(golpe: any, t: number): number
 	local a, b, velocidade = golpe.avanco[1], golpe.avanco[2], golpe.avanco[3]
 	if t <= a or t >= b then
 		return 0
 	end
 	local u = (t - a) / (b - a)
-	return velocidade * math.min(1, u * 6 + 0.4) * (1 - u * u * u)
+	local arranque = if a <= 0 then 1 else math.min(1, u * 6 + 0.4)
+	return velocidade * arranque * (1 - u * u * u)
 end
 
 local function mover(atual: Controle, golpe: any, t: number)
