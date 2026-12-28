@@ -2,6 +2,7 @@
 -- Cenário 3D do menu: a entrada da masmorra e a logo, tudo de blocos.
 -- Só existe no cliente, longe do mapa, e some quando o jogo começa.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Cena = require(script.Parent:WaitForChild("Cena")) :: any
@@ -10,6 +11,7 @@ local Letras = require(script.Parent:WaitForChild("Letras")) :: any
 local ORIGEM = Vector3.new(0, 2000, 0)
 local CUBO = 0.42 -- tamanho de cada cubo da logo
 local LOGO_CENTRO = Vector3.new(0, 16.4, 14)
+local MAO_DO_HEROI = Vector3.new(1.84, 2.79, 12.27) -- acompanha o "Right Shoulder" do _animarHeroi
 
 local CORES = {
 	pedra = { Color3.fromHex("4A4E63"), Color3.fromHex("565A70"), Color3.fromHex("3F4357"), Color3.fromHex("61657A") },
@@ -332,11 +334,19 @@ function Cenario:colocarHeroi(personagem: Model)
 		return
 	end
 
-	-- Espada fincada no chão, sob a mão direita
-	local x, z = 2.25, 12.8
-	self:_bloco(Vector3.new(0.5, 2, 0.16), Vector3.new(x, 0.7, z), CORES.aco, Enum.Material.Metal)
-	self:_bloco(Vector3.new(1.5, 0.3, 0.4), Vector3.new(x, 1.75, z), CORES.ouro)
-	self:_bloco(Vector3.new(0.28, 0.8, 0.28), Vector3.new(x, 2.2, z), CORES.couro)
+	-- A espada do jogo, fincada no chão, com a mão direita no cabo
+	local equipamentos = ReplicatedStorage:WaitForChild("Equipamentos", 5)
+	local modelo = equipamentos and equipamentos:FindFirstChild("EspadaMedieval")
+	if modelo then
+		local cabo = CFrame.new(ORIGEM + MAO_DO_HEROI) * CFrame.Angles(0, 0, math.pi)
+		for _, peca in modelo:GetChildren() do
+			if peca:IsA("BasePart") then
+				local copia = peca:Clone()
+				copia.CFrame = cabo * peca.CFrame -- o modelo tem a origem no meio do cabo
+				copia.Parent = self.pasta
+			end
+		end
+	end
 	self:_luz(Vector3.new(0, 6, 18), Color3.fromHex("9DB4FF"), 0.35, 12)
 end
 
@@ -349,7 +359,7 @@ function Cenario:_animarHeroi(t: number)
 
 	self:girarJunta("Neck", 0.1 + respiro * 0.015, math.sin(t * 0.45) * 0.22, 0)
 	self:girarJunta("Left Shoulder", 0, 0, -0.07 - respiro * 0.015)
-	self:girarJunta("Right Shoulder", 0.05, 0, 0.42 + respiro * 0.012)
+	self:girarJunta("Right Shoulder", 0.8 - respiro * 0.012, 0, 0.3)
 	self:girarJunta("Left Hip", 0, 0, -0.05)
 	self:girarJunta("Right Hip", 0, 0, 0.05)
 end
