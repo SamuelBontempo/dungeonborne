@@ -6,6 +6,8 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
+local Porte = require(script.Parent:WaitForChild("Porte")) :: any
 local PosesEspada = require(script.Parent:WaitForChild("PosesEspada")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
 local Rastro = require(script.Parent:WaitForChild("Rastro"))
@@ -16,15 +18,18 @@ local Saque = {}
 
 -- Atributos do personagem, escritos pelo servidor
 Saque.Atributo = "EspadaSacada"
-Saque.AtributoArma = "Arma" -- modelo em Equipamentos; nil = nada na mão direita
+Saque.AtributoArma = "Arma" -- id do item (Itens); nil = nada na mão direita
 Saque.AtributoBloqueio = "Bloqueando"
 Saque.AtributoImpacto = "ImpactoBloqueio" -- conta os golpes bloqueados
 Saque.AtributoQuebra = "DefesaQuebrada" -- conta as vezes em que um golpe pesado abriu a guarda
-Saque.Junta = "PunhoEspada" -- Motor6D entre a mão direita e a espada
+Saque.Junta = "PunhoEspada" -- Motor6D da espada (na mão ou no corpo) e o da bainha
 
 local TEMPO_SACAR = 0.5
 local TEMPO_GUARDAR = 0.42
-local NO_QUADRIL = 0.34 -- progresso em que a mão alcança a cintura e a espada aparece
+local NO_QUADRIL = 0.34 -- progresso em que a mão alcança a cintura e pega a espada
+local FORA_DA_BAINHA = 0.6 -- progresso em que a lâmina já saiu inteira da bainha
+local ROLANDO = CFrame.new(0, -1.3, 0) -- no rolamento ela encolhe para junto do corpo
+local PUXADA = 1.5 -- studs que ela desliza para fora antes de ir para a mão
 local PASSOU = 0.66 -- fim do arco do saque, com o braço aberto
 
 -- Mão a 0.72 do centro do braço. Sem giro no punho a lâmina aponta para a frente do braço
@@ -67,7 +72,14 @@ type Estado = {
 	quebras: number, -- quantas quebras de defesa já foram animadas
 	ultimo: Pose?, -- corpo do quadro anterior, de onde o próximo golpe parte
 	espada: Model?,
-	arma: string?, -- modelo de que "espada" foi feita
+	arma: string?, -- item de que "espada" foi feita
+	naMao: boolean, -- false = no corpo, guardada
+	lugar: any?, -- onde ela fica guardada (Porte)
+	bainha: Model?,
+	juntaBainha: Motor6D?,
+	punho: Motor6D?,
+	balanco: Mola, -- graus que a bainha levanta atrás
+	rolando: number,
 	brilho: any?,
 }
 
@@ -102,6 +114,7 @@ local function estadoDe(personagem: Model): Estado
 		return atual
 	end
 	local novo: Estado = {
+		naMao = false, balanco = { valor = 0, velocidade = 0 }, rolando = 0,
 		progresso = 0, embalo = 0, quique = 0, noPasso = false, leva = 0, soltaLeva = 0,
 		guarda = { valor = 1, velocidade = 0 }, tras = { valor = 0, velocidade = 0 },
 		arrasto = { valor = 0, velocidade = 0 }, alerta = { valor = 0, velocidade = 0 },
@@ -150,55 +163,89 @@ end
 -- Cabo da espada que está na mão (a lâmina sai dele em +Y), ou nil
 function Saque.cabo(personagem: Model): BasePart?
 	local espada = estadoDe(personagem).espada
-	return if espada and espada.Parent then espada:FindFirstChild("Cabo") :: BasePart? else nil
+	return if espada and espada.Parent and estadoDe(personagem).naMao then espada:FindFirstChild("Cabo") :: BasePart? else nil
 end
 
-local function montar(personagem: Model, arma: string): Model?
-	local braco = personagem:FindFirstChild("Right Arm")
-	local pasta = ReplicatedStorage:FindFirstChild("Equipamentos")
-	local modelo = pasta and pasta:FindFirstChild(arma)
-	if not braco or not modelo then
-		return nil
+local function descartar(estado: Estado)
+	if estado.espada then
+		estado.espada:Destroy()
 	end
-	local espada = modelo:Clone() :: Model
-	local cabo = espada:FindFirstChild("Cabo") :: BasePart
-	for _, peca in espada:GetChildren() do
-		if peca:IsA("BasePart") then
-			peca.Anchored = false
-			if peca ~= cabo then
-				local solda = Instance.new("Weld")
-				solda.Part0 = cabo
-				solda.Part1 = peca
-				solda.C0 = cabo.CFrame:ToObjectSpace(peca.CFrame)
-				solda.Parent = peca
-			end
-		end
+	if estado.bainha then
+		estado.bainha:Destroy()
 	end
-	local punho = Instance.new("Motor6D")
-	punho.Name = Saque.Junta
-	punho.Part0 = braco :: BasePart
-	punho.Part1 = cabo
-	punho.C0 = MAO
-	punho.C1 = ENCAIXE:Inverse()
-	punho.Parent = cabo
-	return espada
+	estado.espada, estado.punho, estado.brilho = nil, nil, nil
+	estado.bainha, estado.juntaBainha = nil, nil
 end
 
-local function mostrar(personagem: Model, estado: Estado, visivel: boolean)
+local function juntar(membro: BasePart, peca: BasePart, c0: CFrame, c1: CFrame): Motor6D
+	local junta = Instance.new("Motor6D")
+	junta.Name = Saque.Junta
+	junta.Part0 = membro
+	junta.Part1 = peca
+	junta.C0 = c0
+	junta.C1 = c1
+	junta.Parent = peca
+	return junta
+end
+
+local function montar(personagem: Model, estado: Estado, arma: string)
+	local item = Itens.obter(arma)
+	local lugar = Porte.lugar(arma)
+	local braco = personagem:FindFirstChild("Right Arm") :: BasePart?
+	local membro = lugar and personagem:FindFirstChild(lugar.membro) :: BasePart?
+	if not item or not braco or (lugar and not membro) then
+		return
+	end
+	estado.arma = arma
+	estado.lugar = lugar
+	local espada, cabo = Porte.copiar(item.modelo, "Cabo")
+	if espada and cabo then
+		espada.Name = Porte.NomeArma
+		estado.espada = espada
+		estado.punho = juntar(braco, cabo, MAO, ENCAIXE:Inverse())
+		estado.naMao = true
+		estado.brilho = BrilhoEspada.novo(cabo)
+	end
+	local bainha, boca = Porte.copiar(item.bainha, "Boca")
+	if bainha and boca and membro then
+		bainha.Name = Porte.NomeBainha
+		estado.bainha = bainha
+		-- A bainha tem a mesma origem da arma, não o centro da peça "Boca"
+		estado.juntaBainha = juntar(membro, boca, lugar.cf, boca.CFrame:Inverse())
+		bainha.Parent = personagem
+	end
+end
+
+-- Põe a arma na mão ou no corpo
+local function segurar(personagem: Model, estado: Estado, naMao: boolean)
+	local punho, lugar = estado.punho, estado.lugar
+	if not punho or estado.naMao == naMao then
+		return
+	end
+	estado.naMao = naMao
+	if naMao then
+		punho.Part0 = personagem:FindFirstChild("Right Arm") :: BasePart
+		punho.C0, punho.C1 = MAO, ENCAIXE:Inverse()
+	elseif lugar then
+		punho.Part0 = personagem:FindFirstChild(lugar.membro) :: BasePart
+		punho.C0, punho.C1 = lugar.cf, CFrame.identity
+	end
+end
+
+local function mostrar(personagem: Model, estado: Estado, naMao: boolean)
 	-- Desequipada no meio do caminho, a arma antiga fica na mão até terminar de ser guardada
 	local arma = personagem:GetAttribute(Saque.AtributoArma) :: string?
-	if estado.espada and arma and arma ~= estado.arma then
-		estado.espada:Destroy()
-		estado.espada = nil
+	if estado.arma and arma ~= estado.arma and (arma or not naMao) then
+		descartar(estado)
+		estado.arma = nil
 	end
-	if visivel and arma and not estado.espada then
-		local nova = montar(personagem, arma)
-		estado.espada, estado.arma = nova, arma
-		local cabo = nova and nova:FindFirstChild("Cabo")
-		estado.brilho = if cabo then BrilhoEspada.novo(cabo :: BasePart) else nil
+	if arma and not estado.arma then
+		montar(personagem, estado, arma)
 	end
+	segurar(personagem, estado, naMao)
 	local espada = estado.espada
-	local pai = if visivel then personagem else nil
+	-- Sem lugar no corpo, a arma guardada some
+	local pai = if naMao or estado.lugar then personagem else nil
 	if espada and espada.Parent ~= pai then
 		espada.Parent = pai
 	end
@@ -408,6 +455,14 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 
 	local visivel = k >= NO_QUADRIL and mov.ocupado < 0.5
 	mostrar(personagem, estado, visivel)
+	-- A bainha levanta atrás na corrida e quando o corpo abaixa, e balança com os passos
+	moverMola(estado.balanco, 9 * mov.correndo * mov.andando + estado.embalo * 0.05 - estado.quique * 30
+		+ pose.crouch * 40 * (1 - mov.rolando), 150, 15, dt)
+	estado.rolando = mov.rolando
+	if estado.bainha then
+		-- O braço esquerdo passa por fora do cabo
+		pose.armZL += 7 * (1 - mov.ocupado) * (1 - mov.rolando) * (1 - k)
+	end
 	if k <= 0 then
 		estado.ultimo = nil
 		return nil
@@ -449,13 +504,38 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 	return CFrame.fromEulerAnglesYXZ(math.rad(x), math.rad(y), math.rad(corpo.laminaZ * entrou * (1 - mov.rolando)))
 end
 
--- "braco" é a posição do braço direito no espaço do personagem, já com a pose do quadro
-function Saque.posicionar(personagem: Model, braco: CFrame, lamina: CFrame)
-	local espada = estados[personagem].espada
-	local punho = espada and espada:FindFirstChild(Saque.Junta, true)
-	if punho and punho:IsA("Motor6D") then
-		punho.Transform = braco.Rotation:Inverse() * lamina
+-- Encaixa a arma e a bainha. "braco" (direito) e "tronco" são as posições deles no espaço do
+-- personagem, já com a pose do quadro. lamina nil = arma guardada
+function Saque.posicionar(personagem: Model, braco: CFrame, tronco: CFrame, lamina: CFrame?)
+	local estado = estados[personagem]
+	local lugar, punho = estado.lugar, estado.punho
+	local balanco = CFrame.identity
+	if lugar then
+		local boca = CFrame.new(0, lugar.boca, 0)
+		balanco = boca * CFrame.Angles(0, 0, math.rad(estado.balanco.valor)) * boca:Inverse()
+		if estado.rolando > 0 then
+			balanco = balanco:Lerp(ROLANDO, estado.rolando)
+		end
+		if estado.juntaBainha then
+			estado.juntaBainha.Transform = balanco
+		end
 	end
+	if not punho then
+		return
+	elseif not estado.naMao or not lamina then
+		punho.Transform = balanco
+		return
+	end
+	local naMao = braco.Rotation:Inverse() * lamina
+	local saiu = math.clamp((estado.progresso - NO_QUADRIL) / (FORA_DA_BAINHA - NO_QUADRIL), 0, 1)
+	if lugar and saiu < 1 then
+		-- Saindo ou entrando na bainha: primeiro desliza pela boca, depois vai para a mão
+		local mao = braco * MAO
+		local daBainha = tronco * lugar.cf * balanco * CFrame.new(0, -PUXADA * saiu, 0)
+		local peso = saiu * saiu * (3 - 2 * saiu)
+		naMao = mao:Inverse() * daBainha:Lerp(mao * naMao * ENCAIXE, peso) * ENCAIXE:Inverse()
+	end
+	punho.Transform = naMao
 end
 
 return Saque

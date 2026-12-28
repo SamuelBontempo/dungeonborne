@@ -25,6 +25,8 @@ export type Item = {
 	modelo: string?, -- nome em Equipamentos
 	bonus: { [string]: number }?, -- atributos do RPGConfig (STR, END, INT, DEX, AGI, LCK)
 	arma: boolean?, -- na mão direita: só aparece ao sacar (R), animada pelo Saque
+	porte: string?, -- arma: como ela aparece guardada no corpo (Porte); "Cintura" = de uma mão
+	bainha: string?, -- arma: modelo da bainha em Equipamentos, com a peça "Boca"
 	cobre: { string }?, -- partes do visual que somem com ele: "Hair" e "Boots"
 	vista: Vector3?, -- de que lado o menu mostra o modelo; nil = de frente, um pouco de cima
 	pilha: number?, -- quantos cabem em um espaço da mochila (nil = 1)
@@ -52,13 +54,15 @@ Itens.RARIDADES = table.freeze({
 
 local LISTA: { [string]: Item } = {
 	EspadaMedieval = {
-		nome = "ESPADA MEDIEVAL",
-		descricao = "Aço simples e bem equilibrado. Aperte R para sacar.",
+		nome = "ESPADA DE FERRO",
+		descricao = "Ferro comum, bem equilibrado. Aperte R para sacar.",
 		raridade = "Comum",
 		espaco = "MaoDireita",
 		modelo = "EspadaMedieval",
 		bonus = { STR = 2 },
 		arma = true,
+		porte = "Cintura",
+		bainha = "BainhaFerro",
 	},
 	EscudoMadeira = {
 		nome = "ESCUDO DE MADEIRA",
