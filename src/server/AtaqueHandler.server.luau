@@ -6,19 +6,28 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Combate = require(script.Parent:WaitForChild("Combate")) :: any
+local Cadencia = require(ReplicatedStorage:WaitForChild("Cadencia")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
 
 local ALCANCE = 5.2 -- do centro do corpo à ponta da espada
 local FOLGA = 5 -- studs a mais, pelo atraso da rede com os dois em movimento
 local DEFASAGEM = 0.3 -- segundos: num golpe com impulso, a posição que o servidor vê está atrasada
+local FOLGA_CADENCIA = 0.15 -- segundos que a pausa entre golpes perdoa pela rede
 local ATRASO = 0.4 -- segundos a mais para o aviso do acerto chegar
 
 local evento = Instance.new("RemoteEvent")
 evento.Name = "AtaqueEvent"
 evento.Parent = ReplicatedStorage
 
-type Andamento = { golpe: any, inicio: number, atingidos: { [Model]: boolean } }
+type Andamento = {
+	golpe: any,
+	inicio: number,
+	atingidos: { [Model]: boolean },
+	carregaDesde: number?,
+	carga: number, -- 0 a 1
+}
 local andamentos: { [Player]: Andamento } = {}
+local folegos: { [Player]: any } = {}
 
 local function avisarOutros(jogador: Player, ...: any)
 	for _, outro in Players:GetPlayers() do
@@ -47,9 +56,48 @@ local function comecar(jogador: Player, personagem: Model, id: any, frente: any,
 	if anterior and not noComeco and decorrido < anterior.golpe.impacto[2] - 0.08 then
 		return
 	end
-	andamentos[jogador] = { golpe = golpe, inicio = agora, atingidos = {} }
+	local folego = folegos[jogador] or Cadencia.novo()
+	folegos[jogador] = folego
+	if noComeco then
+		Cadencia.desfazer(folego)
+	end
+	if not Cadencia.pode(folego, golpe.pesado == true, FOLGA_CADENCIA) then
+		return
+	end
+	Cadencia.registrar(folego, golpe)
+	andamentos[jogador] = { golpe = golpe, inicio = agora, atingidos = {}, carga = 0 }
 	personagem:SetAttribute("Bloqueando", false)
 	avisarOutros(jogador, "Golpe", personagem, id, componente(frente), componente(lado))
+end
+
+-- O tempo de carga é medido aqui: o cliente só diz quando segurou e quando soltou
+local function carregar(jogador: Player, personagem: Model)
+	local andamento = andamentos[jogador]
+	local carga = andamento and andamento.golpe.carga
+	if not carga or andamento.carregaDesde then
+		return
+	end
+	local agora = os.clock()
+	local decorrido = agora - andamento.inicio
+	if decorrido < carga[1] - 0.12 or decorrido > andamento.golpe.impacto[1] + 0.15 then
+		return
+	end
+	andamento.carregaDesde = agora
+	avisarOutros(jogador, "Carregar", personagem)
+end
+
+local function soltar(jogador: Player, personagem: Model)
+	local andamento = andamentos[jogador]
+	local desde = andamento and andamento.carregaDesde
+	if not desde or andamento.carga > 0 then
+		return
+	end
+	local golpe, agora = andamento.golpe, os.clock()
+	-- 0.06 s de tolerância, para a carga cheia na tela valer cheia aqui
+	andamento.carga = math.clamp((agora - desde + 0.06) / golpe.carga[2], 0.01, 1)
+	andamento.inicio = agora - golpe.carga[1]
+	Cadencia.esticar(folegos[jogador], golpe.duracao - golpe.carga[1])
+	avisarOutros(jogador, "Soltar", personagem)
 end
 
 local function acertar(jogador: Player, personagem: Model, tocado: any, ponto: any)
@@ -85,7 +133,8 @@ local function acertar(jogador: Player, personagem: Model, tocado: any, ponto: a
 	end
 
 	andamento.atingidos[alvo] = true
-	local dano, resultado = Combate.causarDano(alvo, golpe.dano, root.Position, golpe.pesado)
+	local vezes = 1 + ((golpe.cargaDano or 1) - 1) * andamento.carga
+	local dano, resultado = Combate.causarDano(alvo, math.round(golpe.dano * vezes), root.Position, golpe.pesado)
 	if resultado == "Nada" then
 		return
 	end
@@ -107,6 +156,10 @@ evento.OnServerEvent:Connect(function(jogador: Player, acao: any, a: any, b: any
 		comecar(jogador, personagem, a, b, c)
 	elseif acao == "Acertou" then
 		acertar(jogador, personagem, a, b)
+	elseif acao == "Carregar" then
+		carregar(jogador, personagem)
+	elseif acao == "Soltar" then
+		soltar(jogador, personagem)
 	elseif acao == "Fim" then
 		avisarOutros(jogador, "Fim", personagem)
 	end
@@ -114,4 +167,5 @@ end)
 
 Players.PlayerRemoving:Connect(function(jogador)
 	andamentos[jogador] = nil
+	folegos[jogador] = nil
 end)

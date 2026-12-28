@@ -24,6 +24,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
+local Cadencia = require(ReplicatedStorage:WaitForChild("Cadencia")) :: any
 local Giro = require(script.Parent:WaitForChild("Giro")) :: any
 local Impactos = require(script.Parent:WaitForChild("Impactos")) :: any
 local MenuJogo = require(script.Parent:WaitForChild("MenuJogo")) :: any
@@ -57,6 +58,9 @@ local controle: Controle? = nil
 local proximo: string? = nil -- próximo golpe do combo, enquanto dá para retomar
 local retomarAte = 0
 local passoFrenteAte = 0
+local folego = Cadencia.novo()
+local segurando = false -- botão do pesado apertado: o golpe carrega
+local avisouCheia = false
 
 --------------------------------------------------------------------------------
 -- Cliques
@@ -72,6 +76,7 @@ local function pedir(pesado: boolean)
 end
 
 Passo.pedirGolpe = function()
+	Cadencia.desfazer(folego) -- o golpe que mal começou não conta
 	pedir(false)
 end
 
@@ -86,6 +91,7 @@ UserInputService.InputBegan:Connect(function(input, naInterface)
 		pedir(false)
 	elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
 		if Giro.pediu("Trava") then
+			segurando = true
 			pedir(true)
 		else
 			direitoEm, arrastado = os.clock(), 0
@@ -100,6 +106,9 @@ UserInputService.InputChanged:Connect(function(input)
 end)
 
 UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton2 then
+		segurando = false
+	end
 	if input.UserInputType == Enum.UserInputType.MouseButton2 and direitoEm then
 		if os.clock() - direitoEm < TOQUE and arrastado < ARRASTO and podeClicar() then
 			pedir(true)
@@ -107,6 +116,27 @@ UserInputService.InputEnded:Connect(function(input)
 		direitoEm = nil
 	end
 end)
+
+UserInputService.WindowFocusReleased:Connect(function()
+	segurando, direitoEm = false, nil
+end)
+
+-- Sem a trava, segurar o botão parado carrega; arrastando, só gira a câmera
+local function conferirBotao()
+	if direitoEm and arrastado >= ARRASTO then
+		direitoEm = nil
+	elseif direitoEm and os.clock() - direitoEm >= TOQUE then
+		direitoEm = nil
+		if podeClicar() and jogador.Character and Saque.pronta(jogador.Character) then
+			segurando = true
+			pedir(true)
+		end
+	end
+	-- Segurando durante a pausa, o pesado sai assim que ela acaba
+	if segurando and pedido and pedido.pesado then
+		pedido.ate = os.clock() + MEMORIA
+	end
+end
 
 --------------------------------------------------------------------------------
 -- Alvo e acerto
@@ -251,6 +281,8 @@ local function comecar(personagem: Model, humanoid: Humanoid, root: BasePart, id
 	proximo = Golpes[id].proximo
 	retomarAte = os.clock() + Golpes[id].duracao + RETOMAR
 	pedido = nil
+	avisouCheia = false
+	Cadencia.registrar(folego, Golpes[id])
 	evento:FireServer("Golpe", id, frente, lado)
 end
 
@@ -304,10 +336,17 @@ local function mover(atual: Controle, golpe: any, t: number)
 	elseif Giro.pediu("Trava") then
 		atual.olhar = Giro.daCamera() or atual.olhar
 	end
-	Giro.pedir("Golpe", atual.olhar, 3, 26)
+	local carregando = Golpe.carregando(atual.personagem)
+	if carregando and not atual.alvo and not Giro.pediu("Trava") then
+		atual.olhar = Giro.noPlano(atual.humanoid.MoveDirection) or atual.olhar -- mira com as teclas
+	end
+	Giro.pedir("Golpe", atual.olhar, 3, if carregando then 14 else 26)
 
 	local velocidade = if Golpe.congelado(atual.personagem) then 0
 		else Golpe.velocidade(golpe, t, atual.entrada, atual.forca)
+	if carregando then
+		velocidade *= math.exp(-7 * carregando) -- quem vinha correndo freia e planta os pés
+	end
 	if atual.alvo and velocidade > 0 and atual.frente > 0.5 then
 		local ate = (atual.alvo.Position - atual.root.Position) * Vector3.new(1, 0, 1)
 		velocidade *= math.clamp((ate.Magnitude - PERTO) / 1.5, 0, 1)
@@ -315,6 +354,39 @@ local function mover(atual: Controle, golpe: any, t: number)
 	local direcao = atual.olhar * atual.frente + atual.olhar:Cross(Vector3.yAxis) * atual.lado
 	atual.humanoid.WalkSpeed = math.abs(velocidade)
 	atual.humanoid:Move(if velocidade == 0 then Vector3.zero else direcao * math.sign(velocidade))
+end
+
+-- Segura o pesado enquanto o botão estiver apertado e solta quando ele sobe ou a carga passa do limite
+local function carregar(personagem: Model, golpe: any, t: number)
+	local carga = golpe.carga
+	local tempo = Golpe.carregando(personagem)
+	if not tempo then
+		if segurando and t >= carga[1] and t < golpe.impacto[1] then
+			Golpe.carregar(personagem)
+			if Golpe.carregando(personagem) then
+				evento:FireServer("Carregar")
+			end
+		end
+		return
+	end
+	if tempo >= carga[2] and not avisouCheia then
+		avisouCheia = true
+		local cabo = Saque.cabo(personagem)
+		if cabo then
+			Impactos.carregou(cabo.CFrame:PointToWorldSpace(Vector3.new(0, 3.5, 0)))
+		end
+	end
+	if not segurando or tempo >= carga[3] then
+		segurando = false
+		Golpe.soltarCarga(personagem)
+		local resta = golpe.duracao - t
+		Cadencia.esticar(folego, resta)
+		retomarAte = os.clock() + resta + RETOMAR
+		if controle and controle.frente > 0.5 and controle.humanoid.MoveDirection.Magnitude > 0.05 then
+			controle.forca = 1 -- soltou andando: entra com o passo inteiro
+		end
+		evento:FireServer("Soltar")
+	end
 end
 
 -- Depois dos controles, do Dash e do Bloqueio: o que eles decidiram neste quadro já vale
@@ -334,13 +406,14 @@ RunService:BindToRenderStep("Ataque", Enum.RenderPriority.Input.Value + 3, funct
 	if Passo.instante(personagem) and Passo.frente(personagem) > 0.5 then
 		passoFrenteAte = os.clock() + DEPOIS_DO_PASSO
 	end
+	conferirBotao()
 	local t, golpe, id = Golpe.atual(personagem)
 	local atual = pedido
 	if atual and os.clock() > atual.ate then
 		pedido, atual = nil, nil
 	end
 	if atual and (not t or t >= golpe.encadeia) and Saque.pronta(personagem) and not humanoid.Sit
-		and passoLibera(personagem, atual.pesado) and not Rolamento.instante(personagem)
+		and Cadencia.pode(folego, atual.pesado, 0) and passoLibera(personagem, atual.pesado) and not Rolamento.instante(personagem)
 		and humanoid:GetState() ~= Enum.HumanoidStateType.Climbing then
 		local novo = escolher(atual.pesado, personagem, humanoid, root, t ~= nil)
 		passoFrenteAte = 0
@@ -354,6 +427,11 @@ RunService:BindToRenderStep("Ataque", Enum.RenderPriority.Input.Value + 3, funct
 	end
 	if not t or not id then
 		return
+	end
+
+	if golpe.carga then
+		carregar(personagem, golpe, t)
+		t = Golpe.atual(personagem) or t
 	end
 
 	-- Defesa quebrada: quem começa é o Saque, pelo aviso do servidor
@@ -394,6 +472,10 @@ evento.OnClientEvent:Connect(function(acao: string, personagem: Model?, a: any, 
 	if acao == "Golpe" then
 		Passo.encerrar(personagem)
 		Golpe.iniciar(personagem, a, b, c)
+	elseif acao == "Carregar" then
+		Golpe.carregar(personagem)
+	elseif acao == "Soltar" then
+		Golpe.soltarCarga(personagem)
 	elseif acao == "Fim" then
 		Golpe.encerrar(personagem)
 	elseif acao == "Acertou" and a then

@@ -57,7 +57,8 @@ local function comecar()
 	local tGolpe, golpe = Golpe.atual(personagem)
 	-- O golpe do passo já é uma esquiva: outro passo só na hora de emendar, senão saem dois seguidos
 	local clicouJunto = tGolpe and tGolpe < math.min(JUNTOS, golpe.impacto[1]) and not golpe.dePasso and not golpe.pesado
-	if tGolpe and not clicouJunto and tGolpe < (if golpe.dePasso then golpe.encadeia else golpe.impacto[2]) then
+	-- Carregando o pesado dá para desistir com o dash
+	if tGolpe and not clicouJunto and not Golpe.carregando(personagem) and tGolpe < (if golpe.dePasso then golpe.encadeia else golpe.impacto[2]) then
 		return
 	end
 	if tGolpe then

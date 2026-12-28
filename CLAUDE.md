@@ -64,6 +64,8 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 - Direcao: `Golpe.iniciar(personagem, id, frente, lado)`. O golpe anda para onde o jogador anda sem virar o corpo; `direcionar` (Golpe) adapta as pernas de lado e de costas, e `Golpe.velocidade` aproveita a velocidade que o corpo trazia. `Corrida` e `PesadoCorrida` so para a frente.
 - Andando de lado ou de costas (trava ligada) a espada fica na frente (`alerta` no Saque); para tras do corpo, so correndo para a frente.
 - Passo para a frente vindo da corrida: a espada continua para tras do corpo (`leva` no Saque) e a corrida reassume sem trazer a lamina para a frente. Pedido do Samuel.
+- Pausas em `src/shared/Cadencia.luau` (cliente e servidor): depois de 5 golpes leves seguidos, 0.45 s sem atacar; entre pesados, 0.6 s.
+- Pesado carregado: segurar o botao direito prende o golpe no instante `carga` (Golpes). Dano ate 1.8x em 0.9 s; sai sozinho em 1.7 s; o dash cancela. O servidor mede o tempo (`Carregar` e `Soltar`). `src/client/BrilhoEspada.luau`: brasa na ponta, estouro da carga maxima e piscada vermelha antes do golpe. O rastro do pesado e vermelho.
 - Q ate 0.12 s depois do clique vira o golpe do passo.
 - Estilo pedido pelo Samuel: espada de UMA mao, golpes simples e pe no chao, referencia souls like. Nada de segurar com as duas maos, saltar alto ou girar no clique. O `Giro` esta pronto em Golpes, marcado `reservado`, para virar habilidade.
 - Sem a trava de mira, o pesado sai ao soltar um clique rapido, porque segurar o direito gira a camera.

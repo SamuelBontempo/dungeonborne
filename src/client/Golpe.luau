@@ -11,6 +11,7 @@ local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
 local Golpe = {}
 
 local FREIO = 0.2 -- segundos em que o corpo gasta a velocidade que trazia ao começar o golpe
+local CEDE = 0.03 -- segundos de pose que ainda correm quando o golpe para para carregar
 local SAIDA = 0.17 -- segundos para o corpo voltar ao andar, à guarda ou ao bloqueio
 
 type Pose = { [string]: number }
@@ -22,6 +23,11 @@ type Dados = {
 	congeladoAte: number,
 	fim: number?, -- quando terminou ou foi interrompido; dali em diante a pose só se desfaz
 	quadros: any?,
+	parouEm: number?, -- instante do golpe em que começou a carregar
+	carregaDesde: number?, -- os.clock() disso; nil quando não está carregando
+	soltoEm: number?, -- os.clock() de quando soltou
+	torcao: number?, -- quanto o corpo tinha se recolhido ao soltar
+	saiuEm: number?, -- os.clock() da piscada: o golpe vai sair
 	frente: number, -- para onde o golpe anda, visto pelo personagem: 1 = frente, -1 = trás
 	lado: number, -- 1 = direita, -1 = esquerda
 }
@@ -59,7 +65,68 @@ local function instante(dados: Dados): number
 		dados.inicio = dados.congeladoAte - congelado
 		dados.congelado = nil
 	end
+	local desde = dados.carregaDesde
+	if desde then
+		-- Freia em vez de travar de uma vez
+		return (dados.parouEm :: number) + CEDE * (1 - math.exp(-(agora - desde) / CEDE))
+	end
 	return agora - dados.inicio
+end
+
+-- Quanto o corpo se recolhe por causa da carga, de 0 a 1
+local function recolher(dados: Dados): number
+	local agora = os.clock()
+	local desde, solto = dados.carregaDesde, dados.soltoEm
+	if desde then
+		return 1 - math.exp(-(agora - desde) * 5)
+	elseif solto then
+		return (dados.torcao or 0) * (1 - Quadros.suave(0, 0.1, agora - solto))
+	end
+	return 0
+end
+
+-- Segura o golpe pesado no alto. Quem decide a hora de soltar é o Ataque
+function Golpe.carregar(personagem: Model)
+	local dados = ativos[personagem]
+	if dados and not dados.fim and dados.golpe.carga and not dados.carregaDesde and not dados.soltoEm then
+		dados.parouEm = instante(dados)
+		dados.carregaDesde = os.clock()
+	end
+end
+
+function Golpe.soltarCarga(personagem: Model)
+	local dados = ativos[personagem]
+	if dados and dados.carregaDesde then
+		local agora = os.clock()
+		dados.torcao = recolher(dados)
+		dados.inicio = agora - instante(dados)
+		dados.carregaDesde, dados.soltoEm = nil, agora
+	end
+end
+
+-- Segundos carregando, ou nil
+function Golpe.carregando(personagem: Model): number?
+	local dados = ativos[personagem]
+	return if dados and not dados.fim and dados.carregaDesde then os.clock() - dados.carregaDesde else nil
+end
+
+-- O que a espada mostra num pesado: se é pesado, carga de 0 a 1, segundos desde a carga máxima e
+-- segundos desde que o golpe começou a sair
+function Golpe.sinais(personagem: Model): (boolean, number, number?, number?)
+	local dados = ativos[personagem]
+	if not dados or dados.fim or not dados.golpe.aviso then
+		return false, 0, nil, nil
+	end
+	local agora = os.clock()
+	if dados.carregaDesde then
+		local cheia = dados.golpe.carga[2]
+		local tempo = agora - dados.carregaDesde
+		return true, math.min(tempo / cheia, 1), if tempo >= cheia then tempo - cheia else nil, nil
+	end
+	if not dados.saiuEm and instante(dados) >= dados.golpe.aviso then
+		dados.saiuEm = agora
+	end
+	return true, 0, nil, if dados.saiuEm then agora - dados.saiuEm else nil
 end
 
 -- Segundos desde o começo, os números do golpe e o nome dele; nil se não há golpe em andamento
@@ -195,6 +262,25 @@ function Golpe.pose(personagem: Model, partida: Pose): Pose
 		pose[campo] = Quadros.valor(quadros, k, campo)
 	end
 	direcionar(pose, dados, k)
+	local recolhe = recolher(dados)
+	if recolhe > 0.001 then
+		-- Carregando: planta os pés, afunda e torce mais; perto do máximo o corpo treme de força
+		pose.hop *= 1 - recolhe
+		pose.liftR *= 1 - recolhe
+		pose.liftL *= 1 - recolhe
+		pose.crouch += 0.07 * recolhe
+		pose.chestY -= 7 * recolhe
+		pose.headY += 7 * recolhe
+		pose.laminaY -= 8 * recolhe
+		local desde = dados.carregaDesde
+		if desde then
+			local tempo = os.clock() - desde
+			local treme = Quadros.suave(0.4, 1, tempo / dados.golpe.carga[2])
+			pose.armXR += math.sin(tempo * 61) * 0.9 * treme
+			pose.laminaX += math.sin(tempo * 61 - 0.8) * 1.4 * treme
+			pose.chestX += math.sin(tempo * 47) * 0.4 * treme
+		end
+	end
 	return pose
 end
 
