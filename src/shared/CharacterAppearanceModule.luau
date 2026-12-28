@@ -63,6 +63,8 @@ local ATTR_CATEGORY = "AppearanceCategory"
 local ATTR_ITEM = "AppearanceItem"
 local ATTR_TARGET_LIMB = "TargetLimb"
 local ATTR_REL_CF = "RelativeCFrame"
+local ATTR_CAPE = "Capa" -- no item: capa, manto ou cachecol que cobre a nuca
+local ATTR_HIDE_WITH_CAPE = "SomeComCapa" -- na mecha: fica por dentro da capa
 local ATTR_BASE_SKIN_COLOR = "BaseSkinColor"
 local ATTR_BASE_SKIN_MATERIAL = "BaseSkinMaterial"
 local OUTFIT_FOLDER_NAME = "Outfit"
@@ -311,6 +313,21 @@ local function applyLimbStyles(character: Model, stylesFolder: Folder)
 	end
 end
 
+-- Solda com a posição escrita em C0. O WeldConstraint mede a posição só quando o modelo entra no
+-- mundo: numa cópia do personagem no meio de uma animação, a peça ficava torta em relação ao membro.
+local function weldTo(limb: BasePart, part: BasePart, relCF: CFrame)
+	part.CFrame = limb.CFrame * relCF
+	part.Anchored = false
+	part.CanCollide = false
+	part.Massless = true
+	local weld = Instance.new("Weld")
+	weld.Name = "Weld"
+	weld.Part0 = limb
+	weld.Part1 = part
+	weld.C0 = relCF
+	weld.Parent = part
+end
+
 local function attachPartToLimb(
 	sourcePart: BasePart,
 	targetLimb: BasePart,
@@ -326,40 +343,26 @@ local function attachPartToLimb(
 		end
 	end
 
-	local relCF = sourcePart:GetAttribute(ATTR_REL_CF)
-	if typeof(relCF) == "CFrame" then
-		clone.CFrame = targetLimb.CFrame * relCF
-	else
+	local relAttr = sourcePart:GetAttribute(ATTR_REL_CF)
+	local relCF = if typeof(relAttr) == "CFrame" then relAttr else CFrame.identity
+	if typeof(relAttr) ~= "CFrame" then
 		-- Fallback: alinhamento via Attachment de mesmo nome.
-		local matched = false
 		for _, child in clone:GetChildren() do
 			if child:IsA("Attachment") then
 				local limbAttachment = targetLimb:FindFirstChild(child.Name, true)
 				if limbAttachment and limbAttachment:IsA("Attachment") then
-					clone.CFrame = limbAttachment.WorldCFrame * child.CFrame:Inverse()
-					matched = true
+					relCF = targetLimb.CFrame:ToObjectSpace(limbAttachment.WorldCFrame * child.CFrame:Inverse())
 					break
 				end
 			end
 		end
-		if not matched then
-			clone.CFrame = targetLimb.CFrame
-		end
 	end
 
-	clone.Anchored = false
-	clone.CanCollide = false
-	clone.Massless = true
 	tagInstance(clone, folderName, itemName)
 
 	local outfitFolder = getOrCreateOutfitFolder(targetLimb)
+	weldTo(targetLimb, clone, relCF)
 	clone.Parent = outfitFolder
-
-	local weld = Instance.new("WeldConstraint")
-	weld.Name = "Weld"
-	weld.Part0 = targetLimb
-	weld.Part1 = clone
-	weld.Parent = clone
 end
 
 local function applySingleInstance(
@@ -390,23 +393,17 @@ local function applySingleInstance(
 		local head = character:FindFirstChild("Head")
 		local handle = clone:FindFirstChild("Handle")
 		if head and head:IsA("BasePart") and handle and handle:IsA("BasePart") then
-			local move = head.CFrame * CFrame.new(0, 0.5, 0) * clone.AttachmentPoint:Inverse() * handle.CFrame:Inverse()
-			local targets: { [BasePart]: CFrame } = {}
+			local toHead = CFrame.new(0, 0.5, 0) * clone.AttachmentPoint:Inverse() * handle.CFrame:Inverse()
 			for _, desc in clone:GetDescendants() do
-				if desc:IsA("BasePart") then
-					targets[desc] = move * desc.CFrame
+				if desc:IsA("JointInstance") or desc:IsA("WeldConstraint") then
+					desc:Destroy()
 				end
 			end
-			for part, target in targets do
-				part.CFrame = target
-				part.Anchored = false
-				part.CanCollide = false
-				part.Massless = true
+			for _, desc in clone:GetDescendants() do
+				if desc:IsA("BasePart") then
+					weldTo(head, desc, toHead * desc.CFrame)
+				end
 			end
-			local weld = Instance.new("WeldConstraint")
-			weld.Part0 = head
-			weld.Part1 = handle
-			weld.Parent = handle
 		end
 		clone.Parent = character
 		return
@@ -512,6 +509,26 @@ local function applyResolvedItem(
 	end
 end
 
+-- O cabelo comprido entra por dentro da capa, senão os dois se atravessam nas costas.
+local function tuckHairUnderCape(character: Model)
+	local accessories = CustomizationAssets:FindFirstChild("Accessories")
+	local hasCape = false
+	local strands: { BasePart } = {}
+	for _, desc in character:GetDescendants() do
+		if desc:IsA("BasePart") then
+			if desc:GetAttribute(ATTR_HIDE_WITH_CAPE) then
+				table.insert(strands, desc)
+			elseif not hasCape and accessories and desc:GetAttribute(ATTR_CATEGORY) == "Accessories" then
+				local item = accessories:FindFirstChild(desc:GetAttribute(ATTR_ITEM) :: string)
+				hasCape = item ~= nil and item:GetAttribute(ATTR_CAPE) == true
+			end
+		end
+	end
+	for _, strand in strands do
+		strand.Transparency = if hasCape then 1 else 0
+	end
+end
+
 -- Aplica um ou mais itens em uma única categoria, limpando os antigos antes.
 function CharacterAppearanceModule.ApplyCategory(
 	character: Model,
@@ -532,16 +549,16 @@ function CharacterAppearanceModule.ApplyCategory(
 
 	CharacterAppearanceModule.ClearCategory(character, folderName)
 
-	if value == nil or value == false or value == "" or value == "None" then
-		return
-	end
-
 	if typeof(value) == "table" then
 		for _, entry in value do
 			applyResolvedItem(character, categoryFolder, folderName, entry)
 		end
-	else
+	elseif value ~= nil then
 		applyResolvedItem(character, categoryFolder, folderName, value)
+	end
+
+	if folderName == "Hair" or folderName == "Accessories" then
+		tuckHairUnderCape(character)
 	end
 end
 

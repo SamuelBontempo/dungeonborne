@@ -1,0 +1,14 @@
+{"className": "Folder","attributes": {"Category": "Pants"}, "children": [
+	{"name": "Left Leg","className": "Folder", "children": [
+		{"name": "Front_Crease", "className": "Part", "properties": {"Color": [0.1647, 0.2275, 0.298], "Material": "Fabric", "Size": [0.05, 0.66, 0.025], "Anchored": true, "CanCollide": false, "CanTouch": false, "CanQuery": false, "Massless": true, "TopSurface": "Smooth", "BottomSurface": "Smooth"}, "attributes": {"RelativeCFrame": {"CFrame": {"position": [0.0, 0.23, -0.508], "orientation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]}}}},
+		{"name": "Stripe", "className": "Part", "properties": {"Color": [0.7882, 0.7216, 0.5412], "Material": "Fabric", "Size": [0.03, 0.66, 0.2], "Anchored": true, "CanCollide": false, "CanTouch": false, "CanQuery": false, "Massless": true, "TopSurface": "Smooth", "BottomSurface": "Smooth"}, "attributes": {"RelativeCFrame": {"CFrame": {"position": [-0.505, 0.23, 0.0], "orientation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]}}}}
+	]},
+	{"name": "Right Leg","className": "Folder", "children": [
+		{"name": "Front_Crease", "className": "Part", "properties": {"Color": [0.1647, 0.2275, 0.298], "Material": "Fabric", "Size": [0.05, 0.66, 0.025], "Anchored": true, "CanCollide": false, "CanTouch": false, "CanQuery": false, "Massless": true, "TopSurface": "Smooth", "BottomSurface": "Smooth"}, "attributes": {"RelativeCFrame": {"CFrame": {"position": [0.0, 0.23, -0.508], "orientation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]}}}},
+		{"name": "Stripe", "className": "Part", "properties": {"Color": [0.7882, 0.7216, 0.5412], "Material": "Fabric", "Size": [0.03, 0.66, 0.2], "Anchored": true, "CanCollide": false, "CanTouch": false, "CanQuery": false, "Massless": true, "TopSurface": "Smooth", "BottomSurface": "Smooth"}, "attributes": {"RelativeCFrame": {"CFrame": {"position": [0.505, 0.23, 0.0], "orientation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]}}}}
+	]},
+	{"name": "LimbStyles","className": "Folder", "children": [
+		{"name": "Left Leg", "className": "Folder", "attributes": {"Color": {"Color3": [0.2039, 0.2784, 0.3608]}, "Material": "Fabric"}},
+		{"name": "Right Leg", "className": "Folder", "attributes": {"Color": {"Color3": [0.2039, 0.2784, 0.3608]}, "Material": "Fabric"}}
+	]}
+]}
