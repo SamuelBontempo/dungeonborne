@@ -166,6 +166,14 @@ end
 
 UserInputService.InputBegan:Connect(function(input)
 	if input.KeyCode == TECLA and not UserInputService:GetFocusedTextBox() and not menuAberto() then
+		-- Q repetido no meio do golpe do passo não fica guardado: sairia um segundo passo sem querer
+		local t, golpe = nil, nil :: any
+		if jogador.Character then
+			t, golpe = Golpe.atual(jogador.Character)
+		end
+		if t and golpe.dePasso and t < golpe.encadeia - 0.08 then
+			return
+		end
 		pedidoAte = os.clock() + MEMORIA
 	end
 end)
