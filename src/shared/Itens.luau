@@ -73,7 +73,7 @@ local LISTA: { [string]: Item } = {
 		modelo = "EscudoMadeira",
 		vista = Vector3.new(-1, 0.2, -0.45),
 		bonus = { END = 2 },
-		bloqueio = 1.1,
+		bloqueio = 1.4,
 	},
 	ElmoFerro = {
 		nome = "Elmo de Ferro",

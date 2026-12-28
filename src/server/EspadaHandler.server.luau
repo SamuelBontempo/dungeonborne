@@ -25,7 +25,8 @@ local function bloquear(jogador: Player, personagem: Model, ligado: boolean)
 	end
 	personagem:SetAttribute("Bloqueando", ligado
 		and personagem:GetAttribute("EspadaSacada") == true
-		and personagem:GetAttribute("Atordoado") ~= true)
+		and personagem:GetAttribute("Atordoado") ~= true
+		and personagem:GetAttribute("Ofegante") ~= true)
 end
 
 evento.OnServerEvent:Connect(function(jogador: Player, acao: any, ligado: any)

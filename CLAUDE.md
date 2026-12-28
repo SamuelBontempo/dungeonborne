@@ -44,7 +44,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 ### Dash (rolamento no Q)
 - `src/client/Dash.client.luau`: tecla, direcao, velocidade e colisao. `src/client/Rolamento.luau`: duracao, curvas e quadros da pose. `Animacoes` aplica a pose e apoia o corpo no chao (`applyRoll`). `src/server/DashHandler.server.luau` avisa os outros jogadores.
 - Rola na direcao em que esta andando; parado, rola para a frente. Direcao travada e pulo desligado ate o fim.
-- Gasta SP (passo 15, rolamento 20). Nao da invencibilidade e a tecla e fixa (o Samuel quer keybinds configuraveis depois).
+- Gasta SP (custos no CustosVigor). Nao da invencibilidade e a tecla e fixa (o Samuel quer keybinds configuraveis depois).
 - Com a espada na mao o Q e um passo (`src/client/Passo.luau`): com a trava de mira ou bloqueando, frente, tras, lado ou diagonal com o corpo virado para a camera. Sem a trava, sempre para a frente do corpo, na direcao em que anda (pedido do Samuel: nada de virar e desvirar). Sem direcao, passo para tras.
 - Com a trava de mira ligada, o dash para tras (e nas diagonais de tras) e um passo mesmo sem espada (`Passo.poseLivre`). Para a frente e para os lados continua rolando, e no lado o corpo volta a olhar para a mira enquanto levanta.
 - `humanoid:Move` precisa rodar logo depois dos controles (BindToRenderStep); no PreSimulation e ignorado.
@@ -80,9 +80,11 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `src/server/BonecosTreino.server.luau`: dois bonecos perto do spawn, um deles com escudo. Qualquer Model com Humanoid e HumanoidRootPart ja pode apanhar.
 
 ### SP (vigor)
-- `src/shared/CustosVigor.luau`: custos e recuperacao. O custo de cada golpe e o `vigor` em Golpes; o de segurar um golpe e SP por ponto de dano: 1.6 com o que nao foi feito para bloquear, ou o `bloqueio` do item na mao esquerda (escudo de madeira 1.1).
+- `src/shared/CustosVigor.luau`: custos e recuperacao. O custo de cada golpe e o `vigor` em Golpes; o de segurar um golpe e SP por ponto de dano: 2 com o que nao foi feito para bloquear, ou o `bloqueio` do item na mao esquerda (escudo de madeira 1.4).
 - `src/server/VigorService.luau`: gasta e recupera; quem manda e o servidor. A corrida e medida pela velocidade do corpo (acima de 15): quando a armadura tiver peso, esse limite precisa acompanhar. `src/client/Vigor.luau`: desconta na hora para o comando responder sem esperar o servidor.
-- Com 1 de SP ou mais a acao sai, mesmo custando mais. Zerar atrasa a volta (1.2 s em vez de 0.6 s). Bloqueando, volta a 35%.
+- Com 1 de SP ou mais a acao sai, mesmo custando mais. Bloqueando, o SP volta a 35%.
+- Zerou = ofegante por 4 s (pedido do Samuel): so da para andar. Comeca quando a acao que gastou o resto termina. O servidor poe o Attribute `Ofegante` no personagem; `src/client/Ofegante.luau` faz a pose (respiracao, espada apoiada no chao), `Cansaco.client.luau` as laterais amarelas da tela e trava o pulo, e o Hud pinta a barra de vermelho. Comando novo que nao seja andar pergunta a `Vigor.pode()` ou `Vigor.ofegante()`.
+- Intencao do Samuel: administrar o SP e o centro da luta, e subir SP deve ser um must-have. Gasto pesado no comeco do jogo, sem ficar injogavel. Ainda nao ha como distribuir pontos de status.
 
 ### Trava de mira (Ctrl)
 - `src/client/Trava.client.luau`: Ctrl liga e desliga. Prende o mouse no centro, leva a camera para o ombro direito e vira o personagem para a mira. Substitui o Shift Lock do Roblox (o Shift e a corrida, e o original depende de uma opcao do jogador).

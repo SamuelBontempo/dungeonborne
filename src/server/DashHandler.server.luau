@@ -7,7 +7,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Andamentos = require(script.Parent:WaitForChild("Andamentos")) :: any
 local VigorService = require(script.Parent:WaitForChild("VigorService")) :: any
-local CustosVigor = require(ReplicatedStorage:WaitForChild("CustosVigor")) :: any
 
 local INTERVALO_MINIMO = 0.4 -- menor que o passo + recarga, com folga para o ping
 
@@ -35,7 +34,7 @@ evento.OnServerEvent:Connect(function(jogador: Player, frente: any, lado: any)
 		return
 	end
 	ultimo[jogador] = agora
-	VigorService.dash(jogador, if componente(frente) and componente(lado) then CustosVigor.PASSO else CustosVigor.ROLAMENTO)
+	VigorService.dash(jogador, componente(frente) ~= nil and componente(lado) ~= nil)
 	for _, outro in Players:GetPlayers() do
 		if outro ~= jogador then
 			evento:FireClient(outro, personagem, componente(frente), componente(lado))

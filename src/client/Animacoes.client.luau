@@ -36,6 +36,7 @@ local Saque = require(script.Parent:WaitForChild("Saque"))
 local Passo = require(script.Parent:WaitForChild("Passo"))
 local Golpe = require(script.Parent:WaitForChild("Golpe"))
 local Reacao = require(script.Parent:WaitForChild("Reacao"))
+local Ofegante = require(script.Parent:WaitForChild("Ofegante"))
 local Velocidade = require(script.Parent:WaitForChild("Velocidade"))
 
 local localPlayer = Players.LocalPlayer
@@ -817,6 +818,10 @@ local function step(self, dt)
 		frente = self.swordForward,
 		rolando = roll, ocupado = max(self.sit, self.climb),
 	}, dt)
+
+	-- Sem SP: curvado, puxando o ar
+	blade = Ofegante.aplicar(character, pose, blade, self.moving, (1 - roll) * (1 - self.air)
+		* (1 - max(self.sit, self.climb)) * (1 - Golpe.peso(character)) * (if stepTime then 1 - Passo.peso(stepTime) else 1), dt)
 
 	-- Camadas somadas por cima
 	local squash = self.squash * (1 - self.air) * (1 - roll)
