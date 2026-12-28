@@ -63,6 +63,7 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 - Clique esquerdo: combo `Leve1` a `Leve5`. Direito: `Pesado`. Correndo: `Corrida` e `PesadoCorrida`. Esquerdo durante o passo (Q): `Estocada` para a frente, `Recuo` para tras: um movimento so, corta enquanto o passo ainda leva o corpo (nunca um segundo salto).
 - Direcao: `Golpe.iniciar(personagem, id, frente, lado)`. O golpe anda para onde o jogador anda sem virar o corpo; `direcionar` (Golpe) adapta as pernas de lado e de costas, e `Golpe.velocidade` aproveita a velocidade que o corpo trazia. `Corrida` e `PesadoCorrida` so para a frente.
 - Andando de lado ou de costas (trava ligada) a espada fica na frente (`alerta` no Saque); para tras do corpo, so correndo para a frente.
+- Passo para a frente vindo da corrida: a espada continua para tras do corpo (`leva` no Saque) e a corrida reassume sem trazer a lamina para a frente. Pedido do Samuel.
 - Q ate 0.12 s depois do clique vira o golpe do passo.
 - Estilo pedido pelo Samuel: espada de UMA mao, golpes simples e pe no chao, referencia souls like. Nada de segurar com as duas maos, saltar alto ou girar no clique. O `Giro` esta pronto em Golpes, marcado `reservado`, para virar habilidade.
 - Sem a trava de mira, o pesado sai ao soltar um clique rapido, porque segurar o direito gira a camera.
