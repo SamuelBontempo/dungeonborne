@@ -56,7 +56,7 @@ cortina.BorderSizePixel = 0
 cortina.ZIndex = 10
 cortina.Parent = gui
 
-local Blocos = require(gui:WaitForChild("Blocos")) :: any
+local Blocos = require(ReplicatedStorage:WaitForChild("Blocos")) :: any
 local Letras = require(gui:WaitForChild("Letras")) :: any
 local Cenario = require(gui:WaitForChild("Cenario")) :: any
 local Taverna = require(gui:WaitForChild("Taverna")) :: any

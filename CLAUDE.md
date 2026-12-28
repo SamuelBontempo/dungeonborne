@@ -64,13 +64,21 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 - `src/client/IconeMira.luau`: o icone, um losango pequeno (14 px em 1080p) com um ponto no meio, desenhado em Frames. O Samuel pediu discreto: nao aumentar.
 - `src/client/Giro.luau`: unico lugar que mexe no AutoRotate. Quem quiser virar o personagem usa `Giro.pedir(nome, olhar, prioridade, rapidez)`: trava 1, bloqueio 2, dash 3.
 
+### Menu do jogo (M)
+- `src/client/Menu.client.luau`: tecla. `src/client/MenuJogo.luau`: interface, abas STATUS e INVENTÁRIO (aba nova = uma linha em `ABAS`). `src/client/Retrato.luau`: personagem 3D no menu. `src/client/Icones.luau`: icones em quadradinhos.
+- Os numeros vem dos Attributes do Player (StatusService) e se atualizam sozinhos com o menu aberto. O nome em portugues de cada status e o `Nome` no RPGConfig.
+- EXP: conta dentro do nivel e recomeca do zero ao subir; `RPGConfig.ExpParaSubir(nivel)` da a meta (curva provisoria). Quem criar o ganho de EXP precisa subir o LVL e descontar a meta; o menu so mostra.
+- O inventario e so o desenho de 24 espacos vazios.
+- O jogo nao pausa: da para andar com o menu aberto. `MenuJogo.aberto()` solta o mouse da trava de mira.
+- `src/shared/Boneco.luau`: corpo para ViewportFrame (menu e miniaturas da taverna). ViewportFrame nao desenha SurfaceGui, entao `esculpirRosto` refaz o rosto em bloquinhos.
+
 ### Menu inicial e logo
 - `src/gui/MainMenuGui/` (texto, nao e mais .rbxm). `Letras.luau`: alfabeto em cubos da logo e do PLAY. `Cenario.luau`: cenario 3D (portao da masmorra, fogo, logo, heroi). `MenuController.client.luau`: camera, botoes e passagem para o jogo.
 - O cenario so existe no cliente, em (0, 2000, 0), e e destruido no PLAY. A noite tambem e so no cliente: `ajustar()` guarda cada valor do Lighting e devolve no fim.
 - O heroi do menu e uma copia do personagem do jogador, entao mostra a aparencia atual dele.
 - A espada fincada ao lado do heroi e a `EspadaMedieval` do jogo (`Cenario:colocarHeroi`). A que sublinha a logo e desenho da logo.
 - Animacoes e Dash sabem que o menu esta aberto pela existencia do `MainMenuGui` no PlayerGui. Nao mudar o nome.
-- `Cena.luau` e a base dos dois cenarios (blocos, fogo, copia do personagem). `Blocos.luau`: botoes e textos em bloco.
+- `Cena.luau` e a base dos dois cenarios (blocos, fogo, copia do personagem). `src/shared/Blocos.luau`: botoes e textos em bloco (tambem usado no menu do jogo).
 
 ### Customizacao (taverna)
 - CUSTOMIZE: `Porta.luau` monta uma porta de tabuas na frente da camera, o cenario e trocado atras dela e ela abre em `Taverna.luau`. A volta faz o contrario.
