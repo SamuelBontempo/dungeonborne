@@ -10,6 +10,7 @@ local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
 
 local ALCANCE = 5.2 -- do centro do corpo à ponta da espada
 local FOLGA = 5 -- studs a mais, pelo atraso da rede com os dois em movimento
+local DEFASAGEM = 0.3 -- segundos: num golpe com impulso, a posição que o servidor vê está atrasada
 local ATRASO = 0.4 -- segundos a mais para o aviso do acerto chegar
 
 local evento = Instance.new("RemoteEvent")
@@ -67,7 +68,8 @@ local function acertar(jogador: Player, personagem: Model, tocado: any, ponto: a
 	end
 	local ate = rootAlvo.Position - root.Position
 	local plano = ate * Vector3.new(1, 0, 1)
-	if plano.Magnitude > ALCANCE + FOLGA or math.abs(ate.Y) > ALCANCE + FOLGA then
+	local limite = ALCANCE + FOLGA + (golpe.alcance or 0) + math.abs(golpe.avanco[3]) * DEFASAGEM
+	if plano.Magnitude > limite or math.abs(ate.Y) > ALCANCE + FOLGA then
 		return
 	end
 	if plano.Magnitude > 3 and plano.Unit:Dot(root.CFrame.LookVector) < math.cos(math.rad(golpe.abertura)) then
