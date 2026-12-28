@@ -35,10 +35,11 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 ### Animacoes e corrida
 - `src/client/Animacoes.client.luau`: animacoes procedurais (por codigo, sem AnimationId) de andar, correr, parado, pular, cair, aterrissar, sentar e escalar. Ajustes no CONFIG do topo.
 - Cada cliente anima todos os jogadores escrevendo em Motor6D.Transform no PreSimulation. AnimationTracks de prioridade Action sem loop (ataques) passam por cima em bracos, cabeca e cintura, nao nas pernas nem no Torso.
-- Shift alterna andar (10) e correr (21). O Shift Lock foi desligado por usar a mesma tecla. A corrida ainda nao gasta SP.
+- `src/client/Velocidade.luau`: unico lugar que escreve o WalkSpeed (andar 10, correr 21, bloquear 5). Ninguem guarda a velocidade antiga para devolver: `limitar` (teto, ex. bloqueio), `multiplicar` (peso da armadura e lentidao, quando vierem) e `impor` (dash e golpe), sempre com nome e `nil` para tirar. O impulso do dash e dos golpes nao muda com o multiplicador.
+- `src/client/Corrida.client.luau`: Shift alterna andar e correr. O Shift Lock foi desligado por usar a mesma tecla. A corrida ainda nao gasta SP.
 - Sem junta de tornozelo (removida a pedido do Samuel). O codigo aceita cotovelo e joelho, mas o personagem R6 atual nao tem.
 - Velocidade, giro e contato com o chao sao filtrados para reduzir tremidas. No R6 a altura do tronco segue uma onda suave por passo e a perna desliza no quadril para o pe ficar no chao (conferido no Play em 28/12/2026).
-- O personagem comeca andando a 10. O `DEFAULT_WALK_SPEED` do MenuController (em `src/gui/MainMenuGui`) tem que ser igual ao `VelocidadeAndar` do Animacoes. Com o menu aberto o Shift nao conta.
+- O personagem comeca andando. Com o menu inicial aberto a velocidade e 0 e as teclas nao valem: quem le tecla pergunta a `src/client/MenuInicial.luau`.
 
 ### Dash (rolamento no Q)
 - `src/client/Dash.client.luau`: tecla, direcao, velocidade e colisao. `src/client/Rolamento.luau`: duracao, curvas e quadros da pose. `Animacoes` aplica a pose e apoia o corpo no chao (`applyRoll`). `src/server/DashHandler.server.luau` avisa os outros jogadores.
@@ -59,7 +60,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - A direcao da lamina e definida no espaco do personagem, nao do braco, por isso ela fica firme enquanto o braco balanca. Some ao sentar ou escalar.
 - Andando a ponta fica baixa na frente; correndo a espada vai para tras. Bracos e lamina tem ritmo proprio, em molas (`guarda`, `tras`, `arrasto` no Saque): o braco sai primeiro e a lamina vem atras, varrendo baixo por fora da perna. O Samuel nao gostou da virada brusca que havia antes.
 - Poses em `src/client/PosesEspada.luau` (guarda, bloqueio e quadros dos passos); `Quadros.luau` le os quadros; `Saque.luau` mistura tudo. Parado com a espada = em guarda.
-- Bloqueio: segurar F (`src/client/Bloqueio.client.luau`). Anda a 5 (`VelocidadeBloqueio` no Animacoes) e fica virado para a camera. O servidor guarda o Attribute `Bloqueando`.
+- Bloqueio: segurar F (`src/client/Bloqueio.client.luau`). Anda a 5 e fica virado para a camera. O servidor guarda o Attribute `Bloqueando`, e no meio de um golpe so liga depois que ele solta o corpo (`src/server/Andamentos.luau`, o golpe de cada jogador visto pelo servidor).
 - Todo dano de golpe passa por `src/server/Combate.luau` (`Combate.causarDano(alvo, dano, origem, pesado)`): o bloqueio segura 80% do que vem de ate 75 graus de cada lado da frente. Um golpe pesado quebra a defesa: dano inteiro e `Atordoado` por 0.85 s. Bloquear e atacar nao gastam SP (o SP ainda nao regenera).
 
 ### Ataques (cliques)
@@ -106,7 +107,8 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - O cenario so existe no cliente, em (0, 2000, 0), e e destruido no PLAY. A noite tambem e so no cliente: `ajustar()` guarda cada valor do Lighting e devolve no fim.
 - O heroi do menu e uma copia do personagem do jogador, entao mostra a aparencia atual dele.
 - A espada fincada ao lado do heroi e a `EspadaMedieval` do jogo (`Cenario:colocarHeroi`). A que sublinha a logo e desenho da logo.
-- Animacoes e Dash sabem que o menu esta aberto pela existencia do `MainMenuGui` no PlayerGui. Nao mudar o nome.
+- `src/server/MenuInicialHandler.server.luau`: quem esta no menu inicial (Attribute `NoMenu` do Player) fica com o personagem ancorado em (0, 6000, 0), fora da vista, e o Combate nao da dano nele. No PLAY volta para onde nasceu.
+- O MenuInicial sabe que o menu esta aberto pela existencia do `MainMenuGui` no PlayerGui. Nao mudar o nome.
 - `Cena.luau` e a base dos dois cenarios (blocos, fogo, copia do personagem). `src/shared/Blocos.luau`: botoes e textos em bloco (tambem usado no menu do jogo).
 
 ### Customizacao (taverna)

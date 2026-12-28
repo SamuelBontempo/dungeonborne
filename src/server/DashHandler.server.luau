@@ -5,6 +5,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Andamentos = require(script.Parent:WaitForChild("Andamentos")) :: any
+
 local INTERVALO_MINIMO = 0.4 -- menor que o passo + recarga, com folga para o ping
 
 local evento = Instance.new("RemoteEvent")
@@ -20,6 +22,7 @@ end
 
 -- Sem frente e lado é o rolamento; com os dois é o passo
 evento.OnServerEvent:Connect(function(jogador: Player, frente: any, lado: any)
+	Andamentos.cancelar(jogador) -- o dash corta o golpe
 	local agora = os.clock()
 	if agora - (ultimo[jogador] or 0) < INTERVALO_MINIMO then
 		return

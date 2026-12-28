@@ -5,7 +5,6 @@
 
 local MEMORIA = 0.35 -- clicar um pouco antes da hora ainda conta
 local RETOMAR = 0.35 -- tempo depois de um golpe em que o combo continua de onde parou
-local CORRENDO = 15 -- studs/s a partir dos quais o golpe é o de corrida
 -- Instante do passo (0 a 1) em que o golpe já pode sair de dentro dele
 local SAI_FRENTE, SAI_TRAS, SAI_LADO = 0.3, 0.06, 0.4
 local DEPOIS_DO_PASSO = 0.2 -- segundos em que o clique ainda conta como do passo para a frente
@@ -27,10 +26,12 @@ local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
 local Cadencia = require(ReplicatedStorage:WaitForChild("Cadencia")) :: any
 local Giro = require(script.Parent:WaitForChild("Giro")) :: any
 local Impactos = require(script.Parent:WaitForChild("Impactos")) :: any
+local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
 local MenuJogo = require(script.Parent:WaitForChild("MenuJogo")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
 local Rolamento = require(script.Parent:WaitForChild("Rolamento")) :: any
 local Saque = require(script.Parent:WaitForChild("Saque")) :: any
+local Velocidade = require(script.Parent:WaitForChild("Velocidade")) :: any
 
 local jogador = Players.LocalPlayer
 local evento = ReplicatedStorage:WaitForChild("AtaqueEvent") :: RemoteEvent
@@ -42,7 +43,6 @@ type Controle = {
 	personagem: Model,
 	humanoid: Humanoid,
 	root: BasePart,
-	walkSpeed: number, -- velocidade de antes, devolvida no fim
 	olhar: Vector3,
 	forca: number, -- quanto do impulso vale
 	frente: number, -- direção do impulso vista pelo personagem
@@ -67,8 +67,7 @@ local avisouCheia = false
 --------------------------------------------------------------------------------
 
 local function podeClicar(): boolean
-	local playerGui = jogador:FindFirstChildOfClass("PlayerGui")
-	return not (playerGui and playerGui:FindFirstChild("MainMenuGui")) and not MenuJogo.aberto()
+	return not MenuInicial.aberto() and not MenuJogo.aberto()
 end
 
 local function pedir(pesado: boolean)
@@ -212,7 +211,7 @@ local function soltar()
 		return
 	end
 	controle = nil
-	atual.humanoid.WalkSpeed = atual.walkSpeed
+	Velocidade.impor("Golpe", nil)
 	atual.humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
 	Giro.pedir("Golpe", nil)
 end
@@ -223,10 +222,9 @@ Golpe.aoTerminar = function(personagem: Model)
 	end
 end
 
--- Assume o corpo no começo de cada golpe; no meio do combo aproveita a velocidade já guardada
+-- Assume o corpo no começo de cada golpe
 -- "passo" é o passo de onde o golpe saiu, se saiu de um
 local function assumir(personagem: Model, humanoid: Humanoid, root: BasePart, id: string, passo: DoPasso?): (number, number)
-	local walkSpeed = if controle then controle.walkSpeed else humanoid.WalkSpeed
 	local pedida: Vector3? = Giro.noPlano(humanoid.MoveDirection)
 	local frente = (Giro.noPlano(root.CFrame.LookVector) or -Vector3.zAxis) :: Vector3
 	local olhar, alvo = frente, nil :: BasePart?
@@ -267,7 +265,7 @@ local function assumir(personagem: Model, humanoid: Humanoid, root: BasePart, id
 	local direcao = (olhar :: Vector3) * frenteGolpe + direita * lado
 	local entrada = if id == "Quebrada" then 0 else math.clamp(root.AssemblyLinearVelocity:Dot(direcao), 0, EMBALO)
 	controle = {
-		id = id, personagem = personagem, humanoid = humanoid, root = root, walkSpeed = walkSpeed,
+		id = id, personagem = personagem, humanoid = humanoid, root = root,
 		olhar = olhar, forca = forca, alvo = alvo, atingidos = {},
 		frente = frenteGolpe, lado = lado, entrada = entrada,
 	}
@@ -315,7 +313,7 @@ local function escolher(pesado: boolean, personagem: Model, humanoid: Humanoid, 
 	-- Os golpes de corrida são para a frente. De costas ou de lado, com a trava, sai o combo
 	local pedida = Giro.noPlano(humanoid.MoveDirection)
 	local olhar = if Giro.pediu("Trava") then Giro.daCamera() else pedida
-	local correndo = not emGolpe and not Passo.instante(personagem) and velocidade > CORRENDO
+	local correndo = not emGolpe and not Passo.instante(personagem) and velocidade > Velocidade.limiarCorrida()
 		and pedida and olhar and pedida:Dot(olhar) > 0.5
 		and humanoid.FloorMaterial ~= Enum.Material.Air
 	if pesado then
@@ -352,7 +350,7 @@ local function mover(atual: Controle, golpe: any, t: number)
 		velocidade *= math.clamp((ate.Magnitude - PERTO) / 1.5, 0, 1)
 	end
 	local direcao = atual.olhar * atual.frente + atual.olhar:Cross(Vector3.yAxis) * atual.lado
-	atual.humanoid.WalkSpeed = math.abs(velocidade)
+	Velocidade.impor("Golpe", math.abs(velocidade))
 	atual.humanoid:Move(if velocidade == 0 then Vector3.zero else direcao * math.sign(velocidade))
 end
 
@@ -421,7 +419,7 @@ RunService:BindToRenderStep("Ataque", Enum.RenderPriority.Input.Value + 3, funct
 		local passo: DoPasso? = if instante
 			then { frente = Passo.frente(personagem), lado = Passo.lado(personagem), instante = instante }
 			else nil
-		Passo.encerrar(personagem) -- devolve a velocidade antes de o golpe assumir
+		Passo.encerrar(personagem) -- solta a velocidade antes de o golpe assumir
 		comecar(personagem, humanoid, root, novo, passo)
 		t, golpe, id = Golpe.atual(personagem)
 	end

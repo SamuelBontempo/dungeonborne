@@ -15,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Giro = require(script.Parent:WaitForChild("Giro")) :: any
 local IconeMira = require(script.Parent:WaitForChild("IconeMira")) :: any
+local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
 local MenuJogo = require(script.Parent:WaitForChild("MenuJogo")) :: any
 local jogador = Players.LocalPlayer
 local playerGui = jogador:WaitForChild("PlayerGui")
@@ -26,10 +27,6 @@ local icone: any = nil
 
 local raio = RaycastParams.new()
 raio.FilterType = Enum.RaycastFilterType.Exclude
-
-local function menuAberto(): boolean
-	return playerGui:FindFirstChild("MainMenuGui") ~= nil
-end
 
 local function prenderMouse(prender: boolean)
 	if prender then
@@ -52,7 +49,7 @@ local function prenderMouse(prender: boolean)
 end
 
 UserInputService.InputBegan:Connect(function(input)
-	if TECLAS[input.KeyCode] and not UserInputService:GetFocusedTextBox() and not menuAberto() then
+	if TECLAS[input.KeyCode] and MenuInicial.teclasLivres() then
 		ligada = not ligada
 	end
 end)
@@ -62,7 +59,7 @@ RunService:BindToRenderStep("Trava", Enum.RenderPriority.Camera.Value + 1, funct
 	local camera = workspace.CurrentCamera
 	local personagem = jogador.Character
 	local humanoid = personagem and personagem:FindFirstChildOfClass("Humanoid")
-	local vale = ligada and not menuAberto() and camera.CameraType == Enum.CameraType.Custom
+	local vale = ligada and not MenuInicial.aberto() and camera.CameraType == Enum.CameraType.Custom
 		and humanoid ~= nil and humanoid.Health > 0
 
 	-- Com o chat, o menu do jogo ou o do Roblox abertos o mouse fica livre, mas a trava continua ligada

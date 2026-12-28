@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
 local Saque = require(script.Parent:WaitForChild("Saque")) :: any
 local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 local jogador = Players.LocalPlayer
@@ -15,13 +16,8 @@ local evento = ReplicatedStorage:WaitForChild("EspadaEvent") :: RemoteEvent
 
 local liberadoEm = 0
 
-local function menuAberto(): boolean
-	local playerGui = jogador:FindFirstChildOfClass("PlayerGui")
-	return playerGui ~= nil and playerGui:FindFirstChild("MainMenuGui") ~= nil
-end
-
 UserInputService.InputBegan:Connect(function(input)
-	if input.KeyCode ~= TECLA or UserInputService:GetFocusedTextBox() or menuAberto() then
+	if input.KeyCode ~= TECLA or not MenuInicial.teclasLivres() then
 		return
 	end
 	local personagem = jogador.Character

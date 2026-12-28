@@ -3,6 +3,8 @@
 -- O que os clientes animam sai em Attributes do alvo: "ImpactoBloqueio", "DefesaQuebrada" e
 -- "Atingido" são contadores, cada mudança é uma reação.
 
+local Players = game:GetService("Players")
+
 local Combate = {}
 
 local REDUCAO_BLOQUEIO = 0.8 -- parte do dano que o bloqueio segura
@@ -34,6 +36,10 @@ function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: 
 	local humanoid = alvo:FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 or dano <= 0 then
 		return 0, "Nada"
+	end
+	local jogador = Players:GetPlayerFromCharacter(alvo)
+	if jogador and jogador:GetAttribute("NoMenu") then
+		return 0, "Nada" -- ainda no menu inicial
 	end
 	local resultado: Resultado = "Normal"
 	if Combate.bloqueia(alvo, origem) then
