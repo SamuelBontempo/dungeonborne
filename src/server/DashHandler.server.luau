@@ -1,11 +1,11 @@
 --!strict
--- DashHandler: avisa os outros jogadores que alguém rolou, para a animação aparecer para todos.
+-- DashHandler: avisa os outros jogadores que alguém rolou ou deu um passo com a espada, para a animação aparecer para todos.
 -- O movimento em si é do cliente de quem rolou.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local INTERVALO_MINIMO = 0.6 -- menor que o rolamento + recarga, com folga para o ping
+local INTERVALO_MINIMO = 0.4 -- menor que o passo + recarga, com folga para o ping
 
 local evento = Instance.new("RemoteEvent")
 evento.Name = "DashEvent"
@@ -13,7 +13,13 @@ evento.Parent = ReplicatedStorage
 
 local ultimo: { [Player]: number } = {}
 
-evento.OnServerEvent:Connect(function(jogador: Player)
+-- Componente de uma direção: número de -1 a 1
+local function componente(valor: any): number?
+	return if type(valor) == "number" and valor >= -1.01 and valor <= 1.01 then valor else nil
+end
+
+-- Sem frente e lado é o rolamento; com os dois é o passo
+evento.OnServerEvent:Connect(function(jogador: Player, frente: any, lado: any)
 	local agora = os.clock()
 	if agora - (ultimo[jogador] or 0) < INTERVALO_MINIMO then
 		return
@@ -26,7 +32,7 @@ evento.OnServerEvent:Connect(function(jogador: Player)
 	ultimo[jogador] = agora
 	for _, outro in Players:GetPlayers() do
 		if outro ~= jogador then
-			evento:FireClient(outro, personagem)
+			evento:FireClient(outro, personagem, componente(frente), componente(lado))
 		end
 	end
 end)

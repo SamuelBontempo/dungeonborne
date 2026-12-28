@@ -11,6 +11,7 @@
 local CONFIG = {
 	VelocidadeAndar = 10,
 	VelocidadeCorrer = 21,
+	VelocidadeBloqueio = 5, -- segurando o bloqueio da espada
 	Aceleracao = 45, -- studs/s² na troca entre andar e correr
 	ModoShift = "Alternar", -- "Alternar" (aperta e troca) ou "Segurar" (corre só segurando)
 
@@ -39,6 +40,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Rolamento = require(script.Parent:WaitForChild("Rolamento"))
 local Saque = require(script.Parent:WaitForChild("Saque"))
+local Passo = require(script.Parent:WaitForChild("Passo"))
 
 local localPlayer = Players.LocalPlayer
 local rad, sin, cos, abs, max, min, pi = math.rad, math.sin, math.cos, math.abs, math.max, math.min, math.pi
@@ -686,6 +688,11 @@ local function step(self, dt)
 	if self.isLocal and humanoid.MoveDirection.Magnitude < 0.05 and self.air < 0.5 then
 		flat = Vector3.zero -- empurrado ou em cima de plataforma: não é passo
 	end
+	-- O embalo do passo com a espada não é corrida: por baixo dele o corpo já espera parado
+	local stepTime = Passo.instante(character)
+	if stepTime and stepTime < 0.82 then
+		self.velocity, flat = measured, Vector3.zero
+	end
 	local localVelocity = root.CFrame:VectorToObjectSpace(flat)
 	local forwardSpeed, sideSpeed = -localVelocity.Z, localVelocity.X
 	local rawSpeed = flat.Magnitude
@@ -794,9 +801,17 @@ local function step(self, dt)
 		blendInto(pose, other, roll)
 	end
 
+	-- Espada na mão: guarda, bloqueio e passos trocam a pose do corpo inteiro
+	local blade = Saque.aplicar(character, pose, {
+		tempo = self.time, andando = self.moving, correndo = self.run, noAr = self.air,
+		rolando = roll, ocupado = max(self.sit, self.climb),
+	}, dt)
+
 	-- Camadas somadas por cima
 	local squash = self.squash * (1 - self.air) * (1 - roll)
-	local leanX, leanZ = self.leanX * (1 - roll), self.leanZ * (1 - roll)
+	-- O arranque do passo já está na pose: a inclinação automática exageraria
+	local leanAmount = (1 - roll) * (if stepTime then 1 - Passo.peso(stepTime) else 1)
+	local leanX, leanZ = self.leanX * leanAmount, self.leanZ * leanAmount
 	pose.crouch += math.clamp(squash, 0, 0.32)
 	pose.chestX += leanX * 0.6 - max(squash, 0) * 45
 	pose.pitch += leanX * 0.4
@@ -813,11 +828,6 @@ local function step(self, dt)
 	pose.armZR = lerp(pose.armZR, 0, tool)
 	pose.armYR = lerp(pose.armYR, 0, tool)
 	pose.elbowR = lerp(pose.elbowR, 0, tool)
-
-	local blade = Saque.aplicar(character, pose, {
-		tempo = self.time, andando = self.moving, correndo = self.run,
-		rolando = roll, ocupado = max(self.sit, self.climb),
-	}, dt)
 
 	local grounded = (1 - self.air) * (1 - self.sit) * (1 - self.climb)
 	self.action = actionWeightOf(humanoid)
@@ -838,6 +848,7 @@ end
 
 local running = false
 local changingSpeed = false
+local wasBlocking = false
 
 local function setRunning(value)
 	running = value
@@ -876,11 +887,17 @@ end)
 local function updateSpeed(dt)
 	local character = localPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	-- Durante o rolamento quem manda na velocidade é o Dash
-	if not changingSpeed or not humanoid or menuOpen() or Rolamento.instante(character) then
+	local blocking = character ~= nil and Saque.bloqueando(character)
+	if blocking ~= wasBlocking then
+		wasBlocking, changingSpeed = blocking, true
+	end
+	-- Durante o rolamento e o passo quem manda na velocidade é o Dash
+	if not changingSpeed or not humanoid or menuOpen() or Rolamento.instante(character) or Passo.instante(character) then
 		return
 	end
-	local target = if running then CONFIG.VelocidadeCorrer else CONFIG.VelocidadeAndar
+	local target = if blocking then CONFIG.VelocidadeBloqueio
+		elseif running then CONFIG.VelocidadeCorrer
+		else CONFIG.VelocidadeAndar
 	local difference = target - humanoid.WalkSpeed
 	local change = CONFIG.Aceleracao * dt
 	if abs(difference) <= change then
