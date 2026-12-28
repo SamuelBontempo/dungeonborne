@@ -13,6 +13,7 @@ export type Loja = {
 }
 
 local JogadorStore = {}
+local salvando = 0 -- saves em andamento, de todas as lojas
 
 local function chave(userId: number): string
 	return "Player_" .. tostring(userId)
@@ -62,13 +63,26 @@ function JogadorStore.nova(nome: string, campo: string): Loja
 			if not loja then
 				return false, "DataStore indisponível"
 			end
-			return tentar(function()
+			salvando += 1
+			local ok, resultado = tentar(function()
 				return loja:UpdateAsync(chave(userId), function()
 					return { Version = 1, [campo] = dado, UpdatedAt = os.time() }, { userId }
 				end)
 			end)
+			salvando -= 1
+			return ok, resultado
 		end,
 	}
 end
+
+-- Quem sai junto com o servidor começa a salvar no PlayerRemoving: sem esta espera o servidor
+-- desligaria no meio e a última mudança se perderia
+game:BindToClose(function()
+	local limite = os.clock() + 25
+	task.wait() -- os saves da saída começam neste mesmo instante
+	while salvando > 0 and os.clock() < limite do
+		task.wait(0.1)
+	end
+end)
 
 return JogadorStore
