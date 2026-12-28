@@ -250,6 +250,23 @@ function StatusService.Add(player: Player, statName: string, amount: number): bo
 	return StatusService.Set(player, statName, status[statName] + amount)
 end
 
+-- Dá EXP ao player. Ao completar a meta do nível ele sobe, e o que sobrar conta para o próximo.
+function StatusService.AddExp(player: Player, amount: number): boolean
+	local status = statusByPlayer[player]
+	if not status or not isValidNumber(amount) or amount <= 0 then
+		return false
+	end
+	local level, exp = status.LVL, status.EXP + amount
+	local goal = RPGConfig.ExpParaSubir(level)
+	while exp >= goal do
+		exp -= goal
+		level += 1
+		goal = RPGConfig.ExpParaSubir(level)
+	end
+	StatusService.Set(player, "EXP", exp)
+	return StatusService.Set(player, "LVL", level)
+end
+
 -- Conecta os status ao personagem (Humanoid): MaxHP vira MaxHealth e HP vira Health.
 function StatusService.BindCharacter(player: Player, character: Model)
 	local status = statusByPlayer[player]

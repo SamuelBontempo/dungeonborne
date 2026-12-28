@@ -17,22 +17,23 @@ local EstiloMenu = require(script.Parent:WaitForChild("EstiloMenu")) :: any
 local Icones = require(script.Parent:WaitForChild("Icones")) :: any
 local Miniatura = require(script.Parent:WaitForChild("Miniatura")) :: any
 
-local COLUNAS = 6
-local FOLGA = 9
+local COLUNAS = 4
+local LARGURA_MOCHILA = 330
+local VAO = 40 -- entre a mochila e o detalhe
 local ARRASTAR = 8 -- pixels até o clique virar arrasto
 local DOIS_CLIQUES = 0.35
 local TEMPO_AVISO = 1.6
-local COR_VAZIA = Color3.fromHex("3A3D50")
-local DICA = "Dois cliques equipam. Também dá para arrastar."
+local COR_VAZIA = Color3.fromHex("4A4232")
 
-local quadro, texto = Blocos.quadro, Blocos.texto
+local quadro = Blocos.quadro
 local escrever = EstiloMenu.escrever
 local jogador = Players.LocalPlayer
 
 type Casa = {
 	botao: TextButton,
-	borda: Frame,
 	miolo: Frame,
+	traco: UIStroke,
+	brilho: Frame,
 	escala: UIScale,
 	silhueta: Frame?,
 	quantidade: TextLabel,
@@ -91,20 +92,29 @@ local function pintar(casa: Casa)
 	local ativa = if arrasto and arrasto.fantasma then arrasto.casa else escolhida
 	-- O espaço certo acende quando o item está escolhido ou sendo arrastado
 	local destino = casa.espaco ~= nil and ativa ~= nil and ativa.espaco == nil and espacoDe(ativa) == casa.espaco
-	if casa == escolhida then
-		casa.borda.BackgroundColor3 = Blocos.TEXTO
-	elseif destino then
-		casa.borda.BackgroundColor3 = EstiloMenu.OURO
+	local acesa = casa == escolhida or destino
+	if acesa then
+		casa.traco.Color = if casa == escolhida then EstiloMenu.LUZ else EstiloMenu.OURO
+	elseif casa.emFoco then
+		casa.traco.Color = EstiloMenu.OURO
 	else
-		casa.borda.BackgroundColor3 = if casa.emFoco then cor:Lerp(Color3.new(1, 1, 1), 0.35) else cor
+		casa.traco.Color = if casa.id then COR_VAZIA:Lerp(cor, 0.45) else COR_VAZIA
 	end
-	casa.miolo.BackgroundColor3 = if casa.id then EstiloMenu.FUNDO:Lerp(cor, 0.2) else EstiloMenu.FUNDO
+	casa.traco.Thickness = if acesa then 2 else 1
+	-- A luz sobe do pé da casa: dourada se acesa, senão na cor da raridade
+	casa.brilho.BackgroundColor3 = if acesa or casa.emFoco then EstiloMenu.OURO else cor
+	casa.brilho.Visible = acesa or casa.emFoco or casa.id ~= nil
 end
 
 local function pintarTodas()
 	for _, casa in casas do
 		pintar(casa)
 	end
+end
+
+-- Item sem modelo aparece como "?"
+local function semModelo(pai: Instance): TextLabel
+	return escrever(pai, "SemModelo", "?", 34, UDim2.new(), UDim2.fromScale(1, 1), Enum.TextXAlignment.Center)
 end
 
 local function preencher(casa: Casa, id: string?, n: number)
@@ -121,26 +131,15 @@ local function preencher(casa: Casa, id: string?, n: number)
 		casa.silhueta.Visible = id == nil
 	end
 	if id then
-		casa.figura = Miniatura.nova(casa.miolo, id) or texto(casa.miolo, "SemModelo", "?", 30)
-		casa.escala.Scale = 1.14
-		TweenService:Create(casa.escala, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		casa.figura = Miniatura.nova(casa.miolo, id) or semModelo(casa.miolo)
+		casa.escala.Scale = 1.08
+		TweenService:Create(casa.escala, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	end
 end
 
 --------------------------------------------------------------------------------
 -- DETALHE DO ITEM
 --------------------------------------------------------------------------------
-
-local function textoDoBonus(bonus: { [string]: number }): { { texto: string, bom: boolean } }
-	local partes = {}
-	for _, status in RPGConfig.Stats do
-		local valor = bonus[status.Name]
-		if valor and valor ~= 0 then
-			table.insert(partes, { texto = `{status.Name} {if valor > 0 then "+" else ""}{valor}`, bom = valor > 0 })
-		end
-	end
-	return partes
-end
 
 local function mostrarDetalhe()
 	if not detalhe then
@@ -155,32 +154,35 @@ local function mostrarDetalhe()
 		end
 		detalhe.figura = if id then Miniatura.nova(detalhe.vitrine, id) else nil
 	end
-	detalhe.botao.botao.Visible = item ~= nil and item.espaco ~= nil
-	for _, rotulo in detalhe.bonus do
-		rotulo.Text = ""
-	end
+	detalhe.vazio.Visible = item == nil
+	detalhe.conteudo.Visible = item ~= nil
 	if not item then
-		detalhe.nome.Text = "NENHUM ITEM ESCOLHIDO"
-		detalhe.nome.TextColor3 = EstiloMenu.APAGADO
-		detalhe.tipo.Text = ""
-		detalhe.descricao.Text = DICA
-		detalhe.vitrine.BackgroundColor3 = EstiloMenu.FUNDO
 		return
 	end
 	local cor = Itens.cor(id :: string)
 	local raridade = Itens.RARIDADES[item.raridade] or Itens.RARIDADES.Comum
 	detalhe.nome.Text = item.nome
-	detalhe.nome.TextColor3 = cor:Lerp(Color3.new(1, 1, 1), 0.25)
-	detalhe.tipo.Text = raridade.nome .. (if item.espaco then " - " .. Itens.nomeDoEspaco(item.espaco) else "")
+	detalhe.tipo.Text = raridade.nome .. (if item.espaco then "  ·  " .. Itens.nomeDoEspaco(item.espaco) else "")
+	detalhe.tipo.TextColor3 = cor:Lerp(EstiloMenu.TEXTO, 0.3)
 	detalhe.descricao.Text = item.descricao
-	detalhe.vitrine.BackgroundColor3 = EstiloMenu.FUNDO:Lerp(cor, 0.2)
-	detalhe.textoBotao.Text = if escolhida and escolhida.espaco then "GUARDAR" else "EQUIPAR"
-	for i, parte in textoDoBonus(item.bonus or {}) do
-		local rotulo = detalhe.bonus[i]
-		if rotulo then
-			rotulo.Text = parte.texto
-			rotulo.TextColor3 = if parte.bom then EstiloMenu.BOM else EstiloMenu.RUIM
+	detalhe.vitrine.BackgroundColor3 = cor
+	detalhe.botao.Visible = item.espaco ~= nil
+	detalhe.botao.Text = if escolhida and escolhida.espaco then "Guardar" else "Equipar"
+
+	local bonus = item.bonus or {}
+	local usadas = 0
+	for _, status in RPGConfig.Stats do
+		local valor = bonus[status.Name]
+		local linha = detalhe.bonus[usadas + 1]
+		if valor and valor ~= 0 and linha then
+			usadas += 1
+			linha.nome.Text = status.Nome
+			linha.valor.Text = `{if valor > 0 then "+" else ""}{valor}`
+			linha.valor.TextColor3 = if valor > 0 then EstiloMenu.BOM else EstiloMenu.RUIM
 		end
+	end
+	for i, linha in detalhe.bonus do
+		linha.quadro.Visible = i <= usadas
 	end
 end
 
@@ -195,12 +197,10 @@ local function avisar(mensagem: string)
 		return
 	end
 	avisoAte = os.clock() + TEMPO_AVISO
-	detalhe.descricao.Text = mensagem
-	detalhe.descricao.TextColor3 = EstiloMenu.RUIM
+	detalhe.aviso.Text = mensagem
 	task.delay(TEMPO_AVISO, function()
 		if os.clock() >= avisoAte - 0.05 then
-			detalhe.descricao.TextColor3 = EstiloMenu.APAGADO
-			mostrarDetalhe()
+			detalhe.aviso.Text = ""
 		end
 	end)
 end
@@ -303,7 +303,7 @@ function TelaInventario.moveu(input: InputObject)
 		fantasma.AnchorPoint = Vector2.new(0.5, 0.5)
 		fantasma.BackgroundTransparency = 1
 		fantasma.ZIndex = 20
-		local figura = Miniatura.nova(fantasma, casa.id) or texto(fantasma, "SemModelo", "?", 30)
+		local figura = Miniatura.nova(fantasma, casa.id) or semModelo(fantasma)
 		figura.ZIndex = 20
 		atual.fantasma = fantasma
 		pintarTodas()
@@ -339,8 +339,7 @@ local function novaCasa(pai: Instance, nome: string, x: number, y: number, lado:
 	botao.AnchorPoint = Vector2.new(0.5, 0.5) -- para o "pulo" crescer do centro
 	botao.Position = UDim2.fromOffset(x + lado / 2, y + lado / 2)
 	botao.Size = UDim2.fromOffset(lado, lado)
-	botao.BackgroundColor3 = Blocos.ESCURO
-	botao.BorderSizePixel = 0
+	botao.BackgroundTransparency = 1
 	botao.AutoButtonColor = false
 	botao.Text = ""
 	Blocos.semMoldura(botao)
@@ -348,16 +347,18 @@ local function novaCasa(pai: Instance, nome: string, x: number, y: number, lado:
 	local escala = Instance.new("UIScale")
 	escala.Parent = botao
 
-	local borda = quadro(botao, "Borda", UDim2.fromOffset(3, 3), UDim2.new(1, -6, 1, -6), COR_VAZIA)
-	local miolo = quadro(borda, "Miolo", UDim2.fromOffset(3, 3), UDim2.new(1, -6, 1, -6), EstiloMenu.FUNDO)
-	-- Sombra em cima: a casa parece funda na pedra
-	quadro(miolo, "Sombra", UDim2.new(), UDim2.new(1, 0, 0, 5), Color3.new()).BackgroundTransparency = 0.6
-	local quantidade = escrever(botao, "Quantidade", "", 16, UDim2.new(0, 0, 1, -28), UDim2.new(1, -10, 0, 20), Enum.TextXAlignment.Right)
+	local miolo = quadro(botao, "Miolo", UDim2.new(), UDim2.fromScale(1, 1), EstiloMenu.CASA)
+	miolo.BackgroundTransparency = 0.25
+	local traco = EstiloMenu.contorno(miolo, COR_VAZIA, 1)
+	local brilho = quadro(miolo, "Brilho", UDim2.new(), UDim2.fromScale(1, 1), COR_VAZIA)
+	EstiloMenu.degrade(brilho, 90, { 1, 0.9, 0.55 })
+	local quantidade = escrever(botao, "Quantidade", "", 18, UDim2.new(0, 0, 1, -24), UDim2.new(1, -6, 0, 20), Enum.TextXAlignment.Right)
 	quantidade.TextStrokeTransparency = 0.2
 	quantidade.ZIndex = 3
 
 	local casa: Casa = {
-		botao = botao, borda = borda, miolo = miolo, escala = escala, quantidade = quantidade, emFoco = false,
+		botao = botao, miolo = miolo, traco = traco, brilho = brilho, escala = escala,
+		quantidade = quantidade, emFoco = false,
 	}
 	table.insert(casas, casa)
 
@@ -402,55 +403,74 @@ function TelaInventario.montarEquipamento(pai: Instance, largura: number, y: num
 		local topo = y + (i - 1) % porColuna * passo
 		local casa = novaCasa(pai, "Equipado" .. espaco.id, x, topo, lado)
 		casa.espaco = espaco.id
-		local px = 5
+		local px = 4
 		local desenho = Icones.desenhar(casa.miolo, espaco.id, UDim2.new(0.5, -Icones.LADO * px / 2, 0.5, -Icones.LADO * px / 2), px)
 		casa.silhueta = desenho
-		local rotulo = escrever(pai, "Nome", espaco.nome, 13, UDim2.fromOffset(x - 10, topo + lado + 3), UDim2.fromOffset(lado + 20, 16), Enum.TextXAlignment.Center)
+		local rotulo = escrever(pai, "Nome", espaco.nome, 17, UDim2.fromOffset(x - 20, topo + lado + 5), UDim2.fromOffset(lado + 40, 18), Enum.TextXAlignment.Center)
 		rotulo.TextColor3 = EstiloMenu.APAGADO
 	end
 end
 
-function TelaInventario.montarMochila(pagina: Instance, largura: number, altura: number, usavel: () -> boolean)
-	podeUsar = usavel
-	EstiloMenu.titulo(pagina, "MOCHILA", 0, largura, 90)
-	contagem = escrever(pagina, "Contagem", "", 18, UDim2.new(), UDim2.fromOffset(largura, 20), Enum.TextXAlignment.Right)
+local function montarDetalhe(pagina: Instance, x: number, largura: number, altura: number)
+	local area = quadro(pagina, "Detalhe", UDim2.fromOffset(x, 0), UDim2.fromOffset(largura, altura), EstiloMenu.CASA)
+	area.BackgroundTransparency = 1
+	local vazio = escrever(area, "Vazio", "Escolha um item", 22, UDim2.new(), UDim2.fromScale(1, 1), Enum.TextXAlignment.Center)
+	vazio.TextColor3 = EstiloMenu.APAGADO
+	local conteudo = quadro(area, "Conteudo", UDim2.new(), UDim2.fromScale(1, 1), EstiloMenu.CASA)
+	conteudo.BackgroundTransparency = 1
 
-	local lado = (largura - FOLGA * (COLUNAS - 1)) // COLUNAS
-	local passo = (largura - lado) / (COLUNAS - 1) -- a última coluna encosta na borda
-	for i = 1, Inventario.CAPACIDADE do
-		local casa = novaCasa(pagina, "Mochila" .. i, (i - 1) % COLUNAS * passo, 32 + (i - 1) // COLUNAS * passo, lado)
-		casa.posicao = i
+	local nome = escrever(conteudo, "Nome", "", 30, UDim2.new(), UDim2.new(1, 0, 0, 30))
+	local tipo = escrever(conteudo, "Tipo", "", 18, UDim2.fromOffset(0, 32), UDim2.new(1, 0, 0, 20))
+	EstiloMenu.linha(conteudo, UDim2.fromOffset(0, 60), largura)
+	local vitrine = quadro(conteudo, "Vitrine", UDim2.fromOffset(0, 62), UDim2.new(1, 0, 0, 196), EstiloMenu.CASA)
+	EstiloMenu.degrade(vitrine, 90, { 1, 0.95, 0.78 })
+	EstiloMenu.linha(conteudo, UDim2.fromOffset(0, 258), largura)
+
+	local bonus = {}
+	for i = 1, 4 do
+		local linha = quadro(conteudo, "Bonus" .. i, UDim2.fromOffset(0, 266 + (i - 1) * 28), UDim2.new(1, 0, 0, 28), EstiloMenu.CASA)
+		linha.BackgroundTransparency = 1
+		table.insert(bonus, {
+			quadro = linha,
+			nome = escrever(linha, "Nome", "", 20, UDim2.fromOffset(8, 0), UDim2.new(1, -16, 1, 0)),
+			valor = escrever(linha, "Valor", "", 20, UDim2.fromOffset(8, 0), UDim2.new(1, -16, 1, 0), Enum.TextXAlignment.Right),
+		})
 	end
-
-	local topo = 32 + math.ceil(Inventario.CAPACIDADE / COLUNAS) * passo + 5
-	local tamanho = altura - topo
-	local cartao = EstiloMenu.cartao(pagina, "Detalhe", UDim2.fromOffset(0, topo), UDim2.fromOffset(largura, tamanho))
-	local vitrine = quadro(cartao, "Vitrine", UDim2.fromOffset(0, 0), UDim2.fromOffset(tamanho - 10, tamanho - 10), EstiloMenu.FUNDO)
-	local x = tamanho + 4
-	local livre = largura - 10 - x - 10
-	local nome = escrever(cartao, "Nome", "", 18, UDim2.fromOffset(x, 10), UDim2.fromOffset(livre, 20))
-	local tipo = escrever(cartao, "Tipo", "", 13, UDim2.fromOffset(x, 32), UDim2.fromOffset(livre, 14))
-	tipo.TextColor3 = EstiloMenu.APAGADO
-	local descricao = escrever(cartao, "Descricao", "", 13, UDim2.fromOffset(x, 50), UDim2.fromOffset(livre - 142, 48))
+	EstiloMenu.linha(conteudo, UDim2.fromOffset(0, 384), largura)
+	local descricao = escrever(conteudo, "Descricao", "", 20, UDim2.fromOffset(8, 394), UDim2.new(1, -16, 0, 66))
 	descricao.TextColor3 = EstiloMenu.APAGADO
 	descricao.TextWrapped = true
 	descricao.TextYAlignment = Enum.TextYAlignment.Top
-	local bonus = {}
-	for i = 1, 4 do
-		table.insert(bonus, escrever(cartao, "Bonus" .. i, "", 16, UDim2.fromOffset(x + (i - 1) * 74, tamanho - 34), UDim2.fromOffset(74, 18)))
-	end
-	local botao = Blocos.botao(cartao, "Usar", 126, 34, 6, Blocos.BRASA, podeUsar)
-	botao.botao.Position = UDim2.new(1, -140, 1, -54)
-	local textoBotao = texto(botao.face, "Texto", "EQUIPAR", 16)
-	botao.botao.Activated:Connect(function()
+	local botao = EstiloMenu.botao(conteudo, "Usar", "Equipar", UDim2.new(0, 0, 1, -44), UDim2.new(1, 0, 0, 40))
+	botao.Activated:Connect(function()
 		if podeUsar() and escolhida then
 			usar(escolhida)
 		end
 	end)
+	local aviso = escrever(area, "Aviso", "", 18, UDim2.new(0, 0, 1, -72), UDim2.new(1, 0, 0, 20), Enum.TextXAlignment.Center)
+	aviso.TextColor3 = EstiloMenu.RUIM
+
 	detalhe = {
-		vitrine = vitrine, nome = nome, tipo = tipo, descricao = descricao, bonus = bonus,
-		botao = botao, textoBotao = textoBotao,
+		vazio = vazio, conteudo = conteudo, vitrine = vitrine, nome = nome, tipo = tipo,
+		descricao = descricao, bonus = bonus, botao = botao, aviso = aviso,
 	}
+end
+
+function TelaInventario.montarMochila(pagina: Instance, largura: number, altura: number, usavel: () -> boolean)
+	podeUsar = usavel
+	EstiloMenu.titulo(pagina, "Mochila", UDim2.new(), LARGURA_MOCHILA)
+	contagem = escrever(pagina, "Contagem", "", 20, UDim2.new(), UDim2.fromOffset(LARGURA_MOCHILA, 26), Enum.TextXAlignment.Right)
+
+	-- A última fileira encosta no fim da página, e a última coluna no fim da mochila
+	local fileiras = math.ceil(Inventario.CAPACIDADE / COLUNAS)
+	local passoY = (altura - 42 + 8) / fileiras
+	local lado = math.floor(passoY - 8)
+	local passoX = (LARGURA_MOCHILA - lado) / (COLUNAS - 1)
+	for i = 1, Inventario.CAPACIDADE do
+		local casa = novaCasa(pagina, "Mochila" .. i, (i - 1) % COLUNAS * passoX, 42 + (i - 1) // COLUNAS * passoY, lado)
+		casa.posicao = i
+	end
+	montarDetalhe(pagina, LARGURA_MOCHILA + VAO, largura - LARGURA_MOCHILA - VAO, altura)
 end
 
 --------------------------------------------------------------------------------

@@ -36,8 +36,8 @@ function Retrato.novo(pai: GuiObject): any
 	vitrine.Name = "Retrato"
 	vitrine.Size = UDim2.fromScale(1, 1)
 	vitrine.BackgroundTransparency = 1
-	vitrine.Ambient = Color3.fromRGB(165, 155, 150)
-	vitrine.LightColor = Color3.fromRGB(255, 232, 200)
+	vitrine.Ambient = Color3.fromRGB(135, 126, 116)
+	vitrine.LightColor = Color3.fromRGB(255, 226, 184)
 	vitrine.Active = true -- arrastar aqui não gira a câmera do jogo
 	vitrine.Parent = pai
 	self.vitrine = vitrine
