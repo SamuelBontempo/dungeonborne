@@ -1,7 +1,8 @@
 --!strict
--- Passo: o dash de quem está com a espada na mão. Passo rápido para trás, para os lados ou para
+-- Passo: o dash de quem está com a espada na mão, e o dash para trás com a trava de mira ligada,
+-- com ou sem espada. Passo rápido para trás, para os lados ou para
 -- a frente, sem tirar os olhos do adversário. Mesmo papel do Rolamento: o Dash cuida do
--- movimento, o Saque do corpo, e os dois leem o instante (0 a 1) daqui.
+-- movimento, o Saque do corpo (sem espada, o Animacoes), e todos leem o instante (0 a 1) daqui.
 
 local Quadros = require(script.Parent:WaitForChild("Quadros")) :: any
 local PosesEspada = require(script.Parent:WaitForChild("PosesEspada")) :: any
@@ -14,6 +15,41 @@ local VELOCIDADE = 29 -- studs/s no impulso
 
 type Pose = { [string]: number }
 type Dados = { inicio: number, frente: number, lado: number }
+
+-- Passo para trás de mãos vazias: corpo de frente, braços soltos equilibrando
+local function solto(mudancas: Pose): Pose
+	local pose: Pose = {
+		x = 0, hop = 0.05, crouch = 0.04, plan = 0, bodyY = 0,
+		pitch = -4, yaw = 0, roll = 0, chestX = -2, chestY = 0, chestZ = 0,
+		headX = 5, headY = 0, headZ = 0,
+		legXR = -8, legXL = 8, legZR = 4, legZL = 4, liftR = 0, liftL = 0, footR = 0, footL = 0,
+		armXR = 10, armYR = 0, armZR = 10, armXL = 10, armYL = 0, armZL = 10,
+	}
+	for campo, valor in mudancas do
+		pose[campo] = valor
+	end
+	return pose
+end
+
+local TRAS_LIVRE = {
+	{ t = 0, pose = solto({ crouch = 0.12, pitch = -10, headX = 9, armXR = -8, armXL = -8 }) },
+	{ t = 0.2, pose = solto({ -- a perna da frente empurra e os braços ficam na frente, no embalo
+		hop = 0.3, crouch = 0, pitch = 4, chestX = -7, headX = 3,
+		legXL = 36, legXR = -38, liftR = 0.12,
+		armXR = 48, armZR = 16, armXL = 38, armZL = 18,
+	}) },
+	{ t = 0.46, pose = solto({ -- no ar, recolhendo a perna da frente
+		hop = 0.34, crouch = 0.02, pitch = 1, chestX = -7, headX = 6,
+		legXL = 14, legXR = -26, liftL = 0.3,
+		armXR = 38, armZR = 26, armXL = 34, armZL = 28,
+	}) },
+	{ t = 0.72, pose = solto({ -- aterrissa na perna de trás e afunda, braços abertos
+		crouch = 0.2, pitch = -15, chestX = -6, headX = 18,
+		legXL = 24, legXR = -32, legZR = 9, legZL = 7,
+		armXR = 14, armZR = 30, armXL = 20, armZL = 32,
+	}) },
+	{ t = 1, pose = solto({}) },
+}
 
 local passos: { [Model]: Dados } = setmetatable({}, { __mode = "k" }) :: any
 
@@ -59,6 +95,21 @@ function Passo.pose(personagem: Model, k: number): Pose
 	for campo in PosesEspada.GUARDA do
 		pose[campo] = Quadros.valor(reto, k, campo) * (1 - pesoLado) + Quadros.valor(deLado, k, campo) * pesoLado
 	end
+	return pose
+end
+
+-- Pose de quem não tem espada na mão. Na diagonal o corpo deita um pouco para o lado
+function Passo.poseLivre(personagem: Model, k: number): Pose
+	local lado = passos[personagem].lado
+	local pose: Pose = {}
+	for campo in TRAS_LIVRE[1].pose do
+		pose[campo] = Quadros.valor(TRAS_LIVRE, k, campo)
+	end
+	local deita = lado * (1 - Quadros.suave(0.45, 0.8, k))
+	pose.roll -= 9 * deita
+	pose.headZ += 6 * deita
+	pose.legZR += 14 * math.abs(deita)
+	pose.legZL += 14 * math.abs(deita)
 	return pose
 end
 

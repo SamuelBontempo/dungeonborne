@@ -3,9 +3,12 @@
 -- (parado, rola para a frente). A animação fica no Rolamento + Animacoes.
 -- Com a espada na mão o rolamento vira um passo (módulo Passo): o personagem olha para onde a
 -- câmera olha e se desloca para a frente, para trás ou para o lado. Parado, passo para trás.
+-- Com a trava de mira ligada, ir para trás também é um passo, mesmo sem espada: rolar de costas
+-- obrigaria o corpo a virar e desvirar.
 
 local TECLA = Enum.KeyCode.Q
 local RECARGA = 0.15 -- segundos entre o fim de um rolamento e o começo do próximo
+local PARA_TRAS = -0.35 -- a partir de quanto a direção conta como "para trás" (inclui as diagonais)
 local MEMORIA = 0.25 -- apertar um pouco antes da hora ainda conta
 local VELOCIDADE_FINAL_PARADO = 4 -- fim do rolamento sem nenhuma tecla de andar
 
@@ -60,6 +63,11 @@ local function comecar()
 	local olhar: Vector3? = nil
 	if Saque.sacada(personagem) then
 		olhar = (if pedida then Giro.daCamera() or corpo else corpo) :: Vector3?
+	elseif pedida and Giro.pediu("Trava") then
+		local mira: Vector3? = Giro.daCamera()
+		if mira and pedida:Dot(mira) < PARA_TRAS then
+			olhar = mira
+		end
 	end
 	local direcao = pedida or (if olhar then -olhar else corpo)
 	if not direcao then
@@ -106,6 +114,11 @@ local function continuar(atual: Dash)
 	if not k or humanoid.Health <= 0 or humanoid.Sit or not atual.root:IsDescendantOf(workspace) then
 		terminar(atual)
 		return
+	end
+
+	-- Rolou de lado com a trava: volta a olhar para a mira enquanto levanta, não depois
+	if not atual.olhar and k > Rolamento.GiroFim and Giro.pediu("Trava") then
+		Giro.pedir("Dash", Giro.daCamera(), 3, 12)
 	end
 
 	-- Os controles já escreveram a direção deste quadro; o rolamento passa por cima
