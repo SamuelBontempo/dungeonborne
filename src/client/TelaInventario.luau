@@ -23,7 +23,7 @@ local ARRASTAR = 8 -- pixels até o clique virar arrasto
 local DOIS_CLIQUES = 0.35
 local TEMPO_AVISO = 1.6
 local COR_VAZIA = Color3.fromHex("3A3D50")
-local DICA = "Dois cliques equipam o item. Também dá para arrastar até o espaço dele."
+local DICA = "Dois cliques equipam. Também dá para arrastar."
 
 local quadro, texto = Blocos.quadro, Blocos.texto
 local escrever = EstiloMenu.escrever
@@ -431,7 +431,7 @@ function TelaInventario.montarMochila(pagina: Instance, largura: number, altura:
 	local nome = escrever(cartao, "Nome", "", 18, UDim2.fromOffset(x, 10), UDim2.fromOffset(livre, 20))
 	local tipo = escrever(cartao, "Tipo", "", 13, UDim2.fromOffset(x, 32), UDim2.fromOffset(livre, 14))
 	tipo.TextColor3 = EstiloMenu.APAGADO
-	local descricao = escrever(cartao, "Descricao", "", 14, UDim2.fromOffset(x, 51), UDim2.fromOffset(livre - 142, 36))
+	local descricao = escrever(cartao, "Descricao", "", 13, UDim2.fromOffset(x, 50), UDim2.fromOffset(livre - 142, 48))
 	descricao.TextColor3 = EstiloMenu.APAGADO
 	descricao.TextWrapped = true
 	descricao.TextYAlignment = Enum.TextYAlignment.Top
