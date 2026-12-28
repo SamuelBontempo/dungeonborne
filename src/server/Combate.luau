@@ -1,10 +1,19 @@
 --!strict
 -- Combate: todo dano de golpe passa por aqui, para o bloqueio valer.
+-- O que os clientes animam sai em Attributes do alvo: "ImpactoBloqueio", "DefesaQuebrada" e
+-- "Atingido" são contadores, cada mudança é uma reação.
 
 local Combate = {}
 
 local REDUCAO_BLOQUEIO = 0.8 -- parte do dano que o bloqueio segura
 local ANGULO_BLOQUEIO = 75 -- graus para cada lado da frente do personagem
+local ATORDOADO = 0.85 -- segundos sem agir depois que a defesa quebra
+
+export type Resultado = "Nada" | "Normal" | "Bloqueado" | "Quebrou"
+
+local function somar(alvo: Model, atributo: string)
+	alvo:SetAttribute(atributo, ((alvo:GetAttribute(atributo) :: number?) or 0) + 1)
+end
 
 -- O golpe vem de "origem". De costas ou muito de lado o bloqueio não pega
 function Combate.bloqueia(alvo: Model, origem: Vector3): boolean
@@ -20,20 +29,40 @@ function Combate.bloqueia(alvo: Model, origem: Vector3): boolean
 	return ate.Unit:Dot(olhar.Unit) >= math.cos(math.rad(ANGULO_BLOQUEIO))
 end
 
--- Aplica o golpe. Retorna o dano causado e se foi bloqueado
-function Combate.causarDano(alvo: Model, dano: number, origem: Vector3): (number, boolean)
+-- Aplica o golpe. Um golpe pesado abre a defesa e acerta com o dano inteiro
+function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: boolean?): (number, Resultado)
 	local humanoid = alvo:FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 or dano <= 0 then
-		return 0, false
+		return 0, "Nada"
 	end
-	local bloqueado = Combate.bloqueia(alvo, origem)
-	if bloqueado then
-		dano *= 1 - REDUCAO_BLOQUEIO
-		-- Os clientes animam o tranco quando este número muda
-		alvo:SetAttribute("ImpactoBloqueio", ((alvo:GetAttribute("ImpactoBloqueio") :: number?) or 0) + 1)
+	local resultado: Resultado = "Normal"
+	if Combate.bloqueia(alvo, origem) then
+		if pesado then
+			resultado = "Quebrou"
+			alvo:SetAttribute("Bloqueando", false)
+			alvo:SetAttribute("Atordoado", true)
+			somar(alvo, "DefesaQuebrada")
+			local quebra = alvo:GetAttribute("DefesaQuebrada")
+			task.delay(ATORDOADO, function()
+				if alvo:GetAttribute("DefesaQuebrada") == quebra then
+					alvo:SetAttribute("Atordoado", false)
+				end
+			end)
+		else
+			resultado = "Bloqueado"
+			dano *= 1 - REDUCAO_BLOQUEIO
+			somar(alvo, "ImpactoBloqueio")
+		end
+	end
+	if resultado ~= "Bloqueado" then
+		local root = alvo:FindFirstChild("HumanoidRootPart")
+		local para = if root and root:IsA("BasePart") then (root.Position - origem) * Vector3.new(1, 0, 1) else Vector3.zero
+		alvo:SetAttribute("AtingidoDe", if para.Magnitude > 0.05 then para.Unit else Vector3.zAxis)
+		alvo:SetAttribute("AtingidoForte", pesado == true)
+		somar(alvo, "Atingido")
 	end
 	humanoid:TakeDamage(dano)
-	return dano, bloqueado
+	return dano, resultado
 end
 
 return Combate

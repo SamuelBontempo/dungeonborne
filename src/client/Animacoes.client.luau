@@ -41,6 +41,8 @@ local UserInputService = game:GetService("UserInputService")
 local Rolamento = require(script.Parent:WaitForChild("Rolamento"))
 local Saque = require(script.Parent:WaitForChild("Saque"))
 local Passo = require(script.Parent:WaitForChild("Passo"))
+local Golpe = require(script.Parent:WaitForChild("Golpe"))
+local Reacao = require(script.Parent:WaitForChild("Reacao"))
 
 local localPlayer = Players.LocalPlayer
 local rad, sin, cos, abs, max, min, pi = math.rad, math.sin, math.cos, math.abs, math.max, math.min, math.pi
@@ -570,6 +572,15 @@ local function applyPose(rig, pose, height, actionWeight)
 	end
 end
 
+-- Gira o corpo inteiro já posado: só a junta presa no root precisa mudar
+local function turnBody(rig, body)
+	for _, joint in rig.joints do
+		if not joint.parent then
+			joint.motor.Transform = joint.c0Inv * joint.rest0:Inverse() * body * joint.delta * joint.rest * joint.c1
+		end
+	end
+end
+
 -- Rolamento: gira o corpo inteiro já posado e apoia o ponto mais baixo dele no chão
 local function applyRoll(rig, k, weight)
 	local turn = rotateAbout(Rolamento.Centro * rig.scale, Rolamento.giro(k))
@@ -584,12 +595,7 @@ local function applyRoll(rig, k, weight)
 	end
 	y = (y or 0) + Rolamento.salto(k) * rig.scale
 	local body = CFrame.new(0, y * weight, 0) * turn
-	-- O resto do corpo vai junto: só a junta presa no root precisa mudar
-	for _, joint in rig.joints do
-		if not joint.parent then
-			joint.motor.Transform = joint.c0Inv * joint.rest0:Inverse() * body * joint.delta * joint.rest * joint.c1
-		end
-	end
+	turnBody(rig, body)
 end
 
 --------------------------------------------------------------------------------
@@ -688,9 +694,10 @@ local function step(self, dt)
 	if self.isLocal and humanoid.MoveDirection.Magnitude < 0.05 and self.air < 0.5 then
 		flat = Vector3.zero -- empurrado ou em cima de plataforma: não é passo
 	end
-	-- O embalo do passo com a espada não é corrida: por baixo dele o corpo já espera parado
+	-- O embalo do passo e do golpe com a espada não é corrida: por baixo dele o corpo já espera parado
 	local stepTime = Passo.instante(character)
-	if stepTime and stepTime < 0.82 then
+	local attackTime = Golpe.atual(character)
+	if (stepTime and stepTime < 0.82) or attackTime then
 		self.velocity, flat = measured, Vector3.zero
 	end
 	local localVelocity = root.CFrame:VectorToObjectSpace(flat)
@@ -816,6 +823,7 @@ local function step(self, dt)
 	local squash = self.squash * (1 - self.air) * (1 - roll)
 	-- O arranque do passo já está na pose: a inclinação automática exageraria
 	local leanAmount = (1 - roll) * (if stepTime then 1 - Passo.peso(stepTime) else 1)
+		* (1 - Golpe.peso(character))
 	local leanX, leanZ = self.leanX * leanAmount, self.leanZ * leanAmount
 	pose.crouch += math.clamp(squash, 0, 0.32)
 	pose.chestX += leanX * 0.6 - max(squash, 0) * 45
@@ -826,6 +834,8 @@ local function step(self, dt)
 	pose.headZ -= leanZ * 0.55
 	pose.armZR += max(squash, 0) * 90
 	pose.armZL += max(squash, 0) * 90
+
+	Reacao.aplicar(character, root, pose, dt)
 
 	-- Segurando ferramenta: braço direito estendido
 	local tool = self.tool * (1 - roll)
@@ -844,6 +854,11 @@ local function step(self, dt)
 	end
 	if rollTime then
 		applyRoll(rig, rollTime, roll)
+	else
+		local spin = Golpe.giro(character)
+		if spin ~= 0 then
+			turnBody(rig, angles(0, spin, 0))
+		end
 	end
 end
 
@@ -896,8 +911,9 @@ local function updateSpeed(dt)
 	if blocking ~= wasBlocking then
 		wasBlocking, changingSpeed = blocking, true
 	end
-	-- Durante o rolamento e o passo quem manda na velocidade é o Dash
-	if not changingSpeed or not humanoid or menuOpen() or Rolamento.instante(character) or Passo.instante(character) then
+	-- Durante o rolamento e o passo quem manda na velocidade é o Dash; no golpe, o Ataque
+	if not changingSpeed or not humanoid or menuOpen() or Rolamento.instante(character) or Passo.instante(character)
+		or Golpe.atual(character) then
 		return
 	end
 	local target = if blocking then CONFIG.VelocidadeBloqueio

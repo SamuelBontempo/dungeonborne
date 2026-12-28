@@ -1,5 +1,5 @@
 --!strict
--- Saque: o corpo de quem usa a espada: sacar, guardar, ficar em guarda, bloquear e dar passos,
+-- Saque: o corpo de quem usa a espada: sacar, guardar, ficar em guarda, bloquear, dar passos e golpes,
 -- mais o modelo na mão. As teclas ficam no Espada, no Bloqueio e no Dash; o Animacoes chama
 -- aplicar() e posicionar() a cada quadro, para todos os jogadores.
 -- O progresso do saque vai de 0 (guardada) a 1 (em punho) e pode voltar no meio do caminho.
@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PosesEspada = require(script.Parent:WaitForChild("PosesEspada")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
+local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 
 local Saque = {}
 
@@ -15,6 +16,7 @@ local Saque = {}
 Saque.Atributo = "EspadaSacada"
 Saque.AtributoBloqueio = "Bloqueando"
 Saque.AtributoImpacto = "ImpactoBloqueio" -- conta os golpes bloqueados
+Saque.AtributoQuebra = "DefesaQuebrada" -- conta as vezes em que um golpe pesado abriu a guarda
 Saque.Junta = "PunhoEspada" -- Motor6D entre a mão direita e a espada
 
 local TEMPO_SACAR = 0.5
@@ -24,6 +26,7 @@ local PASSOU = 0.66 -- fim do arco do saque, com o braço aberto
 
 -- Mão a 0.72 do centro do braço. Sem giro no punho a lâmina aponta para a frente do braço
 -- (-Z), com o fio para cima e para baixo
+local RASTRO = 0.13 -- segundos que o rastro do corte dura
 local MAO = CFrame.new(0, -0.72, 0)
 local ENCAIXE = CFrame.fromMatrix(Vector3.zero, Vector3.yAxis, -Vector3.zAxis, -Vector3.xAxis)
 
@@ -52,7 +55,10 @@ type Estado = {
 	bloqueio: Mola,
 	impacto: Mola,
 	impactos: number, -- quantos já foram animados
+	quebras: number, -- quantas quebras de defesa já foram animadas
+	ultimo: Pose?, -- corpo do quadro anterior, de onde o próximo golpe parte
 	espada: Model?,
+	rastro: Trail?,
 }
 
 -- Campos que o arco do saque anima; o resto do corpo só vai entrando na guarda
@@ -63,7 +69,7 @@ for _, campo in CAMPOS_SAQUE do
 end
 
 -- Braços e lâmina mudam de posição com peso, sem acompanhar o tranco das pernas
-local CAMPOS_BRACOS = { "armXR", "armYR", "armZR", "armXL", "armYL", "armZL", "laminaX", "laminaY" }
+local CAMPOS_BRACOS = { "armXR", "armYR", "armZR", "armXL", "armYL", "armZL", "laminaX", "laminaY", "laminaZ" }
 local dosBracos: { [string]: boolean } = {}
 for _, campo in CAMPOS_BRACOS do
 	dosBracos[campo] = true
@@ -86,6 +92,7 @@ local function estadoDe(personagem: Model): Estado
 		arrasto = { valor = 0, velocidade = 0 },
 		bloqueio = { valor = 0, velocidade = 0 }, impacto = { valor = 0, velocidade = 0 },
 		impactos = (personagem:GetAttribute(Saque.AtributoImpacto) :: number?) or 0,
+		quebras = (personagem:GetAttribute(Saque.AtributoQuebra) :: number?) or 0,
 	}
 	estados[personagem] = novo
 	return novo
@@ -118,6 +125,33 @@ end
 
 function Saque.pedirBloqueio(personagem: Model, bloqueando: boolean)
 	estadoDe(personagem).pedidoBloqueio = bloqueando
+end
+
+-- Cabo da espada que está na mão (a lâmina sai dele em +Y), ou nil
+function Saque.cabo(personagem: Model): BasePart?
+	local espada = estadoDe(personagem).espada
+	return if espada and espada.Parent then espada:FindFirstChild("Cabo") :: BasePart? else nil
+end
+
+-- Rastro claro que a lâmina deixa durante o corte
+local function criarRastro(cabo: BasePart): Trail
+	local base, ponta = Instance.new("Attachment"), Instance.new("Attachment")
+	base.Position = Vector3.new(0, 1.5, 0)
+	ponta.Position = Vector3.new(0, 3.5, 0)
+	base.Parent = cabo
+	ponta.Parent = cabo
+	local rastro = Instance.new("Trail")
+	rastro.Attachment0 = base
+	rastro.Attachment1 = ponta
+	rastro.Lifetime = RASTRO
+	rastro.MinLength = 0
+	rastro.LightEmission = 0.5
+	rastro.LightInfluence = 0.3
+	rastro.Color = ColorSequence.new(Color3.fromHex("FFF3D6"), Color3.fromHex("C9D3E6"))
+	rastro.Transparency = NumberSequence.new(0.55, 1)
+	rastro.Enabled = false
+	rastro.Parent = cabo
+	return rastro
 end
 
 local function montar(personagem: Model): Model?
@@ -153,7 +187,10 @@ end
 
 local function mostrar(personagem: Model, estado: Estado, visivel: boolean)
 	if visivel and not estado.espada then
-		estado.espada = montar(personagem)
+		local nova = montar(personagem)
+		estado.espada = nova
+		local cabo = nova and nova:FindFirstChild("Cabo")
+		estado.rastro = if cabo then criarRastro(cabo :: BasePart) else nil
 	end
 	local espada = estado.espada
 	local pai = if visivel then personagem else nil
@@ -184,6 +221,7 @@ end
 local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movimento): Pose
 	local tras, arrasto, t = estado.tras.valor, estado.arrasto.valor, mov.tempo
 	local corpo = table.clone(pose)
+	corpo.laminaZ = 0
 
 	-- Andando o braço pende solto, com a ponta baixa na frente. Correndo a espada fica para trás:
 	-- o braço abre e recua, e a lâmina varre baixo por fora da perna, sempre atrás dele
@@ -241,12 +279,26 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 		corpo.laminaX += impacto * 9
 	end
 
+	local golpe = Golpe.peso(personagem)
+	if golpe > 0 then
+		-- No ar as pernas continuam no pulo; só a parte de cima corta
+		local ar = mov.noAr
+		local livre = if ar > 0.01 then table.clone(corpo) else nil
+		misturar(corpo, Golpe.pose(personagem, estado.ultimo or corpo), golpe)
+		if livre then
+			for _, campo in { "hop", "crouch", "legXR", "legXL", "legZR", "legZL", "liftR", "liftL" } do
+				corpo[campo] = lerp(corpo[campo], livre[campo], ar)
+			end
+		end
+	end
+
 	local instante = Passo.instante(personagem)
 	if instante then
 		-- Saindo da corrida, a espada vem de trás para a frente durante o passo, não de uma vez
 		local peso = Passo.peso(instante)
 		misturar(corpo, Passo.pose(personagem, instante), peso, peso * (1 - math.clamp(arrasto, 0, 1)))
 	end
+	estado.ultimo = corpo
 	return corpo
 end
 
@@ -299,11 +351,21 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 		estado.impacto.velocidade = 46
 	end
 	moverMola(estado.impacto, 0, 380, 24, dt)
+	local quebras = (personagem:GetAttribute(Saque.AtributoQuebra) :: number?) or 0
+	if quebras ~= estado.quebras then
+		estado.quebras = quebras
+		Golpe.iniciar(personagem, "Quebrada")
+	end
 
 	local visivel = k >= NO_QUADRIL and mov.ocupado < 0.5
 	mostrar(personagem, estado, visivel)
 	if k <= 0 then
+		estado.ultimo = nil
 		return nil
+	end
+	local rastro = estado.rastro
+	if rastro then
+		rastro.Enabled = visivel and Golpe.cortando(personagem)
 	end
 
 	local corpo = emPunho(personagem, estado, pose, mov)
@@ -331,7 +393,7 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 	-- No rolamento a lâmina fica de lado, paralela ao eixo do giro, para não bater no chão
 	local x = lerp(corpo.laminaX, 0, mov.rolando)
 	local y = lerp(corpo.laminaY, -90, mov.rolando)
-	return CFrame.fromEulerAnglesYXZ(math.rad(x), math.rad(y), 0)
+	return CFrame.fromEulerAnglesYXZ(math.rad(x), math.rad(y), math.rad(corpo.laminaZ * entrou * (1 - mov.rolando)))
 end
 
 -- "braco" é a posição do braço direito no espaço do personagem, já com a pose do quadro

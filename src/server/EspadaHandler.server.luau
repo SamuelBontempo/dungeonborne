@@ -21,6 +21,8 @@ evento.OnServerEvent:Connect(function(jogador: Player, acao: any, ligado: any)
 			personagem:SetAttribute("Bloqueando", false)
 		end
 	elseif acao == "Bloquear" then
-		personagem:SetAttribute("Bloqueando", ligado and personagem:GetAttribute("EspadaSacada") == true)
+		personagem:SetAttribute("Bloqueando", ligado
+			and personagem:GetAttribute("EspadaSacada") == true
+			and personagem:GetAttribute("Atordoado") ~= true)
 	end
 end)
