@@ -117,6 +117,13 @@ local function terminar(atual: Dash)
 	end
 end
 
+-- Um golpe saiu de dentro do passo
+Passo.aoEncerrar = function(personagem: Model)
+	if dash and dash.personagem == personagem then
+		terminar(dash)
+	end
+end
+
 local function continuar(atual: Dash)
 	local humanoid = atual.humanoid
 	local k = atual.movimento.instante(atual.personagem)

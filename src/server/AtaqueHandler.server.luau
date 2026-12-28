@@ -29,7 +29,7 @@ end
 
 local function comecar(jogador: Player, personagem: Model, id: any)
 	local golpe = if type(id) == "string" then Golpes[id] else nil
-	if not golpe or golpe.dano <= 0 or personagem:GetAttribute("EspadaSacada") ~= true
+	if not golpe or golpe.dano <= 0 or golpe.reservado or personagem:GetAttribute("EspadaSacada") ~= true
 		or personagem:GetAttribute("Atordoado") == true then
 		return
 	end
