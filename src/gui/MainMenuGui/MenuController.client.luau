@@ -671,7 +671,7 @@ local function esperarPersonagem(): Model?
 	local quantidade, estavelDesde = -1, os.clock()
 	while os.clock() < limite do
 		local personagem = jogador.Character
-		if personagem and jogador:GetAttribute("Visual") and personagem:FindFirstChild("Torso") and personagem:FindFirstChildOfClass("Humanoid") then
+		if personagem and jogador:GetAttribute("Visual") and jogador:GetAttribute("Inventario") and personagem:FindFirstChild("Torso") and personagem:FindFirstChildOfClass("Humanoid") then
 			local agora = #personagem:GetDescendants()
 			if agora ~= quantidade then
 				quantidade, estavelDesde = agora, os.clock()

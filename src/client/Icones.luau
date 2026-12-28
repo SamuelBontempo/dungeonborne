@@ -1,5 +1,6 @@
 --!strict
--- Icones: desenhos em quadradinhos para os menus, um por status. Cada letra é uma cor da PALETA e
+-- Icones: desenhos em quadradinhos para os menus, um por status e um por espaço de equipamento
+-- (a silhueta que aparece quando ele está vazio). Cada letra é uma cor da PALETA e
 -- o ponto é vazio. Todos têm 9 x 9.
 
 local PALETA: { [string]: Color3 } = {
@@ -10,6 +11,7 @@ local PALETA: { [string]: Color3 } = {
 	s = Color3.fromHex("B9BFD0"), S = Color3.fromHex("6C7189"),
 	m = Color3.fromHex("8A5832"), M = Color3.fromHex("5A3620"),
 	v = Color3.fromHex("9A63D0"), V = Color3.fromHex("5E3690"),
+	k = Color3.fromHex("343748"), -- silhueta
 }
 
 local DESENHOS: { [string]: { string } } = {
@@ -39,6 +41,24 @@ local DESENHOS: { [string]: { string } } = {
 	},
 	LCK = { -- trevo
 		"..gg.gg..", ".gggggggg", ".gggGgggg", "..gGgGgg.", ".gggGgggg", ".gggggggg", "..gg.gg..", "....GG...", ".....GG..",
+	},
+	Cabeca = {
+		"..kkkkk..", ".kkkkkkk.", "kkkkkkkkk", "kkkkkkkkk", "kk..k..kk", "kk..k..kk", "kkk.k.kkk", "kkk...kkk", ".kk...kk.",
+	},
+	Torso = {
+		"kk.....kk", "kkkk.kkkk", "kkkkkkkkk", "kkkkkkkkk", ".kkkkkkk.", ".kkkkkkk.", ".kkkkkkk.", ".kkkkkkk.", "..kkkkk..",
+	},
+	Botas = {
+		".kkkk....", ".kkkk....", ".kkkk....", ".kkkk....", ".kkkkk...", ".kkkkkkk.", ".kkkkkkkk", ".kkkkkkkk", ".kk..kkkk",
+	},
+	Acessorio = {
+		"...kkk...", "...kkk...", "....k....", "..kkkkk..", ".kk...kk.", ".k.....k.", ".k.....k.", ".kk...kk.", "..kkkkk..",
+	},
+	MaoDireita = {
+		".......kk", "......kkk", ".....kkk.", "....kkk..", "k..kkk...", "kkkkk....", ".kkk.....", ".kkkk....", "k...k....",
+	},
+	MaoEsquerda = {
+		"kkkkkkkkk", "kkkkkkkkk", "kkkkkkkkk", "kkkkkkkkk", "kkkkkkkkk", ".kkkkkkk.", ".kkkkkkk.", "..kkkkk..", "....k....",
 	},
 }
 

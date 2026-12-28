@@ -2,6 +2,9 @@
 -- Cenário 3D da customização: uma taverna de blocos com o personagem no centro.
 -- A porta fica em z = 22, a parede do fundo em z = -16 e o personagem em (0, 0, 0).
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Aparencia = require(ReplicatedStorage:WaitForChild("CharacterAppearanceModule")) :: any
 local Cena = require(script.Parent:WaitForChild("Cena")) :: any
 
 -- Logo atrás da câmera do portão: se ficar longe, o Roblox demora cerca de 1 s para acender as
@@ -388,7 +391,11 @@ end
 --------------------------------------------------------------------------------
 
 function Taverna:colocarHeroi(personagem: Model): boolean
-	return self:copiarHeroi(personagem, CFrame.new(ORIGEM + Vector3.new(0, PALCO + 3, 0)))
+	if not self:copiarHeroi(personagem, CFrame.new(ORIGEM + Vector3.new(0, PALCO + 3, 0))) then
+		return false
+	end
+	Aparencia.ApplyEquipment(self.heroi, {}) -- sem equipamento, para ver o visual que está escolhendo
+	return true
 end
 
 -- Pulo com giro e um estouro de cubinhos, a cada peça trocada

@@ -15,6 +15,7 @@ type StatusData = RPGConfig.StatusData
 local StatusService = {}
 
 local statusByPlayer: { [Player]: StatusData } = {}
+local bonusByPlayer: { [Player]: StatusData } = {} -- atributos somados pelo equipamento
 local characterConnections: { [Player]: { RBXScriptConnection } } = {}
 local applyingToHumanoid: { [Player]: boolean } = {}
 
@@ -89,9 +90,15 @@ local function applySavedData(status: StatusData, saved: StatusData)
 	end
 end
 
+-- Atributo já com o bônus do equipamento: é o que o jogo usa e o que aparece no menu.
+local function withBonus(player: Player, statName: string, base: number): number
+	local bonus = bonusByPlayer[player]
+	return base + (bonus and bonus[statName] or 0)
+end
+
 local function syncAttributes(player: Player, status: StatusData)
 	for _, definition in RPGConfig.Stats do
-		player:SetAttribute(definition.Name, status[definition.Name])
+		player:SetAttribute(definition.Name, withBonus(player, definition.Name, status[definition.Name]))
 		if definition.Kind == "Vital" then
 			local maxName = maxNameFor(definition.Name)
 			player:SetAttribute(maxName, status[maxName])
@@ -153,7 +160,25 @@ function StatusService.Create(player: Player, savedData: StatusData?): StatusDat
 	return status
 end
 
+-- Troca o bônus do equipamento (só atributos como "STR"; vitais e progressão são ignorados).
+-- Ele nunca entra no valor base, então não é salvo junto. Pode ser chamado antes do Create.
+function StatusService.SetBonus(player: Player, bonus: StatusData?)
+	local valid: StatusData = {}
+	for statName, value in bonus or {} do
+		local definition = definitions[statName]
+		if definition and definition.Kind == "Attribute" and isValidNumber(value) then
+			valid[statName] = value
+		end
+	end
+	bonusByPlayer[player] = if bonus then valid else nil
+	local status = statusByPlayer[player]
+	if status then
+		syncAttributes(player, status)
+	end
+end
+
 -- Retorna uma cópia da tabela de variáveis do player (ou nil se ainda não foi criada).
+-- São os valores base, sem o bônus do equipamento (é o que vai para o DataStore).
 -- Por ser uma cópia, alterá-la não muda os valores de verdade: use Set/Add.
 function StatusService.Get(player: Player): StatusData?
 	local status = statusByPlayer[player]
@@ -163,13 +188,15 @@ function StatusService.Get(player: Player): StatusData?
 	return table.clone(status)
 end
 
--- Retorna uma variável específica (ex.: "HP", "MaxHP", "STR", "LVL", "EXP").
+-- Retorna uma variável específica (ex.: "HP", "MaxHP", "STR", "LVL", "EXP"), já com o
+-- bônus do equipamento.
 function StatusService.GetStat(player: Player, statName: string): number?
 	local status = statusByPlayer[player]
 	if not status then
 		return nil
 	end
-	return status[statName]
+	local base = status[statName]
+	return if base then withBonus(player, statName, base) else nil
 end
 
 -- Define uma variável. Aceita status atuais ("HP", "MP", "SP"), atributos ("STR", ...),
@@ -189,7 +216,7 @@ function StatusService.Set(player: Player, statName: string, value: number): boo
 	if definition.Kind ~= "Vital" then
 		local clamped = clampPlainValue(definition, value)
 		status[statName] = clamped
-		player:SetAttribute(statName, clamped)
+		player:SetAttribute(statName, withBonus(player, statName, clamped))
 		return true
 	end
 
@@ -276,6 +303,7 @@ end
 function StatusService.Destroy(player: Player)
 	disconnectCharacter(player)
 	statusByPlayer[player] = nil
+	bonusByPlayer[player] = nil
 	applyingToHumanoid[player] = nil
 end
 

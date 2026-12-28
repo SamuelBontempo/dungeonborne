@@ -1,0 +1,242 @@
+--!strict
+-- InventarioService: o inventário de cada jogador no servidor. As regras ficam no Inventario e os
+-- itens no Itens (shared). Aqui: carregar, salvar, vestir o personagem e somar os bônus.
+-- O estado fica no Attribute "Inventario" do Player (JSON), que o menu lê. O personagem recebe o
+-- Attribute "Arma" (modelo na mão direita), que o Saque lê; sem ele não há o que sacar.
+-- Para dar ou tirar itens de outro script: InventarioService.dar, tirar e contar.
+
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Aparencia = require(ReplicatedStorage:WaitForChild("CharacterAppearanceModule")) :: any
+local Inventario = require(ReplicatedStorage:WaitForChild("Inventario")) :: any
+local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
+local JogadorStore = require(script.Parent:WaitForChild("JogadorStore")) :: any
+local StatusService = require(script.Parent:WaitForChild("RPG"):WaitForChild("StatusService")) :: any
+
+local MEMBROS = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
+local INTERVALO_PEDIDO = 0.08 -- segundos entre dois pedidos do mesmo jogador
+local INTERVALO_SAVE = 8 -- segundos entre dois saves do mesmo jogador
+
+type Sessao = {
+	dados: any,
+	pronto: boolean, -- a leitura terminou: já dá para mexer
+	carregou: boolean, -- se a leitura falhou, não salva por cima do que já existia
+	sujo: boolean,
+	salvando: boolean,
+	ultimoPedido: number,
+	conexao: RBXScriptConnection?,
+}
+
+local loja = JogadorStore.nova("PlayerInventory_v1", "Inventario")
+local sessoes: { [Player]: Sessao } = {}
+
+local InventarioService = {}
+
+local function vestir(player: Player, personagem: Model)
+	for _, nome in MEMBROS do
+		if not personagem:WaitForChild(nome, 5) then
+			return
+		end
+	end
+	local sessao = sessoes[player]
+	if not sessao or not sessao.pronto or player.Character ~= personagem then
+		return
+	end
+	local equipados = sessao.dados.equipados
+	Aparencia.ApplyEquipment(personagem, equipados)
+
+	local item = Itens.obter(equipados.MaoDireita)
+	local arma = if item and item.arma then item.modelo else nil
+	if personagem:GetAttribute("Arma") ~= arma then
+		personagem:SetAttribute("Arma", arma)
+		if not arma then
+			personagem:SetAttribute("EspadaSacada", false)
+			personagem:SetAttribute("Bloqueando", false)
+		end
+	end
+end
+
+-- Salva o estado mais recente; mudanças feitas durante a espera entram no save seguinte
+local function salvar(player: Player, sessao: Sessao)
+	if sessao.salvando or not sessao.carregou then
+		return
+	end
+	sessao.salvando = true
+	while sessao.sujo and sessoes[player] == sessao do
+		sessao.sujo = false
+		local ok, erro = loja.salvar(player.UserId, sessao.dados)
+		if not ok then
+			warn(`[InventarioService] Inventário de {player.Name} não foi salvo: {erro}`)
+			sessao.sujo = true -- tenta de novo na próxima mudança ou quando o jogador sair
+			break
+		end
+		task.wait(INTERVALO_SAVE)
+	end
+	sessao.salvando = false
+end
+
+local function publicar(player: Player, sessao: Sessao)
+	player:SetAttribute("Inventario", HttpService:JSONEncode({
+		mochila = sessao.dados.mochila,
+		equipados = sessao.dados.equipados,
+	}))
+end
+
+local function publicarEquipados(player: Player, sessao: Sessao)
+	StatusService.SetBonus(player, Itens.somarBonus(sessao.dados.equipados))
+	if player.Character then
+		task.spawn(vestir, player, player.Character)
+	end
+end
+
+local function mudou(player: Player, sessao: Sessao)
+	sessao.sujo = true
+	publicar(player, sessao)
+	task.spawn(salvar, player, sessao)
+end
+
+local function sessaoPronta(player: Player): Sessao?
+	local sessao = sessoes[player]
+	return if sessao and sessao.pronto then sessao else nil
+end
+
+--------------------------------------------------------------------------------
+-- PARA OUTROS SCRIPTS (loot, loja, missões)
+--------------------------------------------------------------------------------
+
+-- Devolve quantas unidades não couberam na mochila (0 = entrou tudo)
+function InventarioService.dar(player: Player, id: string, n: number?): number
+	local sessao = sessaoPronta(player)
+	local quantidade = n or 1
+	if not sessao then
+		return quantidade
+	end
+	local resta = Inventario.adicionar(sessao.dados, id, quantidade)
+	if resta < quantidade then
+		mudou(player, sessao)
+	end
+	return resta
+end
+
+-- Tira da mochila. Se não houver tudo isso, não tira nada e devolve false
+function InventarioService.tirar(player: Player, id: string, n: number?): boolean
+	local sessao = sessaoPronta(player)
+	if not sessao or not Inventario.remover(sessao.dados, id, n) then
+		return false
+	end
+	mudou(player, sessao)
+	return true
+end
+
+function InventarioService.contar(player: Player, id: string): number
+	local sessao = sessaoPronta(player)
+	return if sessao then Inventario.contar(sessao.dados, id) else 0
+end
+
+--------------------------------------------------------------------------------
+-- PEDIDOS DO MENU
+--------------------------------------------------------------------------------
+
+function InventarioService.pedido(player: Player, acao: any, a: any, b: any)
+	local sessao = sessaoPronta(player)
+	local agora = os.clock()
+	if not sessao or agora - sessao.ultimoPedido < INTERVALO_PEDIDO then
+		return
+	end
+	sessao.ultimoPedido = agora
+	if acao == "Mover" then
+		if Inventario.mover(sessao.dados, a, b) then
+			mudou(player, sessao)
+		end
+		return
+	end
+	local feito = false
+	if acao == "Equipar" then
+		feito = Inventario.equipar(sessao.dados, a)
+	elseif acao == "Desequipar" then
+		feito = Inventario.desequipar(sessao.dados, a, b)
+	end
+	if feito then
+		mudou(player, sessao)
+		publicarEquipados(player, sessao)
+	end
+end
+
+--------------------------------------------------------------------------------
+-- ENTRADA E SAÍDA
+--------------------------------------------------------------------------------
+
+function InventarioService.entrar(player: Player)
+	if sessoes[player] then
+		return
+	end
+	local sessao: Sessao = {
+		dados = Inventario.novo(),
+		pronto = false,
+		carregou = false,
+		sujo = false,
+		salvando = false,
+		ultimoPedido = -math.huge,
+		conexao = nil,
+	}
+	sessoes[player] = sessao
+	sessao.conexao = player.CharacterAdded:Connect(function(personagem)
+		vestir(player, personagem)
+	end)
+
+	local ok, salvo = loja.carregar(player.UserId)
+	if sessoes[player] ~= sessao then
+		return -- saiu enquanto carregava
+	end
+	if ok then
+		sessao.dados = Inventario.sanear(salvo)
+	else
+		warn(`[InventarioService] Inventário de {player.Name} não carregou: {salvo}`)
+	end
+	sessao.carregou = ok
+	sessao.pronto = true
+	publicar(player, sessao)
+	publicarEquipados(player, sessao)
+end
+
+local function salvarSaida(player: Player, sessao: Sessao)
+	if sessao.sujo and sessao.carregou then
+		local ok, erro = loja.salvar(player.UserId, sessao.dados)
+		if ok then
+			sessao.sujo = false
+		else
+			warn(`[InventarioService] Inventário de {player.Name} não foi salvo na saída: {erro}`)
+		end
+	end
+end
+
+function InventarioService.sair(player: Player)
+	local sessao = sessoes[player]
+	if not sessao then
+		return
+	end
+	sessoes[player] = nil
+	if sessao.conexao then
+		sessao.conexao:Disconnect()
+	end
+	salvarSaida(player, sessao)
+	StatusService.SetBonus(player, nil)
+end
+
+function InventarioService.desligar()
+	local pendentes = 0
+	for player, sessao in sessoes do
+		pendentes += 1
+		task.spawn(function()
+			salvarSaida(player, sessao)
+			pendentes -= 1
+		end)
+	end
+	local limite = os.clock() + 20
+	while pendentes > 0 and os.clock() < limite do
+		task.wait(0.1)
+	end
+end
+
+return InventarioService
