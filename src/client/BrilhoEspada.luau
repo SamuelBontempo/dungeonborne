@@ -110,10 +110,10 @@ function BrilhoEspada.atualizar(self: any, carga: number, desdeCheia: number?, d
 	self.luz.Brightness = LUZ * math.max(self.aceso * self.comprimento * 0.5, lampejo)
 	self.tela.Enabled = lampejo > 0
 	if lampejo > 0 then
-		local tamanho = 0.5 + 0.8 * lampejo
+		local tamanho = 0.4 + 0.55 * lampejo
 		self.tela.Size = UDim2.fromScale(tamanho, tamanho)
 		for _, frame in self.tracos do
-			frame.BackgroundTransparency = 1 - 0.9 * lampejo
+			frame.BackgroundTransparency = 1 - 0.8 * lampejo
 		end
 	end
 end

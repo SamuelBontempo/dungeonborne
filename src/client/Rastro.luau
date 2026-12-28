@@ -7,7 +7,7 @@ local RunService = game:GetService("RunService")
 
 local VIDA = 0.2 -- segundos
 local FOLGA = 0.05 -- sem chamada por esse tempo, o corte acabou
-local PASSO_MINIMO = 0.12 -- studs; menos que isso é a lâmina parada no impacto
+local PASSO_MINIMO = 0.6 -- studs entre amostras; mais juntas, no impacto, as fitas se amontoam
 -- Largura a partir da ponta (studs), opacidade e cor de cada camada
 local CAMADAS = {
 	{ largura = 1.25, opacidade = 0.3, cor = Color3.fromHex("9E1B18") }, -- véu
@@ -98,9 +98,10 @@ RunService.RenderStepped:Connect(function()
 		if cabo:IsDescendantOf(workspace) and agora - arco.chamado < FOLGA then
 			local lamina = cabo.CFrame.UpVector
 			local ponta = cabo.Position + lamina * arco.ponta
-			local ultima = amostras[#amostras]
-			if ultima and #amostras > 1 and (ponta - ultima.ponta).Magnitude < PASSO_MINIMO then
-				ultima.em = agora
+			local ultima, penultima = amostras[#amostras], amostras[#amostras - 1]
+			if penultima and (ultima.ponta - penultima.ponta).Magnitude < PASSO_MINIMO then
+				-- Ainda perto da anterior: a última acompanha a lâmina
+				ultima.ponta, ultima.lamina, ultima.em = ponta, lamina, agora
 			else
 				table.insert(amostras, novaAmostra(ponta, lamina, agora, ultima))
 			end
