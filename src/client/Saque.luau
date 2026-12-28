@@ -29,9 +29,7 @@ local PASSOU = 0.66 -- fim do arco do saque, com o braço aberto
 -- Mão a 0.72 do centro do braço. Sem giro no punho a lâmina aponta para a frente do braço
 -- (-Z), com o fio para cima e para baixo
 local SOLTA_LEVA = 0.3 -- segundos que a espada ainda fica para trás depois do passo
-local RASTRO = 0.13 -- segundos que o rastro do corte dura
 local PONTA = 3.5 -- altura da ponta da lâmina, a partir do cabo
-local RASTRO_LEVE = ColorSequence.new(Color3.fromHex("FFF3D6"), Color3.fromHex("C9D3E6"))
 local MAO = CFrame.new(0, -0.72, 0)
 local ENCAIXE = CFrame.fromMatrix(Vector3.zero, Vector3.yAxis, -Vector3.zAxis, -Vector3.xAxis)
 
@@ -68,7 +66,6 @@ type Estado = {
 	quebras: number, -- quantas quebras de defesa já foram animadas
 	ultimo: Pose?, -- corpo do quadro anterior, de onde o próximo golpe parte
 	espada: Model?,
-	rastro: Trail?,
 	brilho: any?,
 }
 
@@ -149,27 +146,6 @@ function Saque.cabo(personagem: Model): BasePart?
 	return if espada and espada.Parent then espada:FindFirstChild("Cabo") :: BasePart? else nil
 end
 
--- Rastro claro que a lâmina deixa nos golpes leves
-local function criarRastro(cabo: BasePart): Trail
-	local base, ponta = Instance.new("Attachment"), Instance.new("Attachment")
-	base.Position = Vector3.new(0, 1.5, 0)
-	ponta.Position = Vector3.new(0, PONTA, 0)
-	base.Parent = cabo
-	ponta.Parent = cabo
-	local rastro = Instance.new("Trail")
-	rastro.Attachment0 = base
-	rastro.Attachment1 = ponta
-	rastro.Lifetime = RASTRO
-	rastro.MinLength = 0
-	rastro.LightEmission = 0.5
-	rastro.LightInfluence = 0.3
-	rastro.Color = RASTRO_LEVE
-	rastro.Transparency = NumberSequence.new(0.55, 1)
-	rastro.Enabled = false
-	rastro.Parent = cabo
-	return rastro
-end
-
 local function montar(personagem: Model): Model?
 	local braco = personagem:FindFirstChild("Right Arm")
 	local pasta = ReplicatedStorage:FindFirstChild("Equipamentos")
@@ -206,7 +182,6 @@ local function mostrar(personagem: Model, estado: Estado, visivel: boolean)
 		local nova = montar(personagem)
 		estado.espada = nova
 		local cabo = nova and nova:FindFirstChild("Cabo")
-		estado.rastro = if cabo then criarRastro(cabo :: BasePart) else nil
 		estado.brilho = if cabo then BrilhoEspada.novo(cabo :: BasePart) else nil
 	end
 	local espada = estado.espada
@@ -428,18 +403,9 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 	if estado.brilho then
 		estado.brilho:atualizar(carga, desdeCheia, desdeSaida)
 	end
-	local rastro = estado.rastro
-	if rastro then
-		-- O pesado tem um arco próprio, vermelho
-		local cortando, ponta = visivel and Golpe.cortando(personagem), rastro.Attachment1
-		local altura = PONTA + Golpe.alcance(personagem)
-		rastro.Enabled = cortando and not pesado
-		if ponta then
-			ponta.Position = Vector3.new(0, altura, 0)
-		end
-		if cortando and pesado then
-			Rastro.cortar(rastro.Parent :: BasePart, altura)
-		end
+	local cabo = Saque.cabo(personagem)
+	if cabo and visivel and Golpe.cortando(personagem) then
+		Rastro.cortar(cabo, PONTA, Golpe.alcance(personagem), pesado)
 	end
 
 	local corpo = emPunho(personagem, estado, pose, mov)
