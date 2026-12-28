@@ -55,7 +55,7 @@ function BrilhoEspada.novo(cabo: BasePart)
 	vinco.CanQuery = false
 	vinco.CastShadow = false
 	vinco.Massless = true
-	vinco.Size = Vector3.new(0.07, 0.05, 0.245) -- um fio acima do vinco da lâmina
+	vinco.Size = Vector3.new(0.07, 0.05, 0.27) -- um fio acima do vinco da lâmina
 	local solda = Instance.new("Weld")
 	solda.Part0 = cabo
 	solda.Part1 = vinco
