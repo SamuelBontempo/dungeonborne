@@ -183,7 +183,7 @@ end
 
 local function ajustar()
 	local area = gui.AbsoluteSize
-	escala.Scale = math.clamp(math.min(area.Y / 1080, area.X / 1700), 0.55, 2.5)
+	escala.Scale = math.clamp(math.min(area.Y / 1080, area.X / 1700), 0.7, 2.5)
 	for _, traco in tracos do
 		traco.path.Thickness = traco.espessura * escala.Scale
 	end
