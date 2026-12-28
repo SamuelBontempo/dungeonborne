@@ -8,13 +8,14 @@ export type Golpe = {
 	encadeia: number, -- daqui em diante o próximo golpe já pode entrar
 	solta: number, -- daqui em diante andar ou bloquear interrompe o resto
 	dano: number,
-	avanco: { number }, -- começo, fim e velocidade do impulso para a frente
+	avanco: { number }, -- começo, fim e velocidade do impulso, na direção em que o jogador anda
 	abertura: number, -- graus para cada lado da frente em que o servidor aceita o acerto
 	parada: number, -- quanto a cena congela ao acertar
 	proximo: string?, -- golpe seguinte do combo
 	pesado: boolean?, -- quebra a defesa
 	giro: { number }?, -- começo e fim da volta completa do corpo
-	volta: { number }?, -- antes do impulso, chega no alvo: até quando, velocidade e distância
+	freio: number?, -- segundos em que a velocidade que o corpo já trazia se gasta (padrão 0.2)
+	alcance: number?, -- studs que o corte e o rastro passam da ponta da lâmina
 	dePasso: boolean?, -- sai de dentro do passo e mantém a direção dele
 	reservado: boolean?, -- pronto, mas nenhum comando usa ainda
 }
@@ -46,9 +47,9 @@ local Golpes: { [string]: Golpe } = {
 		duracao = 0.74, impacto = { 0.13, 0.3 }, encadeia = 0.42, solta = 0.5, dano = 14,
 		avanco = { 0, 0.32, 27 }, abertura = 70, parada = 0.07, proximo = "Leve2", dePasso = true,
 	},
-	Recuo = { -- passo para trás: planta o pé, corta e só então sai do alcance
-		duracao = 0.82, impacto = { 0.1, 0.27 }, encadeia = 0.54, solta = 0.6, dano = 9,
-		avanco = { 0.24, 0.54, -29 }, volta = { 0.18, 28, 4.4 },
+	Recuo = { -- passo para trás: corta enquanto o corpo desliza para longe, num movimento só
+		duracao = 0.66, impacto = { 0.05, 0.2 }, encadeia = 0.34, solta = 0.42, dano = 9,
+		avanco = { 0, 0.4, 9 }, freio = 0.06, alcance = 1.8,
 		abertura = 110, parada = 0.03, proximo = "Leve2", dePasso = true,
 	},
 	-- Clique esquerdo correndo: aproveita a espada que já vem atrás do corpo

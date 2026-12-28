@@ -10,6 +10,7 @@ local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
 
 local Golpe = {}
 
+local FREIO = 0.2 -- segundos em que o corpo gasta a velocidade que trazia ao começar o golpe
 local SAIDA = 0.17 -- segundos para o corpo voltar ao andar, à guarda ou ao bloqueio
 
 type Pose = { [string]: number }
@@ -21,6 +22,8 @@ type Dados = {
 	congeladoAte: number,
 	fim: number?, -- quando terminou ou foi interrompido; dali em diante a pose só se desfaz
 	quadros: any?,
+	frente: number, -- para onde o golpe anda, visto pelo personagem: 1 = frente, -1 = trás
+	lado: number, -- 1 = direita, -1 = esquerda
 }
 
 local ativos: { [Model]: Dados } = setmetatable({}, { __mode = "k" }) :: any
@@ -28,10 +31,11 @@ local ativos: { [Model]: Dados } = setmetatable({}, { __mode = "k" }) :: any
 -- Chamada quando o golpe de alguém acaba, por qualquer motivo
 Golpe.aoTerminar = nil :: ((personagem: Model) -> ())?
 
-function Golpe.iniciar(personagem: Model, id: string)
+function Golpe.iniciar(personagem: Model, id: string, frente: number?, lado: number?)
 	local golpe = Golpes[id]
 	if golpe then
-		ativos[personagem] = { id = id, golpe = golpe, inicio = os.clock(), congeladoAte = 0 }
+		ativos[personagem] = { id = id, golpe = golpe, inicio = os.clock(), congeladoAte = 0,
+			frente = frente or 1, lado = lado or 0 }
 	end
 end
 
@@ -91,6 +95,25 @@ function Golpe.cortando(personagem: Model): boolean
 	return t ~= nil and t >= golpe.impacto[1] and t <= golpe.impacto[2]
 end
 
+-- Studs a mais do corte que está saindo agora
+function Golpe.alcance(personagem: Model): number
+	local dados = ativos[personagem]
+	return if dados then dados.golpe.alcance or 0 else 0
+end
+
+-- Velocidade do corpo no instante t. "entrada" é a que ele já trazia: vira parte do golpe em vez
+-- de parar de uma vez. O impulso arranca e freia dentro do trecho
+function Golpe.velocidade(golpe: any, t: number, entrada: number, forca: number): number
+	local a, b, velocidade = golpe.avanco[1], golpe.avanco[2], golpe.avanco[3]
+	local impulso = 0
+	if t >= a and t < b then
+		local u = (t - a) / (b - a)
+		impulso = velocidade * forca * (if a <= 0 then 1 else math.min(1, u * 6 + 0.4)) * (1 - u * u * u)
+	end
+	local embalo = entrada * (1 - Quadros.suave(0, golpe.freio or FREIO, t))
+	return if embalo > math.abs(impulso) then embalo else impulso
+end
+
 -- Quanto o golpe manda no corpo, de 0 a 1
 function Golpe.peso(personagem: Model): number
 	local dados = ativos[personagem]
@@ -111,6 +134,31 @@ end
 -- Volta mais curta até "alvo", contando de "passo" em "passo" graus
 local function perto(valor: number, alvo: number, passo: number): number
 	return valor + math.round((alvo - valor) / passo) * passo
+end
+
+-- Os quadros são de um passo para a frente. Para trás a troca de pernas é a mesma, só que quem sai
+-- do chão é a outra; de lado as pernas abrem e fecham em vez de cruzar
+local function direcionar(pose: Pose, dados: Dados, k: number)
+	local lado = dados.lado
+	local vale = Quadros.suave(0, 0.12, k) * (1 - Quadros.suave(0.6, 1, k))
+	local tras = if dados.golpe.dePasso then 0 else math.clamp(-dados.frente, 0, 1) * vale
+	if tras > 0 then
+		pose.liftR, pose.liftL = pose.liftR + (pose.liftL - pose.liftR) * tras, pose.liftL + (pose.liftR - pose.liftL) * tras
+		pose.pitch += 6 * tras
+		pose.headX -= 5 * tras
+	end
+	if math.abs(lado) > 0.05 then
+		local forca = math.abs(lado)
+		local abre = Quadros.suave(0, 0.2, k) * (1 - Quadros.suave(0.25, 0.5, k)) * forca
+		local segue = Quadros.suave(0.05, 0.3, k) * (1 - Quadros.suave(0.4, 0.7, k)) * forca
+		local guia, outra = if lado > 0 then "legZR" else "legZL", if lado > 0 then "legZL" else "legZR"
+		pose[guia] += 22 * abre
+		pose[outra] += 20 * segue
+		pose.legXR *= 1 - 0.45 * forca * vale
+		pose.legXL *= 1 - 0.45 * forca * vale
+		pose.roll -= 6 * lado * segue
+		pose.headZ += 4 * lado * segue
+	end
 end
 
 -- Pose do momento. "partida" é o corpo do quadro anterior: o golpe nasce dele
@@ -146,6 +194,7 @@ function Golpe.pose(personagem: Model, partida: Pose): Pose
 	for campo in quadros[1].pose do
 		pose[campo] = Quadros.valor(quadros, k, campo)
 	end
+	direcionar(pose, dados, k)
 	return pose
 end
 

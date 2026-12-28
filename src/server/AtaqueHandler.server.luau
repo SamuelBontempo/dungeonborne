@@ -28,20 +28,28 @@ local function avisarOutros(jogador: Player, ...: any)
 	end
 end
 
-local function comecar(jogador: Player, personagem: Model, id: any)
+-- Componente de uma direção: número de -1 a 1
+local function componente(valor: any): number?
+	return if type(valor) == "number" and valor >= -1.01 and valor <= 1.01 then valor else nil
+end
+
+local function comecar(jogador: Player, personagem: Model, id: any, frente: any, lado: any)
 	local golpe = if type(id) == "string" then Golpes[id] else nil
 	if not golpe or golpe.dano <= 0 or golpe.reservado or personagem:GetAttribute("EspadaSacada") ~= true
 		or personagem:GetAttribute("Atordoado") == true then
 		return
 	end
 	local anterior, agora = andamentos[jogador], os.clock()
-	-- O anterior só pode ser cortado depois que a lâmina passou
-	if anterior and agora - anterior.inicio < anterior.golpe.impacto[2] - 0.08 then
+	-- O anterior só pode ser cortado depois que a lâmina passou, ou bem no começo por um golpe do passo
+	local decorrido = if anterior then agora - anterior.inicio else 0
+	local noComeco = golpe.dePasso and anterior and next(anterior.atingidos) == nil
+		and decorrido < anterior.golpe.impacto[1] + 0.1
+	if anterior and not noComeco and decorrido < anterior.golpe.impacto[2] - 0.08 then
 		return
 	end
 	andamentos[jogador] = { golpe = golpe, inicio = agora, atingidos = {} }
 	personagem:SetAttribute("Bloqueando", false)
-	avisarOutros(jogador, "Golpe", personagem, id)
+	avisarOutros(jogador, "Golpe", personagem, id, componente(frente), componente(lado))
 end
 
 local function acertar(jogador: Player, personagem: Model, tocado: any, ponto: any)
@@ -68,7 +76,7 @@ local function acertar(jogador: Player, personagem: Model, tocado: any, ponto: a
 	end
 	local ate = rootAlvo.Position - root.Position
 	local plano = ate * Vector3.new(1, 0, 1)
-	local limite = ALCANCE + FOLGA + math.abs(golpe.avanco[3]) * DEFASAGEM
+	local limite = ALCANCE + FOLGA + (golpe.alcance or 0) + math.abs(golpe.avanco[3]) * DEFASAGEM
 	if plano.Magnitude > limite or math.abs(ate.Y) > ALCANCE + FOLGA then
 		return
 	end
@@ -89,14 +97,14 @@ local function acertar(jogador: Player, personagem: Model, tocado: any, ponto: a
 	evento:FireAllClients("Acertou", personagem, alvo, onde, resultado, golpe.pesado == true, dano)
 end
 
-evento.OnServerEvent:Connect(function(jogador: Player, acao: any, a: any, b: any)
+evento.OnServerEvent:Connect(function(jogador: Player, acao: any, a: any, b: any, c: any)
 	local personagem = jogador.Character
 	local humanoid = personagem and personagem:FindFirstChildOfClass("Humanoid")
 	if not personagem or not humanoid or humanoid.Health <= 0 then
 		return
 	end
 	if acao == "Golpe" then
-		comecar(jogador, personagem, a)
+		comecar(jogador, personagem, a, b, c)
 	elseif acao == "Acertou" then
 		acertar(jogador, personagem, a, b)
 	elseif acao == "Fim" then

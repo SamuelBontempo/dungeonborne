@@ -10,6 +10,7 @@ local TECLA = Enum.KeyCode.Q
 local RECARGA = 0.15 -- segundos entre o fim de um rolamento e o começo do próximo
 local PARA_TRAS = -0.35 -- a partir de quanto a direção conta como "para trás" (inclui as diagonais)
 local MEMORIA = 0.3 -- apertar um pouco antes da hora ainda conta
+local JUNTOS = 0.12 -- Q até este tempo depois do clique: vale como passo com golpe
 local VELOCIDADE_FINAL_PARADO = 4 -- fim do rolamento sem nenhuma tecla de andar
 
 local Players = game:GetService("Players")
@@ -53,7 +54,9 @@ local function comecar()
 	end
 	-- Depois que a lâmina passou, o dash corta o resto do golpe; antes disso espera
 	local tGolpe, golpe = Golpe.atual(personagem)
-	if tGolpe and tGolpe < golpe.impacto[2] then
+	-- O golpe do passo já é uma esquiva: outro passo só na hora de emendar, senão saem dois seguidos
+	local clicouJunto = tGolpe and tGolpe < math.min(JUNTOS, golpe.impacto[1]) and not golpe.dePasso and not golpe.pesado
+	if tGolpe and not clicouJunto and tGolpe < (if golpe.dePasso then golpe.encadeia else golpe.impacto[2]) then
 		return
 	end
 	if tGolpe then
@@ -95,6 +98,9 @@ local function comecar()
 		local lado = direcao:Dot(olhar:Cross(Vector3.yAxis))
 		Giro.pedir("Dash", olhar, 3, 30)
 		Passo.iniciar(personagem, frente, lado)
+		if clicouJunto and Passo.pedirGolpe then
+			(Passo.pedirGolpe :: any)()
+		end
 		evento:FireServer(frente, lado)
 	else
 		-- Com a trava de mira o corpo não vira sozinho para onde anda

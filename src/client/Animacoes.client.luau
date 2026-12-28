@@ -608,7 +608,7 @@ local function newAnimator(player, character)
 	local self = {
 		player = player, character = character, isLocal = player == localPlayer,
 		dirty = true, dirtyAt = os.clock() + 0.2, rig = nil, time = math.random() * 20, phase = 0, climbPhase = 0,
-		speed = 0, moving = 0, run = 0, forward = 1, side = 0,
+		speed = 0, moving = 0, run = 0, forward = 1, swordForward = 1, side = 0,
 		air = 0, rising = 0, airborne = false, airTime = 0, fallSpeed = 0,
 		sit = 0, climb = 0, tool = 0, action = 0,
 		slowForward = 0, slowSide = 0, turn = 0, airGap = 0, leanX = 0, leanZ = 0, look = nil,
@@ -769,6 +769,10 @@ local function step(self, dt)
 	self.look = look
 	-- O giro vem em "degraus" (física a 60 Hz, tela em outra taxa): suaviza antes de inclinar
 	self.turn = damp(self.turn, turn, 10, dt)
+	-- Direção que a espada segue. Sem a trava, dar meia-volta anda "de costas" só enquanto o corpo
+	-- vira: isso não conta, senão a espada iria para a frente e voltaria
+	local turning = smoothstep(1.5, 4, max(abs(turn), abs(self.turn)))
+	self.swordForward = damp(self.swordForward, self.forward, 14 * (1 - turning), dt)
 	local leanGain = CONFIG.Inclinacao * (1 - self.air)
 	self.leanX = damp(self.leanX, math.clamp((self.slowForward - forwardSpeed) * 1.1, -13, 13) * leanGain, 13, dt)
 	self.leanZ = damp(
@@ -816,6 +820,7 @@ local function step(self, dt)
 	-- Espada na mão: guarda, bloqueio e passos trocam a pose do corpo inteiro
 	local blade = Saque.aplicar(character, pose, {
 		tempo = self.time, andando = self.moving, correndo = self.run, noAr = self.air,
+		frente = self.swordForward,
 		rolando = roll, ocupado = max(self.sit, self.climb),
 	}, dt)
 

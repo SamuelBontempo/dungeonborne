@@ -27,6 +27,7 @@ local PASSOU = 0.66 -- fim do arco do saque, com o braço aberto
 -- Mão a 0.72 do centro do braço. Sem giro no punho a lâmina aponta para a frente do braço
 -- (-Z), com o fio para cima e para baixo
 local RASTRO = 0.13 -- segundos que o rastro do corte dura
+local PONTA = 3.5 -- altura da ponta da lâmina, a partir do cabo
 local MAO = CFrame.new(0, -0.72, 0)
 local ENCAIXE = CFrame.fromMatrix(Vector3.zero, Vector3.yAxis, -Vector3.zAxis, -Vector3.xAxis)
 
@@ -36,6 +37,7 @@ export type Movimento = {
 	tempo: number,
 	andando: number, -- todos de 0 a 1
 	correndo: number,
+	frente: number, -- direção do movimento vista pelo personagem: 1 = frente, 0 = lado, -1 = trás
 	noAr: number,
 	rolando: number,
 	ocupado: number, -- sentado ou escalando: a espada some e os braços ficam livres
@@ -48,6 +50,7 @@ type Estado = {
 	guarda: Mola, -- quanto os braços estão na guarda; mais lento que as pernas
 	tras: Mola, -- braço indo para a posição de corrida, com a espada para trás
 	arrasto: Mola, -- a lâmina, que vai atrás do braço
+	alerta: Mola, -- andando de lado ou de costas: a espada fica entre o corpo e o adversário
 	embalo: number, -- balanço do braço direito, atrasado: é o que move a ponta da espada
 	quique: number, -- sobe e desce do corpo, também atrasado
 	pedido: boolean?, -- escolha do próprio jogador, sem esperar o servidor
@@ -89,7 +92,7 @@ local function estadoDe(personagem: Model): Estado
 	local novo: Estado = {
 		progresso = 0, embalo = 0, quique = 0,
 		guarda = { valor = 1, velocidade = 0 }, tras = { valor = 0, velocidade = 0 },
-		arrasto = { valor = 0, velocidade = 0 },
+		arrasto = { valor = 0, velocidade = 0 }, alerta = { valor = 0, velocidade = 0 },
 		bloqueio = { valor = 0, velocidade = 0 }, impacto = { valor = 0, velocidade = 0 },
 		impactos = (personagem:GetAttribute(Saque.AtributoImpacto) :: number?) or 0,
 		quebras = (personagem:GetAttribute(Saque.AtributoQuebra) :: number?) or 0,
@@ -137,7 +140,7 @@ end
 local function criarRastro(cabo: BasePart): Trail
 	local base, ponta = Instance.new("Attachment"), Instance.new("Attachment")
 	base.Position = Vector3.new(0, 1.5, 0)
-	ponta.Position = Vector3.new(0, 3.5, 0)
+	ponta.Position = Vector3.new(0, PONTA, 0)
 	base.Parent = cabo
 	ponta.Parent = cabo
 	local rastro = Instance.new("Trail")
@@ -237,6 +240,22 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 	corpo.chestY = pose.chestY * lerp(1, 0.85, tras) - 8 * tras
 	corpo.headY = pose.headY * lerp(1, 0.85, tras) + 7 * tras
 
+	-- De lado ou de costas não faz sentido arrastar a espada: a ponta fica no adversário, com o
+	-- braço acompanhando os passos, e o tronco não se joga para trás
+	local alerta = estado.alerta.valor
+	if math.abs(alerta) > 0.001 then
+		local ritmo = lerp(0.12, 0.2, mov.correndo)
+		local solto: Pose = {
+			pitch = pose.pitch * 0.4 - 3, chestX = pose.chestX * 0.3 - 3,
+			chestY = pose.chestY * 0.35 - 8, headY = pose.headY * 0.35 + 7,
+			armXR = 44 + estado.embalo * ritmo - estado.quique * 24, armYR = 8, armZR = 11,
+			armXL = 34 + pose.armXL * 0.3, armYL = -14, armZL = 18 + estado.quique * 20,
+			laminaX = 34 - estado.quique * 34, laminaY = 10 + estado.embalo * 0.1,
+		}
+		solto.headX = -(solto.pitch + solto.chestX) * 0.85
+		misturar(corpo, solto, alerta)
+	end
+
 	-- Parado: em guarda, respirando. A ponta da espada chega um pouco depois do corpo
 	local parado = (1 - mov.andando) * (1 - mov.noAr)
 	local bracosEmGuarda = estado.guarda.valor
@@ -332,7 +351,9 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 	-- Vindo da corrida, primeiro a espada volta para a frente e só depois sobe para a guarda
 	local livre = 1 - 0.75 * math.clamp(estado.arrasto.valor, 0, 1)
 	moverMola(estado.guarda, (1 - mov.andando) * (1 - mov.noAr) * livre, 110, 21, dt)
-	moverMola(estado.tras, mov.correndo * mov.andando, 90, 19, dt)
+	local paraFrente = math.clamp((mov.frente - 0.1) / 0.5, 0, 1)
+	moverMola(estado.tras, mov.correndo * mov.andando * paraFrente, 90, 19, dt)
+	moverMola(estado.alerta, (1 - paraFrente) * mov.andando * (1 - mov.noAr), 100, 20, dt)
 	moverMola(estado.arrasto, estado.tras.valor, 190, 21, dt)
 	local atraso = 1 - math.exp(-11 * dt)
 	estado.embalo += (pose.armXR - estado.embalo) * atraso
@@ -366,6 +387,10 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 	local rastro = estado.rastro
 	if rastro then
 		rastro.Enabled = visivel and Golpe.cortando(personagem)
+		local ponta = rastro.Attachment1
+		if ponta then
+			ponta.Position = Vector3.new(0, PONTA + Golpe.alcance(personagem), 0)
+		end
 	end
 
 	local corpo = emPunho(personagem, estado, pose, mov)

@@ -60,7 +60,10 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 - Todo dano de golpe passa por `src/server/Combate.luau` (`Combate.causarDano(alvo, dano, origem, pesado)`): o bloqueio segura 80% do que vem de ate 75 graus de cada lado da frente. Um golpe pesado quebra a defesa: dano inteiro e `Atordoado` por 0.85 s. Bloquear e atacar nao gastam SP (o SP ainda nao regenera).
 
 ### Ataques (cliques)
-- Clique esquerdo: combo `Leve1` a `Leve5`. Direito: `Pesado`. Correndo: `Corrida` e `PesadoCorrida`. Esquerdo durante o passo (Q): `Estocada` para a frente, `Recuo` (corta enquanto sai) para tras.
+- Clique esquerdo: combo `Leve1` a `Leve5`. Direito: `Pesado`. Correndo: `Corrida` e `PesadoCorrida`. Esquerdo durante o passo (Q): `Estocada` para a frente, `Recuo` para tras: um movimento so, corta enquanto o passo ainda leva o corpo (nunca um segundo salto).
+- Direcao: `Golpe.iniciar(personagem, id, frente, lado)`. O golpe anda para onde o jogador anda sem virar o corpo; `direcionar` (Golpe) adapta as pernas de lado e de costas, e `Golpe.velocidade` aproveita a velocidade que o corpo trazia. `Corrida` e `PesadoCorrida` so para a frente.
+- Andando de lado ou de costas (trava ligada) a espada fica na frente (`alerta` no Saque); para tras do corpo, so correndo para a frente.
+- Q ate 0.12 s depois do clique vira o golpe do passo.
 - Estilo pedido pelo Samuel: espada de UMA mao, golpes simples e pe no chao, referencia souls like. Nada de segurar com as duas maos, saltar alto ou girar no clique. O `Giro` esta pronto em Golpes, marcado `reservado`, para virar habilidade.
 - Sem a trava de mira, o pesado sai ao soltar um clique rapido, porque segurar o direito gira a camera.
 - `src/shared/Golpes.luau`: tempos, dano e impulso de cada golpe (cliente e servidor leem daqui). `src/client/PosesGolpe.luau`: quadros. `src/client/Golpe.luau`: golpe e instante de cada personagem. `src/client/Ataque.client.luau`: cliques, ordem do combo, impulso e acerto (varre o caminho da lamina de verdade). `src/server/AtaqueHandler.server.luau`: confere e da o dano.
