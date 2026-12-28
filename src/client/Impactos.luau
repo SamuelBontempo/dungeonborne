@@ -1,0 +1,132 @@
+--!strict
+-- Impactos: o que se vê quando um golpe acerta: lascas em cubinhos, clarão no alvo, tranco na
+-- câmera de quem bateu e o balanço dos bonecos de treino (Attribute "Treino").
+
+local Debris = game:GetService("Debris")
+local RunService = game:GetService("RunService")
+
+local LASCAS = 7 -- num golpe comum
+local CLARAO = 0.09
+local FAISCA = Color3.fromHex("FFC45A")
+local CLARA = Color3.fromHex("FFF1D0")
+local QUEBRA = Color3.fromHex("FF8A3C")
+
+local Impactos = {}
+
+type Boneco = { base: CFrame, eixo: Vector3, angulo: number, velocidade: number }
+
+local bonecos: { [Model]: Boneco } = setmetatable({}, { __mode = "k" }) :: any
+local tranco, trancoVelocidade = Vector3.zero, Vector3.zero
+
+local function lascas(ponto: Vector3, para: Vector3, quantas: number, cor: Color3, forca: number)
+	for _ = 1, quantas do
+		local lasca = Instance.new("Part")
+		lasca.Name = "Lasca"
+		lasca.Size = Vector3.one * (0.1 + math.random() * 0.14)
+		lasca.Color = cor:Lerp(CLARA, math.random() * 0.6)
+		lasca.Material = Enum.Material.Neon
+		lasca.CanCollide = false
+		lasca.CanQuery = false
+		lasca.CanTouch = false
+		lasca.CastShadow = false
+		lasca.CFrame = CFrame.new(ponto) * CFrame.Angles(math.random() * 6, math.random() * 6, 0)
+		local solto = Vector3.new(math.random() - 0.5, math.random() * 0.8, math.random() - 0.5) * 1.6
+		lasca.AssemblyLinearVelocity = (para + solto) * forca * (0.6 + math.random() * 0.7)
+		lasca.AssemblyAngularVelocity = solto * 30
+		lasca.Parent = workspace
+		Debris:AddItem(lasca, 0.22 + math.random() * 0.2)
+	end
+end
+
+local function clarao(alvo: Model, cor: Color3)
+	local brilho = Instance.new("Highlight")
+	brilho.FillColor = cor
+	brilho.FillTransparency = 0.45
+	brilho.OutlineTransparency = 1
+	brilho.DepthMode = Enum.HighlightDepthMode.Occluded
+	brilho.Adornee = alvo
+	brilho.Parent = alvo
+	Debris:AddItem(brilho, CLARAO)
+end
+
+local function balancar(alvo: Model, para: Vector3, forca: number)
+	if alvo:GetAttribute("Treino") ~= true then
+		return
+	end
+	local boneco = bonecos[alvo]
+	if not boneco then
+		boneco = { base = alvo:GetPivot(), eixo = Vector3.xAxis, angulo = 0, velocidade = 0 }
+		bonecos[alvo] = boneco
+	end
+	boneco.eixo = Vector3.yAxis:Cross(para)
+	boneco.velocidade = forca
+end
+
+local function direcao(de: BasePart?, ate: Vector3): Vector3
+	local para = if de then (ate - de.Position) * Vector3.new(1, 0, 1) else Vector3.zero
+	return if para.Magnitude > 0.05 then para.Unit else Vector3.zAxis
+end
+
+local function mostrar(de: BasePart?, alvo: Model, ponto: Vector3, pesado: boolean, bloqueado: boolean)
+	local para = direcao(de, ponto)
+	if bloqueado then
+		lascas(ponto, -para * 0.5, LASCAS, FAISCA, 13) -- faísca volta para quem bateu
+	else
+		lascas(ponto, para, if pesado then LASCAS * 2 else LASCAS, CLARA, if pesado then 20 else 14)
+		clarao(alvo, Color3.new(1, 1, 1))
+	end
+	balancar(alvo, para, if pesado then 5.5 elseif bloqueado then 1.2 else 2.8)
+end
+
+-- Acerto do próprio jogador, na hora
+function Impactos.acertar(root: BasePart, alvo: Model, ponto: Vector3, pesado: boolean)
+	local bloqueado = alvo:GetAttribute("Bloqueando") == true and not pesado
+	mostrar(root, alvo, ponto, pesado, bloqueado)
+	trancoVelocidade += direcao(root, ponto) * (if pesado then 7 else 2.6) - Vector3.yAxis * (if pesado then 5 else 1)
+end
+
+-- Resposta do servidor; "meu" = o acerto que este cliente já mostrou
+function Impactos.resultado(atacante: Model, alvo: Model, ponto: Vector3, resultado: string, pesado: boolean, meu: boolean)
+	local root = atacante:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not meu then
+		mostrar(root, alvo, ponto, pesado, resultado == "Bloqueado")
+	end
+	if resultado == "Quebrou" then
+		lascas(ponto, Vector3.yAxis * 0.4, LASCAS * 2, QUEBRA, 17)
+		clarao(alvo, QUEBRA)
+	end
+end
+
+-- Só a posição: a câmera do Roblox relê a rotação a cada quadro e um giro se acumularia
+RunService:BindToRenderStep("Impactos", Enum.RenderPriority.Camera.Value + 3, function(dt)
+	dt = math.min(dt, 0.05)
+	trancoVelocidade += (-420 * tranco - 30 * trancoVelocidade) * dt
+	tranco += trancoVelocidade * dt
+	local camera = workspace.CurrentCamera
+	if tranco.Magnitude > 0.001 and camera.CameraType == Enum.CameraType.Custom then
+		camera.CFrame += tranco
+	end
+
+	for alvo, boneco in bonecos do
+		local humanoid = alvo:FindFirstChildOfClass("Humanoid")
+		if not alvo.Parent or not humanoid then
+			bonecos[alvo] = nil
+			continue
+		end
+		-- Sem vida ele tomba; quando a vida volta, levanta
+		local caido = humanoid.Health <= 0
+		local meta = if caido then 1.45 else 0
+		local rigidez, freio = if caido then 26 else 150, if caido then 7 else 9
+		boneco.velocidade += ((meta - boneco.angulo) * rigidez - boneco.velocidade * freio) * dt
+		boneco.angulo = math.min(boneco.angulo + boneco.velocidade * dt, 1.5)
+		if meta == 0 and math.abs(boneco.angulo) < 0.001 and math.abs(boneco.velocidade) < 0.01 then
+			alvo:PivotTo(boneco.base)
+			bonecos[alvo] = nil
+			continue
+		end
+		local pe = boneco.base.Position
+		alvo:PivotTo(CFrame.new(pe) * CFrame.fromAxisAngle(boneco.eixo, boneco.angulo) * CFrame.new(-pe) * boneco.base)
+	end
+end)
+
+return Impactos

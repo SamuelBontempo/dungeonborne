@@ -52,12 +52,20 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 - R saca e guarda a espada, por enquanto o unico item equipavel. Guardada ela nao aparece no corpo. Todo jogador ja comeca com ela; nao existe inventario.
 - Modelo: `src/shared/Equipamentos/EspadaMedieval.model.json` (origem no meio do cabo, +Y = ponta). E a versao em blocos da `EspadaMedieval` que esta no Workspace, que continua la como estava.
 - `src/client/Espada.client.luau`: tecla. `src/client/Saque.luau`: tempos, poses, modelo na mao (Motor6D `PunhoEspada` no Right Arm). `Animacoes` chama `Saque.aplicar` e `Saque.posicionar`. `src/server/EspadaHandler.server.luau` guarda o Attribute `EspadaSacada` no personagem.
-- A espada so existe nos clientes: o servidor sabe se esta em punho pelo atributo, nao pela peca. Ainda nao ataca.
+- A espada so existe nos clientes: o servidor sabe se esta em punho pelo atributo, nao pela peca.
 - A direcao da lamina e definida no espaco do personagem, nao do braco, por isso ela fica firme enquanto o braco balanca. Some ao sentar ou escalar.
 - Andando a ponta fica baixa na frente; correndo a espada vai para tras. Bracos e lamina tem ritmo proprio, em molas (`guarda`, `tras`, `arrasto` no Saque): o braco sai primeiro e a lamina vem atras, varrendo baixo por fora da perna. O Samuel nao gostou da virada brusca que havia antes.
 - Poses em `src/client/PosesEspada.luau` (guarda, bloqueio e quadros dos passos); `Quadros.luau` le os quadros; `Saque.luau` mistura tudo. Parado com a espada = em guarda.
 - Bloqueio: segurar F (`src/client/Bloqueio.client.luau`). Anda a 5 (`VelocidadeBloqueio` no Animacoes) e fica virado para a camera. O servidor guarda o Attribute `Bloqueando`.
-- Todo golpe futuro deve causar dano por `src/server/Combate.luau` (`Combate.causarDano(alvo, dano, origem)`): o bloqueio segura 80% do que vem de ate 75 graus de cada lado da frente, e o Attribute `ImpactoBloqueio` dispara o tranco. Nada chama isso ainda, porque o ataque nao existe. Bloquear nao gasta SP (o SP ainda nao regenera).
+- Todo dano de golpe passa por `src/server/Combate.luau` (`Combate.causarDano(alvo, dano, origem, pesado)`): o bloqueio segura 80% do que vem de ate 75 graus de cada lado da frente. Um golpe pesado quebra a defesa: dano inteiro e `Atordoado` por 0.85 s. Bloquear e atacar nao gastam SP (o SP ainda nao regenera).
+
+### Ataques (cliques)
+- Clique esquerdo: combo `Leve1` a `Leve5`. Direito: `Pesado`. Correndo: `Corrida` e `PesadoCorrida`. Sem a trava de mira, o pesado sai ao soltar um clique rapido, porque segurar o direito gira a camera.
+- `src/shared/Golpes.luau`: tempos, dano e impulso de cada golpe (cliente e servidor leem daqui). `src/client/PosesGolpe.luau`: quadros. `src/client/Golpe.luau`: golpe e instante de cada personagem. `src/client/Ataque.client.luau`: cliques, ordem do combo, impulso e acerto (varre o caminho da lamina de verdade). `src/server/AtaqueHandler.server.luau`: confere e da o dano.
+- Golpe nao tem quadro em t = 0: ele parte da pose do quadro anterior, por isso emenda em qualquer coisa. Golpe novo = uma entrada em Golpes e outra em PosesGolpe.
+- O clique fica guardado por 0.35 s. Depois do `impacto` o dash corta o golpe; depois de `solta`, andar e bloquear tambem.
+- Reacoes: `Reacao.luau` (tranco em quem apanha, Attributes `Atingido`, `AtingidoDe`, `AtingidoForte`), `Quebrada` em PosesGolpe (defesa quebrada, Attribute `DefesaQuebrada`), `Impactos.luau` (lascas, clarao, tranco da camera, balanco dos bonecos).
+- `src/server/BonecosTreino.server.luau`: dois bonecos perto do spawn, um deles com escudo. Qualquer Model com Humanoid e HumanoidRootPart ja pode apanhar.
 
 ### Trava de mira (Ctrl)
 - `src/client/Trava.client.luau`: Ctrl liga e desliga. Prende o mouse no centro, leva a camera para o ombro direito e vira o personagem para a mira. Substitui o Shift Lock do Roblox (o Shift e a corrida, e o original depende de uma opcao do jogador).

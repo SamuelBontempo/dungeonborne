@@ -15,6 +15,7 @@ local Giro = require(script.Parent:WaitForChild("Giro")) :: any
 local Saque = require(script.Parent:WaitForChild("Saque")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
 local Rolamento = require(script.Parent:WaitForChild("Rolamento")) :: any
+local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 local jogador = Players.LocalPlayer
 local evento = ReplicatedStorage:WaitForChild("EspadaEvent") :: RemoteEvent
 
@@ -29,6 +30,11 @@ local function podeBloquear(personagem: Model, humanoid: Humanoid): boolean
 	if humanoid.Health <= 0 or humanoid.Sit or humanoid:GetState() == Enum.HumanoidStateType.Climbing then
 		return false
 	elseif Passo.instante(personagem) or Rolamento.instante(personagem) or menuAberto() then
+		return false
+	end
+	-- O golpe termina antes; no fim dele, segurar F já volta para o bloqueio
+	local t, golpe = Golpe.atual(personagem)
+	if t and t < golpe.solta then
 		return false
 	end
 	return Saque.pronta(personagem)
@@ -51,6 +57,7 @@ RunService:BindToRenderStep("Bloqueio", Enum.RenderPriority.Input.Value + 2, fun
 	if agora ~= antes then
 		if agora then
 			comecouEm = os.clock()
+			Golpe.encerrar(personagem)
 		end
 		Saque.pedirBloqueio(personagem, agora)
 		evento:FireServer("Bloquear", agora)

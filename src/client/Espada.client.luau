@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Saque = require(script.Parent:WaitForChild("Saque")) :: any
+local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 local jogador = Players.LocalPlayer
 local evento = ReplicatedStorage:WaitForChild("EspadaEvent") :: RemoteEvent
 
@@ -26,6 +27,9 @@ UserInputService.InputBegan:Connect(function(input)
 	local personagem = jogador.Character
 	local humanoid = personagem and personagem:FindFirstChildOfClass("Humanoid")
 	if not personagem or not humanoid or humanoid.Health <= 0 or os.clock() < liberadoEm then
+		return
+	end
+	if Golpe.atual(personagem) then
 		return
 	end
 	if humanoid.Sit or humanoid:GetState() == Enum.HumanoidStateType.Climbing then

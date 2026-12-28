@@ -9,7 +9,7 @@
 local TECLA = Enum.KeyCode.Q
 local RECARGA = 0.15 -- segundos entre o fim de um rolamento e o começo do próximo
 local PARA_TRAS = -0.35 -- a partir de quanto a direção conta como "para trás" (inclui as diagonais)
-local MEMORIA = 0.25 -- apertar um pouco antes da hora ainda conta
+local MEMORIA = 0.3 -- apertar um pouco antes da hora ainda conta
 local VELOCIDADE_FINAL_PARADO = 4 -- fim do rolamento sem nenhuma tecla de andar
 
 local Players = game:GetService("Players")
@@ -20,6 +20,7 @@ local UserInputService = game:GetService("UserInputService")
 local Rolamento = require(script.Parent:WaitForChild("Rolamento")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
 local Saque = require(script.Parent:WaitForChild("Saque")) :: any
+local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 local Giro = require(script.Parent:WaitForChild("Giro")) :: any
 local jogador = Players.LocalPlayer
 local evento = ReplicatedStorage:WaitForChild("DashEvent") :: RemoteEvent
@@ -49,6 +50,14 @@ local function comecar()
 	local root = humanoid and humanoid.RootPart
 	if not personagem or not humanoid or not root or humanoid.Health <= 0 or root.Anchored then
 		return
+	end
+	-- Depois que a lâmina passou, o dash corta o resto do golpe; antes disso espera
+	local tGolpe, golpe = Golpe.atual(personagem)
+	if tGolpe and tGolpe < golpe.impacto[2] then
+		return
+	end
+	if tGolpe then
+		Golpe.encerrar(personagem) -- devolve a velocidade na hora
 	end
 	-- WalkSpeed 0 = travado por outro script. Sentado, escalando ou no ar também não rola
 	local estado = humanoid:GetState()
@@ -150,6 +159,9 @@ end)
 
 -- Rolamento e passo dos outros jogadores (o próprio já começou na hora, sem esperar o servidor)
 evento.OnClientEvent:Connect(function(personagem: Model?, frente: number?, lado: number?)
+	if personagem then
+		Golpe.encerrar(personagem)
+	end
 	if personagem and frente and lado then
 		Passo.iniciar(personagem, frente, lado)
 	elseif personagem then
