@@ -146,7 +146,7 @@ local function continuar(atual: Dash)
 	-- Os controles já escreveram a direção deste quadro; o rolamento passa por cima
 	local pedida = humanoid.MoveDirection
 	local andando = pedida.Magnitude > 0.05
-	humanoid.WalkSpeed = atual.movimento.velocidade(k, if andando then atual.walkSpeed else VELOCIDADE_FINAL_PARADO)
+	humanoid.WalkSpeed = atual.movimento.velocidade(k, if andando then atual.walkSpeed else VELOCIDADE_FINAL_PARADO, atual.personagem)
 	if not andando or k < 0.85 then
 		humanoid:Move(atual.direcao)
 	end

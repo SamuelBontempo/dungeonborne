@@ -49,7 +49,7 @@ local Golpes: { [string]: Golpe } = {
 	},
 	Recuo = { -- passo para trás: corta enquanto o corpo desliza para longe, num movimento só
 		duracao = 0.66, impacto = { 0.05, 0.2 }, encadeia = 0.34, solta = 0.42, dano = 9,
-		avanco = { 0, 0.4, 9 }, freio = 0.06, alcance = 1.8,
+		avanco = { 0, 0.4, 9 }, freio = 0.05, alcance = 2.3,
 		abertura = 110, parada = 0.03, proximo = "Leve2", dePasso = true,
 	},
 	-- Clique esquerdo correndo: aproveita a espada que já vem atrás do corpo
