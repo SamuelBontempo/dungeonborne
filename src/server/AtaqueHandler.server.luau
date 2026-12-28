@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Andamentos = require(script.Parent:WaitForChild("Andamentos")) :: any
 local Combate = require(script.Parent:WaitForChild("Combate")) :: any
 local Cadencia = require(ReplicatedStorage:WaitForChild("Cadencia")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
@@ -19,14 +20,6 @@ local evento = Instance.new("RemoteEvent")
 evento.Name = "AtaqueEvent"
 evento.Parent = ReplicatedStorage
 
-type Andamento = {
-	golpe: any,
-	inicio: number,
-	atingidos: { [Model]: boolean },
-	carregaDesde: number?,
-	carga: number, -- 0 a 1
-}
-local andamentos: { [Player]: Andamento } = {}
 local folegos: { [Player]: any } = {}
 
 local function avisarOutros(jogador: Player, ...: any)
@@ -48,7 +41,7 @@ local function comecar(jogador: Player, personagem: Model, id: any, frente: any,
 		or personagem:GetAttribute("Atordoado") == true then
 		return
 	end
-	local anterior, agora = andamentos[jogador], os.clock()
+	local anterior, agora = Andamentos.de(jogador), os.clock()
 	-- O anterior só pode ser cortado depois que a lâmina passou, ou bem no começo por um golpe do passo
 	local decorrido = if anterior then agora - anterior.inicio else 0
 	local noComeco = golpe.dePasso and anterior and next(anterior.atingidos) == nil
@@ -65,14 +58,14 @@ local function comecar(jogador: Player, personagem: Model, id: any, frente: any,
 		return
 	end
 	Cadencia.registrar(folego, golpe)
-	andamentos[jogador] = { golpe = golpe, inicio = agora, atingidos = {}, carga = 0 }
+	Andamentos.iniciar(jogador, golpe)
 	personagem:SetAttribute("Bloqueando", false)
 	avisarOutros(jogador, "Golpe", personagem, id, componente(frente), componente(lado))
 end
 
 -- O tempo de carga é medido aqui: o cliente só diz quando segurou e quando soltou
 local function carregar(jogador: Player, personagem: Model)
-	local andamento = andamentos[jogador]
+	local andamento = Andamentos.de(jogador)
 	local carga = andamento and andamento.golpe.carga
 	if not carga or andamento.carregaDesde then
 		return
@@ -87,7 +80,7 @@ local function carregar(jogador: Player, personagem: Model)
 end
 
 local function soltar(jogador: Player, personagem: Model)
-	local andamento = andamentos[jogador]
+	local andamento = Andamentos.de(jogador)
 	local desde = andamento and andamento.carregaDesde
 	if not desde or andamento.carga > 0 then
 		return
@@ -101,9 +94,9 @@ local function soltar(jogador: Player, personagem: Model)
 end
 
 local function acertar(jogador: Player, personagem: Model, tocado: any, ponto: any)
-	local andamento = andamentos[jogador]
+	local andamento = Andamentos.de(jogador)
 	local root = personagem:FindFirstChild("HumanoidRootPart")
-	if not andamento or not root or not root:IsA("BasePart") or personagem:GetAttribute("Atordoado") == true then
+	if not andamento or andamento.cancelado or not root or not root:IsA("BasePart") or personagem:GetAttribute("Atordoado") == true then
 		return
 	end
 	if typeof(tocado) ~= "Instance" then
@@ -166,6 +159,5 @@ evento.OnServerEvent:Connect(function(jogador: Player, acao: any, a: any, b: any
 end)
 
 Players.PlayerRemoving:Connect(function(jogador)
-	andamentos[jogador] = nil
 	folegos[jogador] = nil
 end)

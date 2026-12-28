@@ -1,6 +1,6 @@
 --!strict
 -- Bloqueio: segurar F com a espada na mão bloqueia. O personagem anda devagar e fica virado para
--- onde a câmera olha. A pose fica no Saque, a velocidade no Animacoes e o dano no Combate (servidor).
+-- onde a câmera olha. A pose fica no Saque, a velocidade no Velocidade e o dano no Combate (servidor).
 
 local TECLA = Enum.KeyCode.F
 local TEMPO_MINIMO = 0.2 -- um toque rápido ainda mostra o bloqueio inteiro
@@ -11,6 +11,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
+local Velocidade = require(script.Parent:WaitForChild("Velocidade")) :: any
 local Giro = require(script.Parent:WaitForChild("Giro")) :: any
 local Saque = require(script.Parent:WaitForChild("Saque")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
@@ -21,15 +23,10 @@ local evento = ReplicatedStorage:WaitForChild("EspadaEvent") :: RemoteEvent
 
 local comecouEm = 0
 
-local function menuAberto(): boolean
-	local playerGui = jogador:FindFirstChildOfClass("PlayerGui")
-	return playerGui ~= nil and playerGui:FindFirstChild("MainMenuGui") ~= nil
-end
-
 local function podeBloquear(personagem: Model, humanoid: Humanoid): boolean
 	if humanoid.Health <= 0 or humanoid.Sit or humanoid:GetState() == Enum.HumanoidStateType.Climbing then
 		return false
-	elseif Passo.instante(personagem) or Rolamento.instante(personagem) or menuAberto() then
+	elseif Passo.instante(personagem) or Rolamento.instante(personagem) or MenuInicial.aberto() then
 		return false
 	end
 	-- O golpe termina antes; no fim dele, segurar F já volta para o bloqueio
@@ -46,6 +43,7 @@ RunService:BindToRenderStep("Bloqueio", Enum.RenderPriority.Input.Value + 2, fun
 	local humanoid = personagem and personagem:FindFirstChildOfClass("Humanoid")
 	if not personagem or not humanoid then
 		Giro.pedir("Bloqueio", nil)
+		Velocidade.limitar("Bloqueio", nil)
 		return
 	end
 
@@ -63,4 +61,5 @@ RunService:BindToRenderStep("Bloqueio", Enum.RenderPriority.Input.Value + 2, fun
 		evento:FireServer("Bloquear", agora)
 	end
 	Giro.pedir("Bloqueio", if agora then Giro.daCamera() else nil, 2, RAPIDEZ_GIRO)
+	Velocidade.limitar("Bloqueio", if agora then Velocidade.BLOQUEANDO else nil)
 end)

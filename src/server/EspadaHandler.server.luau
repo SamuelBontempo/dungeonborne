@@ -5,9 +5,28 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Andamentos = require(script.Parent:WaitForChild("Andamentos")) :: any
+
 local evento = Instance.new("RemoteEvent")
 evento.Name = "EspadaEvent"
 evento.Parent = ReplicatedStorage
+
+local pedidos: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any -- conta os pedidos de bloqueio
+
+-- No meio de um golpe o bloqueio espera ele soltar o corpo, se o jogador ainda estiver segurando
+local function bloquear(jogador: Player, personagem: Model, ligado: boolean)
+	local este = (pedidos[personagem] or 0) + 1
+	pedidos[personagem] = este
+	while ligado and Andamentos.falta(jogador) > 0 do
+		task.wait(Andamentos.falta(jogador))
+		if pedidos[personagem] ~= este or jogador.Character ~= personagem then
+			return
+		end
+	end
+	personagem:SetAttribute("Bloqueando", ligado
+		and personagem:GetAttribute("EspadaSacada") == true
+		and personagem:GetAttribute("Atordoado") ~= true)
+end
 
 evento.OnServerEvent:Connect(function(jogador: Player, acao: any, ligado: any)
 	local personagem = jogador.Character
@@ -22,11 +41,9 @@ evento.OnServerEvent:Connect(function(jogador: Player, acao: any, ligado: any)
 		end
 		personagem:SetAttribute("EspadaSacada", ligado)
 		if not ligado then
-			personagem:SetAttribute("Bloqueando", false)
+			bloquear(jogador, personagem, false)
 		end
 	elseif acao == "Bloquear" then
-		personagem:SetAttribute("Bloqueando", ligado
-			and personagem:GetAttribute("EspadaSacada") == true
-			and personagem:GetAttribute("Atordoado") ~= true)
+		bloquear(jogador, personagem, ligado)
 	end
 end)

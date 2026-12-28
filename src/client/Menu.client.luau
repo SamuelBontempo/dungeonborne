@@ -4,19 +4,18 @@
 
 local TECLA = Enum.KeyCode.M
 
-local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
+local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
 local MenuJogo = require(script.Parent:WaitForChild("MenuJogo")) :: any
-local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 UserInputService.InputBegan:Connect(function(input)
-	if input.KeyCode ~= TECLA or UserInputService:GetFocusedTextBox() then
+	if input.KeyCode ~= TECLA or not MenuInicial.teclasLivres() then
 		return
 	end
 	if MenuJogo.aberto() then
 		MenuJogo.fechar()
-	elseif not playerGui:FindFirstChild("MainMenuGui") then -- no menu inicial, não
+	else
 		MenuJogo.abrir()
 	end
 end)

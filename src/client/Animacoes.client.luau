@@ -1,7 +1,7 @@
 --!nonstrict
 --[[
-	ANIMAÇÕES PROCEDURAIS + CORRIDA
-	- Shift liga/desliga o modo corrida.
+	ANIMAÇÕES PROCEDURAIS
+	- A corrida (Shift) fica no Corrida e a velocidade no Velocidade.
 	- Andar, correr, parado, pular, cair, aterrissar, sentar e escalar são calculados
 	  por código (não precisa publicar animação nem usar AnimationId).
 	- Cada cliente anima TODOS os jogadores, então todo mundo vê as animações.
@@ -9,12 +9,6 @@
 ]]
 
 local CONFIG = {
-	VelocidadeAndar = 10,
-	VelocidadeCorrer = 21,
-	VelocidadeBloqueio = 5, -- segurando o bloqueio da espada
-	Aceleracao = 45, -- studs/s² na troca entre andar e correr
-	ModoShift = "Alternar", -- "Alternar" (aperta e troca) ou "Segurar" (corre só segurando)
-
 	-- Estilo: 1 = padrão, 0 = sem efeito, 1.5 = exagerado
 	Balanco = 1, -- amplitude de braços e pernas
 	Inclinacao = 1, -- corpo inclinando na corrida, nas curvas e ao frear
@@ -36,13 +30,13 @@ local CONFIG = {
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 
 local Rolamento = require(script.Parent:WaitForChild("Rolamento"))
 local Saque = require(script.Parent:WaitForChild("Saque"))
 local Passo = require(script.Parent:WaitForChild("Passo"))
 local Golpe = require(script.Parent:WaitForChild("Golpe"))
 local Reacao = require(script.Parent:WaitForChild("Reacao"))
+local Velocidade = require(script.Parent:WaitForChild("Velocidade"))
 
 local localPlayer = Players.LocalPlayer
 local rad, sin, cos, abs, max, min, pi = math.rad, math.sin, math.cos, math.abs, math.max, math.min, math.pi
@@ -705,10 +699,10 @@ local function step(self, dt)
 	local rawSpeed = flat.Magnitude
 
 	self.speed = damp(self.speed, rawSpeed, 14, dt)
-	self.moving = damp(self.moving, smoothstep(0.3, CONFIG.VelocidadeAndar * 0.55, self.speed), 16, dt)
+	self.moving = damp(self.moving, smoothstep(0.3, Velocidade.ANDAR * 0.55, self.speed), 16, dt)
 	self.run = damp(
 		self.run,
-		smoothstep(CONFIG.VelocidadeAndar * 1.15, lerp(CONFIG.VelocidadeAndar, CONFIG.VelocidadeCorrer, 0.9), self.speed),
+		smoothstep(Velocidade.ANDAR * 1.15, lerp(Velocidade.ANDAR, Velocidade.CORRER, 0.9), self.speed),
 		12, dt
 	)
 	if rawSpeed > 0.5 then
@@ -793,7 +787,7 @@ local function step(self, dt)
 		blendInto(pose, other, self.moving)
 	end
 	if self.air > 0.001 then
-		airPose(other, self.rising, self.time, scale, min(self.speed / CONFIG.VelocidadeCorrer, 1))
+		airPose(other, self.rising, self.time, scale, min(self.speed / Velocidade.CORRER, 1))
 		blendInto(pose, other, self.air)
 	end
 	if self.climb > 0.001 then
@@ -868,73 +862,6 @@ local function step(self, dt)
 end
 
 --------------------------------------------------------------------------------
--- CORRIDA
---------------------------------------------------------------------------------
-
-local running = false
-local changingSpeed = false
-local wasBlocking = false
-
-local function setRunning(value)
-	running = value
-	changingSpeed = true
-end
-
--- Com o menu aberto o personagem fica travado: Shift não conta e a velocidade não muda
-local function menuOpen()
-	local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
-	return playerGui ~= nil and playerGui:FindFirstChild("MainMenuGui") ~= nil
-end
-
-local function isShift(input)
-	return input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift
-end
-
-UserInputService.InputBegan:Connect(function(input)
-	-- Digitando no chat não conta
-	if isShift(input) and not UserInputService:GetFocusedTextBox() and not menuOpen() then
-		setRunning(CONFIG.ModoShift == "Segurar" or not running)
-	end
-end)
-
-UserInputService.InputEnded:Connect(function(input)
-	if isShift(input) and CONFIG.ModoShift == "Segurar" then
-		setRunning(false)
-	end
-end)
-
--- O Shift Lock do Roblox usa a mesma tecla
-pcall(function()
-	localPlayer.DevEnableMouseLock = false
-end)
-
--- Só mexe no WalkSpeed durante a troca, para não brigar com outros scripts (stun, slow...)
-local function updateSpeed(dt)
-	local character = localPlayer.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local blocking = character ~= nil and Saque.bloqueando(character)
-	if blocking ~= wasBlocking then
-		wasBlocking, changingSpeed = blocking, true
-	end
-	-- Durante o rolamento e o passo quem manda na velocidade é o Dash; no golpe, o Ataque
-	if not changingSpeed or not humanoid or menuOpen() or Rolamento.instante(character) or Passo.instante(character)
-		or Golpe.atual(character) then
-		return
-	end
-	local target = if blocking then CONFIG.VelocidadeBloqueio
-		elseif running then CONFIG.VelocidadeCorrer
-		else CONFIG.VelocidadeAndar
-	local difference = target - humanoid.WalkSpeed
-	local change = CONFIG.Aceleracao * dt
-	if abs(difference) <= change then
-		humanoid.WalkSpeed = target
-		changingSpeed = false
-	else
-		humanoid.WalkSpeed += math.sign(difference) * change
-	end
-end
-
---------------------------------------------------------------------------------
 -- LIGAÇÃO COM OS JOGADORES
 --------------------------------------------------------------------------------
 
@@ -951,9 +878,6 @@ end
 local function addCharacter(player, character)
 	removeCharacter(player)
 	animators[player] = newAnimator(player, character)
-	if player == localPlayer then
-		setRunning(false)
-	end
 end
 
 local function addPlayer(player)
@@ -987,7 +911,6 @@ end)
 -- PreSimulation roda depois do Animator, então esta pose vence as animações antigas
 RunService.PreSimulation:Connect(function(dt)
 	dt = min(dt, 0.1)
-	updateSpeed(dt)
 	for _, animator in animators do
 		step(animator, dt)
 	end

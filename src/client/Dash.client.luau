@@ -19,6 +19,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
+local Velocidade = require(script.Parent:WaitForChild("Velocidade")) :: any
 local Rolamento = require(script.Parent:WaitForChild("Rolamento")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
 local Saque = require(script.Parent:WaitForChild("Saque")) :: any
@@ -32,7 +34,6 @@ type Dash = {
 	humanoid: Humanoid,
 	root: BasePart,
 	direcao: Vector3,
-	walkSpeed: number, -- velocidade de antes, devolvida no fim
 	movimento: any, -- Rolamento ou Passo
 	olhar: Vector3?, -- no passo, para onde o corpo fica virado
 }
@@ -40,11 +41,6 @@ type Dash = {
 local dash: Dash? = nil
 local pedidoAte = 0
 local liberadoEm = 0
-
-local function menuAberto(): boolean
-	local playerGui = jogador:FindFirstChildOfClass("PlayerGui")
-	return playerGui ~= nil and playerGui:FindFirstChild("MainMenuGui") ~= nil
-end
 
 local function comecar()
 	local personagem = jogador.Character
@@ -64,11 +60,11 @@ local function comecar()
 	if tGolpe then
 		Golpe.encerrar(personagem) -- devolve a velocidade na hora
 	end
-	-- WalkSpeed 0 = travado por outro script. Sentado, escalando ou no ar também não rola
+	-- Velocidade 0 = preso no lugar. Sentado, escalando ou no ar também não rola
 	local estado = humanoid:GetState()
 	local noChao = estado == Enum.HumanoidStateType.Running or estado == Enum.HumanoidStateType.RunningNoPhysics
 		or estado == Enum.HumanoidStateType.Landed
-	if not noChao or humanoid.FloorMaterial == Enum.Material.Air or humanoid.WalkSpeed <= 0 then
+	if not noChao or humanoid.FloorMaterial == Enum.Material.Air or Velocidade.normal() <= 0 then
 		return
 	end
 
@@ -94,7 +90,7 @@ local function comecar()
 	pedidoAte = 0
 	dash = {
 		personagem = personagem, humanoid = humanoid, root = root,
-		direcao = direcao, walkSpeed = humanoid.WalkSpeed,
+		direcao = direcao,
 		movimento = if olhar then Passo else Rolamento, olhar = olhar,
 	}
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
@@ -120,7 +116,7 @@ end
 local function terminar(atual: Dash)
 	dash = nil
 	liberadoEm = os.clock() + RECARGA
-	atual.humanoid.WalkSpeed = atual.walkSpeed
+	Velocidade.impor("Dash", nil)
 	atual.humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
 	Giro.pedir("Dash", nil)
 	if not atual.olhar then
@@ -151,7 +147,8 @@ local function continuar(atual: Dash)
 	-- Os controles já escreveram a direção deste quadro; o rolamento passa por cima
 	local pedida = humanoid.MoveDirection
 	local andando = pedida.Magnitude > 0.05
-	humanoid.WalkSpeed = atual.movimento.velocidade(k, if andando then atual.walkSpeed else VELOCIDADE_FINAL_PARADO, atual.personagem)
+	local final = if andando then Velocidade.normal() else VELOCIDADE_FINAL_PARADO
+	Velocidade.impor("Dash", atual.movimento.velocidade(k, final, atual.personagem))
 	if not andando or k < 0.85 then
 		humanoid:Move(atual.direcao)
 	end
@@ -170,7 +167,7 @@ local function trocarColisao(atual: Dash)
 end
 
 UserInputService.InputBegan:Connect(function(input)
-	if input.KeyCode == TECLA and not UserInputService:GetFocusedTextBox() and not menuAberto() then
+	if input.KeyCode == TECLA and MenuInicial.teclasLivres() then
 		-- Q repetido no meio do golpe do passo não fica guardado: sairia um segundo passo sem querer
 		local t, golpe = nil, nil :: any
 		if jogador.Character then

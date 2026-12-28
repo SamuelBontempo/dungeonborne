@@ -1,7 +1,8 @@
 --!strict
 -- Menu inicial: câmera nos cenários 3D (Cenario e Taverna), botões, a passagem para o jogo
 -- e a ida e volta da customização.
--- Enquanto o MainMenuGui existir no PlayerGui, Animacoes e Dash consideram o menu aberto.
+-- Enquanto o MainMenuGui existir no PlayerGui, o módulo MenuInicial considera o menu aberto: as teclas
+-- do jogo não valem e o personagem não anda. No servidor ele fica fora do mapa até o PLAY.
 
 local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
@@ -14,7 +15,6 @@ local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
-local DEFAULT_WALK_SPEED = 10 -- igual ao VelocidadeAndar do script Animacoes
 local DEFAULT_JUMP_HEIGHT = 7.2
 
 local CAMERA_INICIO = Vector3.new(0, 7, 46)
@@ -23,6 +23,7 @@ local FOV_VERTICAL = 50
 local FOV_HORIZONTAL_MINIMO = 76 -- em telas estreitas a câmera abre até a logo caber
 local ESPERA_LUZES = 1.5 -- segundos com a tela escura até as luzes do cenário acenderem
 local ESPERA_HEROI = 3 -- segundos, no máximo, esperando o personagem ficar pronto
+local ESPERA_ENTRADA = 4 -- segundos, no máximo, com a tela preta até o servidor pôr o personagem no mapa
 
 -- Taverna: de onde a câmera olha em cada categoria. giro = quanto o personagem vira de lado
 type Foco = { distancia: number, altura: number, giro: number }
@@ -146,11 +147,10 @@ local function mostrarCoreGui(visivel: boolean)
 	end)
 end
 
-local function travarMovimento(personagem: Model)
+local function travarPulo(personagem: Model)
 	task.spawn(function()
 		local humanoid = personagem:WaitForChild("Humanoid", 10)
 		if humanoid and humanoid:IsA("Humanoid") and not devolvido then
-			humanoid.WalkSpeed = 0
 			humanoid.JumpHeight = 0
 		end
 	end)
@@ -162,11 +162,39 @@ local cenario: any = nil
 local taverna: any = nil
 local porta: any = nil
 
+local pediuEntrada = false
+
+-- Avisa o servidor que o jogador saiu do menu
+local function pedirEntrada()
+	if pediuEntrada then
+		return
+	end
+	pediuEntrada = true
+	local evento = ReplicatedStorage:WaitForChild("MenuInicialEvent", 5)
+	if evento and evento:IsA("RemoteEvent") then
+		evento:FireServer()
+	end
+end
+
+-- O personagem já está de volta no mapa
+local function esperarEntrada()
+	local limite = os.clock() + ESPERA_ENTRADA
+	while os.clock() < limite do
+		local personagem = jogador.Character
+		local root = personagem and personagem:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if jogador:GetAttribute("NoMenu") == false and root and not root.Anchored then
+			return
+		end
+		task.wait()
+	end
+end
+
 local function devolverJogo()
 	if devolvido then
 		return
 	end
 	devolvido = true
+	task.spawn(pedirEntrada)
 
 	for _, conexao in conexoes do
 		conexao:Disconnect()
@@ -198,7 +226,6 @@ local function devolverJogo()
 		if root then
 			camera.CFrame = CFrame.lookAt((root.CFrame * CFrame.new(0, 5, 12)).Position, root.Position + Vector3.new(0, 1.5, 0))
 		end
-		humanoid.WalkSpeed = DEFAULT_WALK_SPEED
 		humanoid.JumpHeight = DEFAULT_JUMP_HEIGHT
 	end
 	GuiService.TouchControlsEnabled = true
@@ -211,9 +238,9 @@ gui.Destroying:Once(devolverJogo)
 mostrarCoreGui(false)
 GuiService.TouchControlsEnabled = false
 if jogador.Character then
-	travarMovimento(jogador.Character)
+	travarPulo(jogador.Character)
 end
-table.insert(conexoes, jogador.CharacterAdded:Connect(travarMovimento))
+table.insert(conexoes, jogador.CharacterAdded:Connect(travarPulo))
 
 --------------------------------------------------------------------------------
 -- BOTÕES
@@ -391,7 +418,9 @@ local function passagemEmBlocos(noEscuro: () -> ())
 			):Play()
 		end
 	end
+	pedirEntrada()
 	task.wait(FECHAR + CRESCER + 0.1)
+	esperarEntrada()
 
 	-- Os tweens de abertura são do TweenService: continuam mesmo depois que este script some
 	for _, bloco in blocos do
