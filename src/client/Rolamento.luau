@@ -3,6 +3,8 @@
 -- usam este mesmo módulo, então os dois andam sempre no mesmo instante do rolamento.
 -- Instantes vão de 0 (apertou o Q) a 1 (de pé de novo).
 
+local Quadros = require(script.Parent:WaitForChild("Quadros")) :: any
+
 local Rolamento = {}
 
 Rolamento.Duracao = 0.78 -- segundos
@@ -49,10 +51,7 @@ local QUADROS: { { t: number, pose: Pose } } = {
 
 local inicios: { [Model]: number } = {}
 
-local function suave(a: number, b: number, x: number): number
-	local t = math.clamp((x - a) / (b - a), 0, 1)
-	return t * t * (3 - 2 * t)
-end
+local suave = Quadros.suave
 
 function Rolamento.iniciar(personagem: Model)
 	inicios[personagem] = os.clock()
@@ -94,22 +93,10 @@ function Rolamento.velocidade(k: number, final: number): number
 	return impulso + (final - impulso) * suave(0.45, 0.95, k)
 end
 
--- Escreve em "alvo" a pose do instante k (curva que passa por todos os quadros sem parar neles)
+-- Escreve em "alvo" a pose do instante k
 function Rolamento.pose(alvo: Pose, k: number)
-	local i = 1
-	while i < #QUADROS - 1 and k > QUADROS[i + 1].t do
-		i += 1
-	end
-	local a, b = QUADROS[i], QUADROS[i + 1]
-	local antes, depois = QUADROS[i - 1] or a, QUADROS[i + 2] or b
-	local trecho = b.t - a.t
-	local u = math.clamp((k - a.t) / trecho, 0, 1)
-	local u2, u3 = u * u, u * u * u
 	for campo in alvo do
-		local va, vb = a.pose[campo] or 0, b.pose[campo] or 0
-		local ma = (vb - (antes.pose[campo] or 0)) / (b.t - antes.t) * trecho
-		local mb = ((depois.pose[campo] or 0) - va) / (depois.t - a.t) * trecho
-		alvo[campo] = (2 * u3 - 3 * u2 + 1) * va + (u3 - 2 * u2 + u) * ma + (3 * u2 - 2 * u3) * vb + (u3 - u2) * mb
+		alvo[campo] = Quadros.valor(QUADROS, k, campo)
 	end
 end
 

@@ -44,14 +44,18 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 - `src/client/Dash.client.luau`: tecla, direcao, velocidade e colisao. `src/client/Rolamento.luau`: duracao, curvas e quadros da pose. `Animacoes` aplica a pose e apoia o corpo no chao (`applyRoll`). `src/server/DashHandler.server.luau` avisa os outros jogadores.
 - Rola na direcao em que esta andando; parado, rola para a frente. Direcao travada e pulo desligado ate o fim.
 - Ainda nao gasta SP, nao da invencibilidade e a tecla e fixa (o Samuel quer keybinds configuraveis depois).
+- Com a espada na mao o Q e um passo (`src/client/Passo.luau`): frente, tras, lado ou diagonal em relacao a camera, com o corpo virado para onde ela olha. Sem direcao, passo para tras.
 - `humanoid:Move` precisa rodar logo depois dos controles (BindToRenderStep); no PreSimulation e ignorado.
 
 ### Espada (R)
 - R saca e guarda a espada, por enquanto o unico item equipavel. Guardada ela nao aparece no corpo. Todo jogador ja comeca com ela; nao existe inventario.
 - Modelo: `src/shared/Equipamentos/EspadaMedieval.model.json` (origem no meio do cabo, +Y = ponta). E a versao em blocos da `EspadaMedieval` que esta no Workspace, que continua la como estava.
 - `src/client/Espada.client.luau`: tecla. `src/client/Saque.luau`: tempos, poses, modelo na mao (Motor6D `PunhoEspada` no Right Arm). `Animacoes` chama `Saque.aplicar` e `Saque.posicionar`. `src/server/EspadaHandler.server.luau` guarda o Attribute `EspadaSacada` no personagem.
-- A espada so existe nos clientes: o servidor sabe se esta em punho pelo atributo, nao pela peca. Ainda nao ataca nem da dano.
+- A espada so existe nos clientes: o servidor sabe se esta em punho pelo atributo, nao pela peca. Ainda nao ataca.
 - A direcao da lamina e definida no espaco do personagem, nao do braco, por isso ela fica firme enquanto o braco balanca. Some ao sentar ou escalar.
+- Poses em `src/client/PosesEspada.luau` (guarda, bloqueio e quadros dos passos); `Quadros.luau` le os quadros; `Saque.luau` mistura tudo. Parado com a espada = em guarda.
+- Bloqueio: segurar F (`src/client/Bloqueio.client.luau`). Anda a 5 (`VelocidadeBloqueio` no Animacoes) e fica virado para a camera. O servidor guarda o Attribute `Bloqueando`.
+- Todo golpe futuro deve causar dano por `src/server/Combate.luau` (`Combate.causarDano(alvo, dano, origem)`): o bloqueio segura 80% do que vem de ate 75 graus de cada lado da frente, e o Attribute `ImpactoBloqueio` dispara o tranco. Nada chama isso ainda, porque o ataque nao existe. Bloquear nao gasta SP (o SP ainda nao regenera).
 
 ### Menu inicial e logo
 - `src/gui/MainMenuGui/` (texto, nao e mais .rbxm). `Letras.luau`: alfabeto em cubos da logo e do PLAY. `Cenario.luau`: cenario 3D (portao da masmorra, fogo, logo, heroi). `MenuController.client.luau`: camera, botoes e passagem para o jogo.

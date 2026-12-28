@@ -34,5 +34,5 @@ UserInputService.InputBegan:Connect(function(input)
 	liberadoEm = os.clock() + RECARGA
 	local sacada = not Saque.sacada(personagem)
 	Saque.pedir(personagem, sacada)
-	evento:FireServer(sacada)
+	evento:FireServer("Sacar", sacada)
 end)
