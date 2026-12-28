@@ -11,7 +11,7 @@ local PALETA: { [string]: Color3 } = {
 	s = Color3.fromHex("B9BFD0"), S = Color3.fromHex("6C7189"),
 	m = Color3.fromHex("8A5832"), M = Color3.fromHex("5A3620"),
 	v = Color3.fromHex("9A63D0"), V = Color3.fromHex("5E3690"),
-	k = Color3.fromHex("343748"), -- silhueta
+	k = Color3.fromHex("3A342A"), -- silhueta
 }
 
 local DESENHOS: { [string]: { string } } = {

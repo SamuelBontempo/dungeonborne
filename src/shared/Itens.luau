@@ -36,25 +36,25 @@ local Itens = {}
 
 -- Na ordem em que aparecem no menu: os três primeiros à esquerda do personagem, o resto à direita
 Itens.ESPACOS = table.freeze({
-	{ id = "Cabeca", nome = "CABEÇA" },
-	{ id = "Torso", nome = "TORSO" },
-	{ id = "Botas", nome = "BOTAS" },
-	{ id = "Acessorio", nome = "ACESSÓRIO" },
-	{ id = "MaoDireita", nome = "MÃO DIR." },
-	{ id = "MaoEsquerda", nome = "MÃO ESQ." },
+	{ id = "Cabeca", nome = "Cabeça" },
+	{ id = "Torso", nome = "Torso" },
+	{ id = "Botas", nome = "Botas" },
+	{ id = "Acessorio", nome = "Acessório" },
+	{ id = "MaoDireita", nome = "Mão direita" },
+	{ id = "MaoEsquerda", nome = "Mão esquerda" },
 }) :: { Espaco }
 
 Itens.RARIDADES = table.freeze({
-	Comum = { nome = "COMUM", cor = Color3.fromHex("9AA0B4") },
-	Incomum = { nome = "INCOMUM", cor = Color3.fromHex("5FB548") },
-	Raro = { nome = "RARO", cor = Color3.fromHex("3E8FE0") },
-	Epico = { nome = "ÉPICO", cor = Color3.fromHex("A45BE0") },
-	Lendario = { nome = "LENDÁRIO", cor = Color3.fromHex("F0A52E") },
+	Comum = { nome = "Comum", cor = Color3.fromHex("9AA0B4") },
+	Incomum = { nome = "Incomum", cor = Color3.fromHex("5FB548") },
+	Raro = { nome = "Raro", cor = Color3.fromHex("3E8FE0") },
+	Epico = { nome = "Épico", cor = Color3.fromHex("A45BE0") },
+	Lendario = { nome = "Lendário", cor = Color3.fromHex("F0A52E") },
 }) :: { [string]: Raridade }
 
 local LISTA: { [string]: Item } = {
 	EspadaMedieval = {
-		nome = "ESPADA DE FERRO",
+		nome = "Espada de Ferro",
 		descricao = "Ferro comum, bem equilibrado. Aperte R para sacar.",
 		raridade = "Comum",
 		espaco = "MaoDireita",
@@ -65,7 +65,7 @@ local LISTA: { [string]: Item } = {
 		bainha = "BainhaFerro",
 	},
 	EscudoMadeira = {
-		nome = "ESCUDO DE MADEIRA",
+		nome = "Escudo de Madeira",
 		descricao = "Tábuas de carvalho presas com ferro.",
 		raridade = "Comum",
 		espaco = "MaoEsquerda",
@@ -74,7 +74,7 @@ local LISTA: { [string]: Item } = {
 		bonus = { END = 2 },
 	},
 	ElmoFerro = {
-		nome = "ELMO DE FERRO",
+		nome = "Elmo de Ferro",
 		descricao = "Pesado, mas já salvou muita cabeça.",
 		raridade = "Comum",
 		espaco = "Cabeca",
@@ -83,7 +83,7 @@ local LISTA: { [string]: Item } = {
 		cobre = { "Hair" },
 	},
 	TiaraSafira = {
-		nome = "TIARA DE SAFIRA",
+		nome = "Tiara de Safira",
 		descricao = "A pedra brilha quando há magia por perto.",
 		raridade = "Raro",
 		espaco = "Cabeca",
@@ -91,7 +91,7 @@ local LISTA: { [string]: Item } = {
 		bonus = { INT = 4, LCK = 1 },
 	},
 	PeitoralFerro = {
-		nome = "PEITORAL DE FERRO",
+		nome = "Peitoral de Ferro",
 		descricao = "Placas da antiga guarda da masmorra.",
 		raridade = "Incomum",
 		espaco = "Torso",
@@ -99,7 +99,7 @@ local LISTA: { [string]: Item } = {
 		bonus = { END = 5, AGI = -1 },
 	},
 	GrevasFerro = {
-		nome = "GREVAS DE FERRO",
+		nome = "Grevas de Ferro",
 		descricao = "Protegem a canela e anunciam a sua chegada.",
 		raridade = "Comum",
 		espaco = "Botas",
@@ -108,7 +108,7 @@ local LISTA: { [string]: Item } = {
 		cobre = { "Boots" },
 	},
 	BotasGuardaReal = {
-		nome = "BOTAS DA GUARDA REAL",
+		nome = "Botas da Guarda Real",
 		descricao = "Feitas para marchar, melhores para correr.",
 		raridade = "Raro",
 		espaco = "Botas",
@@ -117,7 +117,7 @@ local LISTA: { [string]: Item } = {
 		cobre = { "Boots" },
 	},
 	SapatosMago = {
-		nome = "SAPATOS DE MAGO",
+		nome = "Sapatos de Mago",
 		descricao = "As runas esquentam os pés no inverno.",
 		raridade = "Incomum",
 		espaco = "Botas",
@@ -126,7 +126,7 @@ local LISTA: { [string]: Item } = {
 		cobre = { "Boots" },
 	},
 	BraceleteSorte = {
-		nome = "BRACELETE DA SORTE",
+		nome = "Bracelete da Sorte",
 		descricao = "Ninguém sabe se funciona. Ninguém tira para testar.",
 		raridade = "Incomum",
 		espaco = "Acessorio",

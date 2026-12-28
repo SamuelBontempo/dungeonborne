@@ -95,10 +95,11 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - O kit inicial da um item de cada tipo para testar; quando houver loot, deixar so a espada.
 
 ### Menu do jogo (M)
-- `src/client/Menu.client.luau`: tecla. `src/client/MenuJogo.luau`: janela, coluna do personagem e abas INVENTÁRIO e STATUS (aba nova = uma linha em `ABAS`). `src/client/TelaInventario.luau`: espacos de equipamento, mochila, arrastar e detalhe. `src/client/EstiloMenu.luau`: cores e pecas (pedra com moldura de bronze). `src/client/Retrato.luau`: personagem 3D. `src/client/Icones.luau`: icones em quadradinhos.
+- `src/client/Menu.client.luau`: tecla. `src/client/MenuJogo.luau`: janela, coluna do personagem e abas INVENTÁRIO e STATUS (aba nova = uma linha em `ABAS`). `src/client/TelaInventario.luau`: espacos de equipamento, mochila, arrastar e detalhe. `src/client/EstiloMenu.luau`: cores, letra (Garamond) e pecas. Estilo pedido pelo Samuel: Elden Ring com a nossa cara, em tela cheia, fundo escuro translucido, dourado fino que some nas pontas, sem moldura. `src/client/Retrato.luau`: personagem 3D. `src/client/Icones.luau`: icones em quadradinhos.
 - Clique escolhe, dois cliques ou botao direito equipam, e da para arrastar.
 - Os numeros vem dos Attributes do Player (StatusService) e se atualizam sozinhos com o menu aberto. O nome em portugues de cada status e o `Nome` no RPGConfig.
-- EXP: conta dentro do nivel e recomeca do zero ao subir; `RPGConfig.ExpParaSubir(nivel)` da a meta (curva provisoria). Quem criar o ganho de EXP precisa subir o LVL e descontar a meta; o menu so mostra.
+- EXP: conta dentro do nivel e recomeca do zero ao subir; `RPGConfig.ExpParaSubir(nivel)` da a meta (curva provisoria). Para dar EXP: `StatusService.AddExp(player, quanto)`, que ja sobe o nivel. Nada no jogo da EXP ainda.
+- HUD: `src/client/Hud.client.luau`. Losango com o nivel no canto de cima a esquerda; a linha que o contorna (Path2D) e o EXP e, ao fechar, sobe o nivel. Barras de vida (verde), mana (azul) e vigor (amarelo), cada uma menor que a de cima; cores em `EstiloMenu.VITAIS`. Some com o menu aberto e no menu inicial. A barra de vida do Roblox fica desligada e o chat vai para baixo.
 - O jogo nao pausa: da para andar com o menu aberto. `MenuJogo.aberto()` solta o mouse da trava de mira.
 - `src/shared/Boneco.luau`: corpo para ViewportFrame (menu e miniaturas da taverna). ViewportFrame nao desenha SurfaceGui, entao `esculpirRosto` refaz o rosto em bloquinhos.
 

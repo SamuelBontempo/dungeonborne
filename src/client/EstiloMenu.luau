@@ -1,96 +1,157 @@
 --!strict
--- EstiloMenu: a cara do menu do jogo (pedra da masmorra com moldura de bronze). Cores e peças usadas
--- por todas as abas. Botões e textos vêm do Blocos.
+-- EstiloMenu: a cara do menu do jogo e do HUD. Fundo escuro e translúcido, letra serifada, dourado
+-- fino e luz que se apaga nas pontas, no clima dos menus de Elden Ring. Cores e peças usadas por
+-- todas as abas.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Blocos = require(ReplicatedStorage:WaitForChild("Blocos")) :: any
-local quadro, texto = Blocos.quadro, Blocos.texto
+local quadro = Blocos.quadro
 
 local EstiloMenu = {}
 
-EstiloMenu.PEDRA = Color3.fromHex("20222E")
-EstiloMenu.FUNDO = Color3.fromHex("12131B") -- dentro dos cartões e das casas
-EstiloMenu.BRONZE = Color3.fromHex("8A6430")
-EstiloMenu.OURO = Color3.fromHex("E2A93B")
-EstiloMenu.APAGADO = Color3.fromHex("9094AA")
-EstiloMenu.BOM = Color3.fromHex("7FD35B")
-EstiloMenu.RUIM = Color3.fromHex("E8604C")
+EstiloMenu.FUNDO = Color3.fromHex("0C0A08")
+EstiloMenu.CASA = Color3.fromHex("1A1712") -- dentro das casas e das barras
+EstiloMenu.TEXTO = Color3.fromHex("E9E1CE")
+EstiloMenu.APAGADO = Color3.fromHex("A0957F")
+EstiloMenu.OURO = Color3.fromHex("C9A35A")
+EstiloMenu.LUZ = Color3.fromHex("FFE9B0") -- o que está escolhido
+EstiloMenu.BOM = Color3.fromHex("9CC77A")
+EstiloMenu.RUIM = Color3.fromHex("D9705A")
+-- Vida verde, mana azul e vigor amarelo, a pedido do Samuel
+EstiloMenu.VITAIS = {
+	HP = Color3.fromHex("4E9B45"),
+	MP = Color3.fromHex("3C74C4"),
+	SP = Color3.fromHex("D3A52F"),
+} :: { [string]: Color3 }
 
-local TIJOLOS = { Color3.fromHex("262937"), Color3.fromHex("2B2E3E"), Color3.fromHex("232531") }
-local FIADA, TIJOLO = 50, 124
+EstiloMenu.LETRA = Font.new(Font.fromEnum(Enum.Font.Garamond).Family, Enum.FontWeight.Bold)
 local ENCHER = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local FOCAR = TweenInfo.new(0.12, Enum.EasingStyle.Quad)
 
 function EstiloMenu.escrever(pai: Instance, nome: string, conteudo: string, tamanho: number, posicao: UDim2, area: UDim2, lado: Enum.TextXAlignment?): TextLabel
-	local rotulo = texto(pai, nome, conteudo, tamanho)
+	local rotulo = Instance.new("TextLabel")
+	rotulo.Name = nome
+	rotulo.BackgroundTransparency = 1
 	rotulo.Position = posicao
 	rotulo.Size = area
+	rotulo.FontFace = EstiloMenu.LETRA
+	rotulo.Text = conteudo
+	rotulo.TextColor3 = EstiloMenu.TEXTO
+	rotulo.TextSize = tamanho
 	rotulo.TextXAlignment = lado or Enum.TextXAlignment.Left
+	rotulo.Parent = pai
 	return rotulo
 end
 
--- Placa funda na pedra, com um fio de bronze em volta. Devolve o miolo
-function EstiloMenu.cartao(pai: Instance, nome: string, posicao: UDim2, tamanho: UDim2): Frame
-	local borda = quadro(pai, nome, posicao, tamanho, Blocos.ESCURO)
-	local fio = quadro(borda, "Fio", UDim2.fromOffset(3, 3), UDim2.new(1, -6, 1, -6), Color3.fromHex("4A3B27"))
-	return quadro(fio, "Miolo", UDim2.fromOffset(2, 2), UDim2.new(1, -4, 1, -4), EstiloMenu.FUNDO)
+function EstiloMenu.contorno(pai: Instance, cor: Color3, espessura: number): UIStroke
+	local traco = Instance.new("UIStroke")
+	traco.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	traco.LineJoinMode = Enum.LineJoinMode.Miter
+	traco.Color = cor
+	traco.Thickness = espessura
+	traco.Parent = pai
+	return traco
 end
 
--- Título dourado com um traço de bronze até o fim da linha ("fim" = espaço livre à direita)
-function EstiloMenu.titulo(pai: Instance, nome: string, y: number, largura: number, fim: number?): TextLabel
-	local rotulo = EstiloMenu.escrever(pai, "Titulo", nome, 20, UDim2.fromOffset(16, y), UDim2.fromOffset(largura, 20))
+-- Transparência ao longo do quadro, em partes iguais (0 graus = da esquerda para a direita)
+function EstiloMenu.degrade(pai: Instance, giro: number, transparencias: { number }): UIGradient
+	local pontos = {}
+	for i, valor in transparencias do
+		table.insert(pontos, NumberSequenceKeypoint.new((i - 1) / (#transparencias - 1), valor))
+	end
+	local degrade = Instance.new("UIGradient")
+	degrade.Rotation = giro
+	degrade.Transparency = NumberSequence.new(pontos)
+	degrade.Parent = pai
+	return degrade
+end
+
+function EstiloMenu.losango(pai: Instance, nome: string, centro: UDim2, lado: number, cor: Color3): Frame
+	local f = quadro(pai, nome, centro, UDim2.fromOffset(lado, lado), cor)
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Rotation = 45
+	return f
+end
+
+-- Fio dourado que some para a direita ("meio" = some dos dois lados)
+function EstiloMenu.linha(pai: Instance, posicao: UDim2, largura: number, meio: boolean?): Frame
+	local fio = quadro(pai, "Fio", posicao, UDim2.fromOffset(largura, 1), EstiloMenu.OURO)
+	EstiloMenu.degrade(fio, 0, if meio then { 1, 0.35, 1 } else { 0.3, 0.55, 1 })
+	return fio
+end
+
+-- Título de uma parte da página, com o fio embaixo. Ocupa 32 de altura
+function EstiloMenu.titulo(pai: Instance, nome: string, posicao: UDim2, largura: number): TextLabel
+	local rotulo = EstiloMenu.escrever(pai, "Titulo", nome, 24, posicao, UDim2.fromOffset(largura, 26))
 	rotulo.TextColor3 = EstiloMenu.OURO
-	quadro(pai, "Marca", UDim2.fromOffset(0, y + 6), UDim2.fromOffset(8, 8), EstiloMenu.OURO)
-	local inicio = 30 + utf8.len(nome) :: number * 12
-	quadro(pai, "Traco", UDim2.fromOffset(inicio, y + 9), UDim2.fromOffset(math.max(largura - inicio - (fim or 0), 0), 2), EstiloMenu.BRONZE)
+	EstiloMenu.linha(pai, posicao + UDim2.fromOffset(0, 31), largura)
 	return rotulo
 end
 
--- Barra com o número escrito em cima. Devolve a função que muda a fração cheia e o texto
-function EstiloMenu.barra(pai: Instance, nome: string, posicao: UDim2, tamanho: UDim2, cor: Color3, letra: number): (number, string) -> ()
-	local miolo = EstiloMenu.cartao(pai, nome, posicao, tamanho)
-	local cheia = quadro(miolo, "Cheia", UDim2.new(), UDim2.fromScale(0, 1), cor)
-	Blocos.relevo(cheia, 4)
-	local numero = texto(miolo, "Numero", "", letra)
-	numero.TextStrokeTransparency = 0.4
-	return function(fracao: number, escrito: string)
-		numero.Text = escrito
+-- Barra fina, sem texto. Devolve a função que muda a fração cheia
+function EstiloMenu.barra(pai: Instance, nome: string, posicao: UDim2, tamanho: UDim2, cor: Color3): (number) -> ()
+	local fundo = quadro(pai, nome, posicao, tamanho, EstiloMenu.FUNDO)
+	fundo.BackgroundTransparency = 0.25
+	EstiloMenu.contorno(fundo, Color3.fromHex("6B5A38"), 1)
+	local cheia = quadro(fundo, "Cheia", UDim2.new(), UDim2.fromScale(0, 1), Color3.new(1, 1, 1))
+	-- Mais clara em cima, para a barra ter volume
+	local volume = Instance.new("UIGradient")
+	volume.Rotation = 90
+	volume.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, cor:Lerp(Color3.new(1, 1, 1), 0.3)),
+		ColorSequenceKeypoint.new(0.4, cor),
+		ColorSequenceKeypoint.new(1, cor:Lerp(Color3.new(), 0.45)),
+	})
+	volume.Parent = cheia
+	return function(fracao: number)
 		TweenService:Create(cheia, ENCHER, { Size = UDim2.fromScale(math.clamp(fracao, 0, 1), 1) }):Play()
 	end
 end
 
--- O painel inteiro: parede de blocos, moldura de bronze e cantoneiras. Devolve onde pôr o conteúdo
-function EstiloMenu.painel(pai: Instance, posicao: UDim2, largura: number, altura: number): Frame
-	local painel = quadro(pai, "Painel", posicao, UDim2.fromOffset(largura, altura), Blocos.ESCURO)
-	painel.BackgroundTransparency = 1
-	painel.Active = true -- clicar no painel não passa para o jogo
-	quadro(painel, "Contorno", UDim2.fromOffset(-5, -5), UDim2.new(1, 10, 1, 18), Blocos.ESCURO)
-	quadro(painel, "Lado", UDim2.fromOffset(0, 8), UDim2.fromScale(1, 1), Color3.fromHex("4B3418"))
-	local moldura = quadro(painel, "Moldura", UDim2.new(), UDim2.fromScale(1, 1), EstiloMenu.BRONZE)
-	Blocos.relevo(moldura, 3)
-	quadro(moldura, "Sulco", UDim2.fromOffset(6, 6), UDim2.new(1, -12, 1, -12), Blocos.ESCURO)
-	local fundo = quadro(moldura, "Fundo", UDim2.fromOffset(9, 9), UDim2.new(1, -18, 1, -18), EstiloMenu.PEDRA)
+-- Botão de texto sobre uma faixa de luz que some nas pontas; acende com o mouse em cima
+function EstiloMenu.botao(pai: Instance, nome: string, conteudo: string, posicao: UDim2, tamanho: UDim2): TextButton
+	local botao = Instance.new("TextButton")
+	botao.Name = nome
+	botao.Position = posicao
+	botao.Size = tamanho
+	botao.BackgroundTransparency = 1
+	botao.AutoButtonColor = false
+	botao.FontFace = EstiloMenu.LETRA
+	botao.Text = conteudo
+	botao.TextSize = 24
+	botao.TextColor3 = EstiloMenu.TEXTO
+	Blocos.semMoldura(botao)
 
-	local dentroX, dentroY = largura - 18, altura - 18
-	local conta = 0
-	for y = 0, dentroY - 1, FIADA do
-		for x = if y // FIADA % 2 == 0 then 0 else -TIJOLO // 2, dentroX - 1, TIJOLO do
-			conta += 1
-			local cor = TIJOLOS[(conta * 7 + y // FIADA * 5) % #TIJOLOS + 1]
-			local inicio, fim = math.max(x, 0), math.min(x + TIJOLO - 3, dentroX)
-			quadro(fundo, "Bloco", UDim2.fromOffset(inicio, y), UDim2.fromOffset(fim - inicio, math.min(FIADA - 3, dentroY - y)), cor)
-		end
+	-- Atrás do texto: o texto do próprio botão ficaria embaixo de um filho comum
+	local faixa = quadro(botao, "Faixa", UDim2.new(), UDim2.fromScale(1, 1), EstiloMenu.OURO)
+	faixa.ZIndex = -1
+	faixa.BackgroundTransparency = 0.45
+	EstiloMenu.degrade(faixa, 0, { 1, 0.55, 1 })
+	for _, y in { 0, 1 } do
+		local fio = quadro(botao, "Fio", UDim2.fromScale(0, y), UDim2.new(1, 0, 0, 1), EstiloMenu.OURO)
+		EstiloMenu.degrade(fio, 0, { 1, 0.3, 1 })
 	end
 
-	for _, canto in { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(1, 1) } do
-		local peca = quadro(moldura, "Cantoneira", UDim2.fromScale(canto.X, canto.Y), UDim2.fromOffset(26, 26), Blocos.ESCURO)
-		peca.AnchorPoint = canto
-		local chapa = quadro(peca, "Chapa", UDim2.fromOffset(2, 2), UDim2.fromOffset(22, 22), EstiloMenu.BRONZE)
-		Blocos.relevo(chapa, 3)
-		quadro(chapa, "Rebite", UDim2.fromOffset(7, 7), UDim2.fromOffset(8, 8), EstiloMenu.OURO)
+	local function focar(emFoco: boolean)
+		TweenService:Create(faixa, FOCAR, { BackgroundTransparency = if emFoco then 0 else 0.45 }):Play()
+		TweenService:Create(botao, FOCAR, { TextColor3 = if emFoco then EstiloMenu.LUZ else EstiloMenu.TEXTO }):Play()
 	end
-	return fundo
+	botao.MouseEnter:Connect(function()
+		focar(true)
+	end)
+	botao.MouseLeave:Connect(function()
+		focar(false)
+	end)
+	botao.SelectionGained:Connect(function()
+		focar(true)
+	end)
+	botao.SelectionLost:Connect(function()
+		focar(false)
+	end)
+	botao.Parent = pai
+	return botao
 end
 
 return EstiloMenu
