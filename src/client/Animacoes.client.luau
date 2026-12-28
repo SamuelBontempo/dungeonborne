@@ -56,6 +56,16 @@ local function damp(current, target, rate, dt)
 	return target + (current - target) * math.exp(-rate * dt)
 end
 
+-- abs() e max() sem a quina: a quina vira um tranco visível quando mexe o corpo inteiro
+local function softAbs(x)
+	return math.sqrt(x * x + 0.0064) - 0.08
+end
+
+local function softMax(a, b, width)
+	local h = max(width - abs(a - b), 0) / width
+	return max(a, b) + h * h * width / 4
+end
+
 local function angles(x, y, z)
 	return CFrame.fromEulerAnglesYXZ(rad(x), rad(y), rad(z))
 end
@@ -98,11 +108,12 @@ local function kindFromName(name)
 	return nil
 end
 
--- Metade da altura (eixo Y) e da profundidade (eixo Z) de uma parte, vista pelo personagem
+-- Metade da altura (Y), da profundidade (Z) e da largura (X) de uma parte, vista pelo personagem
 local function halfExtents(cf, size)
 	local r, u, l = cf.RightVector, cf.UpVector, cf.LookVector
 	return (abs(r.Y) * size.X + abs(u.Y) * size.Y + abs(l.Y) * size.Z) / 2,
-		(abs(r.Z) * size.X + abs(u.Z) * size.Y + abs(l.Z) * size.Z) / 2
+		(abs(r.Z) * size.X + abs(u.Z) * size.Y + abs(l.Z) * size.Z) / 2,
+		(abs(r.X) * size.X + abs(u.X) * size.Y + abs(l.X) * size.Z) / 2
 end
 
 local function buildRig(character, root)
@@ -136,12 +147,12 @@ local function buildRig(character, root)
 				local pivot = (rest0 * motor.C0).Position
 				local rest = rest0 * motor.C0 * motor.C1:Inverse()
 				local kind = kindFromName(part1.Name) or kindFromName(motor.Name)
-				local halfY, halfZ = halfExtents(rest, part1.Size)
+				local halfY, halfZ, halfX = halfExtents(rest, part1.Size)
 
 				local joint = {
 					motor = motor, part0 = part0, part1 = part1, rest = rest, rest0 = rest0,
 					c0Inv = motor.C0:Inverse(), c1 = motor.C1, parent = parentJoint,
-					pivot = pivot, kind = kind, halfY = halfY, halfZ = halfZ, delta = IDENTITY,
+					pivot = pivot, kind = kind, halfY = halfY, halfZ = halfZ, halfX = halfX, delta = IDENTITY,
 				}
 				table.insert(joints, joint)
 
@@ -219,8 +230,10 @@ local function buildRig(character, root)
 	end
 	rig.ground = ground
 	rig.scale = rig.legLength / 2
+	rig.solidLegs = legs > 0 -- pernas de um bloco só (R6)
 	for _, limb in rig.leg do
 		if limb.lower then
+			rig.solidLegs = false
 			limb.shin = max(limb.lower.pivot.Y - ground, 0.05)
 			limb.thigh = max(limb.upper.pivot.Y - limb.lower.pivot.Y, 0.05)
 		end
@@ -272,6 +285,8 @@ local function newPose()
 		liftR = 0, liftL = 0,
 		armXR = 0, armXL = 0, armZR = 0, armZL = 0, armYR = 0, armYL = 0,
 		elbowR = 0, elbowL = 0, crouch = 0,
+		-- plan = 1: a passada define a altura do corpo (bodyY) e de cada pé (foot)
+		plan = 0, bodyY = 0, footR = 0, footL = 0,
 	}
 end
 
@@ -297,10 +312,12 @@ local function idlePose(p, t)
 	p.armXR, p.armXL = late * 2.5, late * -1.5 + 1
 	p.armZR, p.armZL = 4.5 + late * 1.8, 4.5 + late * 1.8
 	p.armYR, p.armYL, p.elbowR, p.elbowL = 0, 0, 9 + late * 2, 9 + late * 2
+	p.plan, p.bodyY, p.footR, p.footL = 0, 0, 0, 0
 end
 
 -- Um passo: no apoio o pé vai para trás em velocidade constante (não patina);
--- no ar ele volta para a frente em arco.
+-- no ar ele volta para a frente em arco, saindo e chegando na mesma velocidade
+-- do apoio, para a perna não dar um tranco na troca.
 local function legCycle(phase, duty)
 	local u = (phase / TAU) % 1
 	if u < duty then
@@ -308,14 +325,16 @@ local function legCycle(phase, duty)
 		return 1 - 2 * k, 0, 0, sin(pi * k)
 	end
 	local k = (u - duty) / (1 - duty)
-	return -cos(pi * k), sin(pi * k), sin(pi * (1 - (1 - k) ^ 1.4)), 0
+	local slope = -2 * (1 - duty) / duty
+	local reach = -1 + slope * k + (6 - 3 * slope) * k ^ 2 + (2 * slope - 4) * k ^ 3
+	return reach, sin(pi * k) ^ 2, sin(pi * (1 - (1 - k) ^ 1.4)), 0
 end
 
 -- run: 0 = andando, 1 = correndo (qualquer valor no meio funciona)
-local function movePose(p, phase, run, forward, side, scale)
+local function movePose(p, phase, run, forward, side, scale, solidLegs)
 	local style = CONFIG.Balanco
 	local duty = lerp(0.58, 0.37, run)
-	local swing = lerp(34, 50, run) * style
+	local swing = lerp(32, 45, run) * style
 	local sideways = abs(side)
 
 	for _, s in { 1, -1 } do
@@ -328,15 +347,17 @@ local function movePose(p, phase, run, forward, side, scale)
 		-- De lado as pernas abrem e fecham em vez de cruzarem uma na outra
 		p["legZ" .. suffix] = angle * side * s * 0.6 + lerp(1.5, 0.5, run) + sideways * 7
 		p["knee" .. suffix] = lerp(5, 14, run) + kick * lerp(46, 98, run) + support * lerp(5, 20, run)
-		p["lift" .. suffix] = air * lerp(0.2, 0.5, run) * scale * style
+		local footHeight = air * lerp(0.2, 0.5, run) * scale * style
+		p["lift" .. suffix] = footHeight
+		p["foot" .. suffix] = if solidLegs then footHeight else 0
 
 		-- Braço oposto à perna, um tiquinho atrasado para não parecer robô
 		local armSwing = cos(legPhase + pi - lerp(0.42, 0.3, run))
 		local armAmount = lerp(30, 62, run) * style * lerp(1, 0.45, sideways)
 		p["armX" .. suffix] = armSwing * armAmount * lerp(-0.6, 1, smoothstep(-0.5, 0.2, forward)) + lerp(2, 6, run)
-		p["armZ" .. suffix] = lerp(5, 11, run) + abs(armSwing) * lerp(1, 5, run) + sideways * 6
+		p["armZ" .. suffix] = lerp(5, 11, run) + armSwing ^ 2 * lerp(1, 5, run) + sideways * 6
 		-- Na frente o braço fecha em direção ao peito
-		p["armY" .. suffix] = s * max(armSwing, 0) * lerp(6, 20, run)
+		p["armY" .. suffix] = s * ((1 + armSwing) / 2) ^ 2 * lerp(6, 20, run)
 		p["elbow" .. suffix] = lerp(16, 78, run) + armSwing * lerp(11, 20, run)
 	end
 
@@ -347,6 +368,12 @@ local function movePose(p, phase, run, forward, side, scale)
 	p.x = weightSide * lerp(0.09, 0.04, run) * scale
 	p.hop = run * 0.2 * (0.5 + 0.5 * step) * scale * style
 	p.crouch = run * 0.05 * (0.5 - 0.5 * step)
+	p.plan, p.bodyY = 0, 0
+	if solidLegs then
+		-- Uma onda só por passo. Andando o corpo sobe no meio do apoio; correndo sobe no ar
+		p.plan, p.hop, p.crouch = 1, 0, 0
+		p.bodyY = (lerp(-0.03, -0.1, run) + step * lerp(-0.035, 0.085, run) * style) * scale
+	end
 
 	local lean = CONFIG.Inclinacao
 	p.pitch = (lerp(-1.5, -7, run) + step * lerp(0.4, 1.5, run)) * forward * lean
@@ -376,6 +403,7 @@ local function airPose(p, rising, t, scale, speedRatio)
 	p.armZR, p.armZL = lerp(82, 20, rising) + flap * 11, lerp(82, 16, rising) - flap * 11
 	p.armYR, p.armYL = 0, 0
 	p.elbowR, p.elbowL = lerp(22, 48, rising), lerp(22, 38, rising)
+	p.plan, p.bodyY, p.footR, p.footL = 0, 0, 0, 0
 end
 
 local function sitPose(p, t)
@@ -397,6 +425,7 @@ local function climbPose(p, phase, scale)
 	p.legXR, p.legXL, p.legZR, p.legZL = 32 - a * 24, 32 + a * 24, 4, 4
 	p.kneeR, p.kneeL = 52 - a * 34, 52 + a * 34
 	p.liftR, p.liftL = (0.2 - a * 0.2) * scale, (0.2 + a * 0.2) * scale
+	p.plan, p.bodyY, p.footR, p.footL = 0, 0, 0, 0
 end
 
 --------------------------------------------------------------------------------
@@ -409,7 +438,7 @@ end
 
 -- Desnível entre a pose atual e a perna esticada: mantém o pé de apoio no chão
 local function groundOffset(rig, pose, hipsRotation)
-	local best = -math.huge
+	local best = nil
 	for side, limb in rig.leg do
 		local suffix = if side == 1 then "R" else "L"
 		local tilt = rad(math.sqrt(pose["legX" .. suffix] ^ 2 + pose["legZ" .. suffix] ^ 2))
@@ -419,13 +448,25 @@ local function groundOffset(rig, pose, hipsRotation)
 			reach = limb.thigh * cos(tilt)
 			reach += limb.shin * cos(shinAngle) + limb.lower.halfZ * abs(sin(shinAngle))
 		else
-			reach = rig.legLength * cos(tilt) + limb.upper.halfZ * abs(sin(tilt)) - pose["lift" .. suffix]
+			reach = rig.legLength * cos(tilt) + limb.upper.halfZ * softAbs(sin(tilt)) - pose["lift" .. suffix]
 		end
 		-- O quadril inclinado levanta um lado e abaixa o outro
 		local arm = limb.upper.pivot - rig.hips
-		best = max(best, reach - (hipsRotation * arm).Y + arm.Y)
+		local needed = reach - (hipsRotation * arm).Y + arm.Y
+		best = if best then softMax(best, needed, 0.05 * rig.scale) else needed
 	end
-	return if best == -math.huge then 0 else best - rig.legLength
+	return if best then best - rig.legLength else 0
+end
+
+-- Perna de um bloco só: quanto ela desliza no quadril para o pé ficar na altura pedida.
+-- Assim o pé de apoio fica no chão sem o corpo inteiro ter que subir e descer junto.
+local function plantedLift(rig, joint, hip, rotation, footHeight)
+	local reach = (joint.pivot.Y - rig.ground) * rotation.UpVector.Y
+		+ joint.halfZ * softAbs(rotation.LookVector.Y)
+		+ joint.halfX * softAbs(rotation.RightVector.Y)
+	local lift = footHeight - (hip.Y - reach - rig.ground)
+	-- Esticar demais descola a perna do tronco
+	return softMax(lift, -0.08 * rig.scale, 0.06 * rig.scale)
 end
 
 local function applyPose(rig, pose, height, actionWeight)
@@ -448,6 +489,8 @@ local function applyPose(rig, pose, height, actionWeight)
 	local chestRotation = angles(pose.chestX, pose.chestY, pose.chestZ)
 	local tilt = if rig.waist then hipsRotation else hipsRotation * chestRotation
 	local y = groundOffset(rig, pose, if rig.torso then tilt else IDENTITY) * height + pose.hop
+	local plan = pose.plan
+	y = y * (1 - plan) + pose.bodyY - pose.crouch * rig.legLength * plan
 	local move = CFrame.new(pose.x, y, 0)
 	local hips, chest
 	if rig.waist then
@@ -490,10 +533,17 @@ local function applyPose(rig, pose, height, actionWeight)
 				end
 			elseif role == "upper" then
 				-- A perna acompanha a posição do quadril, mas não a inclinação dele
-				local hip = hips * joint.pivot + Vector3.new(0, pose["lift" .. suffix] * (if joint.limb.lower then 0 else 1), 0)
+				local hip = hips * joint.pivot
 				local rotation = angles(0, pose.yaw * 0.4, 0)
 					* angles(0, 0, s * pose["legZ" .. suffix])
 					* angles(pose["legX" .. suffix], 0, 0)
+				if not joint.limb.lower then
+					local lift = pose["lift" .. suffix]
+					if plan > 0.001 then
+						lift = lerp(lift, plantedLift(rig, joint, hip, rotation, pose["foot" .. suffix] / plan), plan)
+					end
+					hip += Vector3.new(0, lift, 0)
+				end
 				delta = CFrame.new(hip) * rotation * CFrame.new(-joint.pivot)
 			else
 				delta = joint.limb.upper.delta * rotateAbout(joint.pivot, angles(-pose["knee" .. suffix], 0, 0))
@@ -696,7 +746,7 @@ local function step(self, dt)
 	local pose, other = self.pose, self.scratch
 	idlePose(pose, self.time)
 	if self.moving > 0.001 then
-		movePose(other, self.phase, self.run, self.forward, self.side, scale)
+		movePose(other, self.phase, self.run, self.forward, self.side, scale, rig.solidLegs)
 		blendInto(pose, other, self.moving)
 	end
 	if self.air > 0.001 then
@@ -747,13 +797,19 @@ local function setRunning(value)
 	changingSpeed = true
 end
 
+-- Com o menu aberto o personagem fica travado: Shift não conta e a velocidade não muda
+local function menuOpen()
+	local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
+	return playerGui ~= nil and playerGui:FindFirstChild("MainMenuGui") ~= nil
+end
+
 local function isShift(input)
 	return input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift
 end
 
 UserInputService.InputBegan:Connect(function(input)
 	-- Digitando no chat não conta
-	if isShift(input) and not UserInputService:GetFocusedTextBox() then
+	if isShift(input) and not UserInputService:GetFocusedTextBox() and not menuOpen() then
 		setRunning(CONFIG.ModoShift == "Segurar" or not running)
 	end
 end)
@@ -773,7 +829,7 @@ end)
 local function updateSpeed(dt)
 	local character = localPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not changingSpeed or not humanoid then
+	if not changingSpeed or not humanoid or menuOpen() then
 		return
 	end
 	local target = if running then CONFIG.VelocidadeCorrer else CONFIG.VelocidadeAndar

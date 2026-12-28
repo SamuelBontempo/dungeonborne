@@ -32,7 +32,8 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 - Cada cliente anima todos os jogadores escrevendo em Motor6D.Transform no PreSimulation. AnimationTracks de prioridade Action sem loop (ataques) passam por cima em bracos, cabeca e cintura, nao nas pernas nem no Torso.
 - Shift alterna andar (10) e correr (21). O Shift Lock foi desligado por usar a mesma tecla. A corrida ainda nao gasta SP.
 - Sem junta de tornozelo (removida a pedido do Samuel). O codigo aceita cotovelo e joelho, mas o personagem R6 atual nao tem.
-- Velocidade, giro e contato com o chao sao filtrados para reduzir tremidas; falta conferir no jogo.
+- Velocidade, giro e contato com o chao sao filtrados para reduzir tremidas. No R6 a altura do tronco segue uma onda suave por passo e a perna desliza no quadril para o pe ficar no chao (conferido no Play em 28/12/2026).
+- O personagem comeca andando a 10. O `DEFAULT_WALK_SPEED` do MenuController (dentro de `src/gui/MainMenuGui.rbxm`) tem que ser igual ao `VelocidadeAndar` do Animacoes. Com o menu aberto o Shift nao conta.
 
 ### Observacoes
 - As calcas sao as pecas mais simples (camisa e bota cobrem boa parte das pernas); candidatas ao proximo polimento.
