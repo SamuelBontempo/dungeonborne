@@ -140,15 +140,14 @@ local function cortar(atual: Controle, golpe: any)
 	if not cabo then
 		return
 	end
-	local extra = golpe.alcance or 0
-	local agora = cabo.CFrame * CFrame.new(0, 1.9 + extra / 2, 0)
+	local agora = cabo.CFrame * CFrame.new(0, 1.9, 0)
 	local antes = atual.lamina or agora
 	atual.lamina = agora
 	local volta = math.deg(math.acos(math.clamp(agora.UpVector:Dot(antes.UpVector), -1, 1)))
 	local partes = math.clamp(math.ceil(volta / 14), 1, 10)
 	for i = 1, partes do
 		local caixa = antes:Lerp(agora, i / partes)
-		for _, peca in workspace:GetPartBoundsInBox(caixa, Vector3.new(RAIO_LAMINA * 2, 4.4 + extra, RAIO_LAMINA * 2)) do
+		for _, peca in workspace:GetPartBoundsInBox(caixa, Vector3.new(RAIO_LAMINA * 2, 4.4, RAIO_LAMINA * 2)) do
 			local modelo = donoDe(peca, atual.personagem)
 			if modelo and not atual.atingidos[modelo] then
 				atual.atingidos[modelo] = true
@@ -266,9 +265,7 @@ local function impulso(golpe: any, t: number): number
 		return 0
 	end
 	local u = (t - a) / (b - a)
-	local arranque = if golpe.arranque then math.min(1, golpe.arranque + u * 1.6)
-		elseif a <= 0 then 1
-		else math.min(1, u * 6 + 0.4)
+	local arranque = if a <= 0 then 1 else math.min(1, u * 6 + 0.4)
 	return velocidade * arranque * (1 - u * u * u)
 end
 
@@ -288,6 +285,12 @@ local function mover(atual: Controle, golpe: any, t: number)
 	if atual.alvo and velocidade > 0 then
 		local ate = (atual.alvo.Position - atual.root.Position) * Vector3.new(1, 0, 1)
 		velocidade *= math.clamp((ate.Magnitude - PERTO) / 1.5, 0, 1)
+	end
+	-- No recuo o passo já afastou o corpo: volta o que falta para a lâmina alcançar
+	local volta = golpe.volta
+	if volta and atual.alvo and t < volta[1] and not Golpe.congelado(atual.personagem) then
+		local ate = (atual.alvo.Position - atual.root.Position) * Vector3.new(1, 0, 1)
+		velocidade = volta[2] * math.clamp((ate.Magnitude - volta[3]) / 1.5, 0, 1)
 	end
 	atual.humanoid.WalkSpeed = math.abs(velocidade)
 	atual.humanoid:Move(if velocidade == 0 then Vector3.zero else atual.olhar * math.sign(velocidade))
