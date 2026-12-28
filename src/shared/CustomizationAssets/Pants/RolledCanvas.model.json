@@ -1,0 +1,16 @@
+{"className": "Folder","attributes": {"Category": "Pants"}, "children": [
+	{"name": "Left Leg","className": "Folder", "children": [
+		{"name": "Pocket", "className": "Part", "properties": {"Color": [0.5882, 0.5176, 0.3765], "Material": "Fabric", "Size": [0.04, 0.26, 0.44], "Anchored": true, "CanCollide": false, "CanTouch": false, "CanQuery": false, "Massless": true, "TopSurface": "Smooth", "BottomSurface": "Smooth"}, "attributes": {"RelativeCFrame": {"CFrame": {"position": [-0.51, 0.36, 0.0], "orientation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]}}}},
+		{"name": "Roll", "className": "Part", "properties": {"Color": [0.7608, 0.6902, 0.5373], "Material": "Fabric", "Size": [1.064, 0.15, 1.09], "Anchored": true, "CanCollide": false, "CanTouch": false, "CanQuery": false, "Massless": true, "TopSurface": "Smooth", "BottomSurface": "Smooth"}, "attributes": {"RelativeCFrame": {"CFrame": {"position": [-0.028, 0.02, 0.0], "orientation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]}}}},
+		{"name": "Roll_Stitch", "className": "Part", "properties": {"Color": [0.5412, 0.4706, 0.3294], "Material": "Fabric", "Size": [1.079, 0.025, 1.1], "Anchored": true, "CanCollide": false, "CanTouch": false, "CanQuery": false, "Massless": true, "TopSurface": "Smooth", "BottomSurface": "Smooth"}, "attributes": {"RelativeCFrame": {"CFrame": {"position": [-0.0305, 0.02, 0.0], "orientation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]}}}}
+	]},
+	{"name": "Right Leg","className": "Folder", "children": [
+		{"name": "Pocket", "className": "Part", "properties": {"Color": [0.5882, 0.5176, 0.3765], "Material": "Fabric", "Size": [0.04, 0.26, 0.44], "Anchored": true, "CanCollide": false, "CanTouch": false, "CanQuery": false, "Massless": true, "TopSurface": "Smooth", "BottomSurface": "Smooth"}, "attributes": {"RelativeCFrame": {"CFrame": {"position": [0.51, 0.36, 0.0], "orientation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]}}}},
+		{"name": "Roll", "className": "Part", "properties": {"Color": [0.7608, 0.6902, 0.5373], "Material": "Fabric", "Size": [1.064, 0.15, 1.09], "Anchored": true, "CanCollide": false, "CanTouch": false, "CanQuery": false, "Massless": true, "TopSurface": "Smooth", "BottomSurface": "Smooth"}, "attributes": {"RelativeCFrame": {"CFrame": {"position": [0.028, 0.02, 0.0], "orientation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]}}}},
+		{"name": "Roll_Stitch", "className": "Part", "properties": {"Color": [0.5412, 0.4706, 0.3294], "Material": "Fabric", "Size": [1.079, 0.025, 1.1], "Anchored": true, "CanCollide": false, "CanTouch": false, "CanQuery": false, "Massless": true, "TopSurface": "Smooth", "BottomSurface": "Smooth"}, "attributes": {"RelativeCFrame": {"CFrame": {"position": [0.0305, 0.02, 0.0], "orientation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]}}}}
+	]},
+	{"name": "LimbStyles","className": "Folder", "children": [
+		{"name": "Left Leg", "className": "Folder", "attributes": {"Color": {"Color3": [0.6588, 0.5882, 0.4353]}, "Material": "Fabric"}},
+		{"name": "Right Leg", "className": "Folder", "attributes": {"Color": {"Color3": [0.6588, 0.5882, 0.4353]}, "Material": "Fabric"}}
+	]}
+]}

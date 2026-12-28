@@ -1,0 +1,16 @@
+{"className": "Folder","attributes": {"Category": "Pants"}, "children": [
+	{"name": "Left Leg","className": "Folder", "children": [
+		{"name": "Hip_Seam", "className": "Part", "properties": {"Color": [0.1333, 0.1333, 0.1529], "Material": "Fabric", "Size": [0.05, 0.4, 0.025], "Anchored": true, "CanCollide": false, "CanTouch": false, "CanQuery": false, "Massless": true, "TopSurface": "Smooth", "BottomSurface": "Smooth"}, "attributes": {"RelativeCFrame": {"CFrame": {"position": [-0.22, 0.34, -0.508], "orientation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]}}}},
+		{"name": "Wrap1", "className": "Part", "properties": {"Color": [0.549, 0.5098, 0.4471], "Material": "Fabric", "Size": [1.046, 0.09, 1.07], "Anchored": true, "CanCollide": false, "CanTouch": false, "CanQuery": false, "Massless": true, "TopSurface": "Smooth", "BottomSurface": "Smooth"}, "attributes": {"RelativeCFrame": {"CFrame": {"position": [-0.019, 0.02, 0.0], "orientation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]}}}},
+		{"name": "Wrap2", "className": "Part", "properties": {"Color": [0.6392, 0.5961, 0.5255], "Material": "Fabric", "Size": [1.051, 0.09, 1.07], "Anchored": true, "CanCollide": false, "CanTouch": false, "CanQuery": false, "Massless": true, "TopSurface": "Smooth", "BottomSurface": "Smooth"}, "attributes": {"RelativeCFrame": {"CFrame": {"position": [-0.0165, 0.16, 0.0], "orientation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]}}}}
+	]},
+	{"name": "Right Leg","className": "Folder", "children": [
+		{"name": "Hip_Seam", "className": "Part", "properties": {"Color": [0.1333, 0.1333, 0.1529], "Material": "Fabric", "Size": [0.05, 0.4, 0.025], "Anchored": true, "CanCollide": false, "CanTouch": false, "CanQuery": false, "Massless": true, "TopSurface": "Smooth", "BottomSurface": "Smooth"}, "attributes": {"RelativeCFrame": {"CFrame": {"position": [0.22, 0.34, -0.508], "orientation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]}}}},
+		{"name": "Wrap1", "className": "Part", "properties": {"Color": [0.549, 0.5098, 0.4471], "Material": "Fabric", "Size": [1.046, 0.09, 1.07], "Anchored": true, "CanCollide": false, "CanTouch": false, "CanQuery": false, "Massless": true, "TopSurface": "Smooth", "BottomSurface": "Smooth"}, "attributes": {"RelativeCFrame": {"CFrame": {"position": [0.019, 0.02, 0.0], "orientation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]}}}},
+		{"name": "Wrap2", "className": "Part", "properties": {"Color": [0.6392, 0.5961, 0.5255], "Material": "Fabric", "Size": [1.051, 0.09, 1.07], "Anchored": true, "CanCollide": false, "CanTouch": false, "CanQuery": false, "Massless": true, "TopSurface": "Smooth", "BottomSurface": "Smooth"}, "attributes": {"RelativeCFrame": {"CFrame": {"position": [0.0165, 0.16, 0.0], "orientation": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]}}}}
+	]},
+	{"name": "LimbStyles","className": "Folder", "children": [
+		{"name": "Left Leg", "className": "Folder", "attributes": {"Color": {"Color3": [0.2039, 0.2039, 0.2275]}, "Material": "Fabric"}},
+		{"name": "Right Leg", "className": "Folder", "attributes": {"Color": {"Color3": [0.2039, 0.2039, 0.2275]}, "Material": "Fabric"}}
+	]}
+]}

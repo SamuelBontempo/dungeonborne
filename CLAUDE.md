@@ -18,17 +18,19 @@ O Samuel autorizou mexer em tudo que envolva este projeto sem pedir permissao a 
 - `src/shared/CatalogoAparencia.luau`: lista de tudo que o jogador pode escolher (categorias, nomes, cores). Peca nova = criar em CustomizationAssets e acrescentar uma linha aqui; o menu e a validacao do servidor saem dessa lista.
 - `src/server/PlayerAppearanceHandler.server.luau` veste o visual salvo ao entrar e no respawn, e publica no Attribute `Visual` do Player (JSON). O menu manda a escolha pelo RemoteEvent `SalvarAparencia`. `AparenciaStore` salva no DataStore `PlayerAppearance_v1` (`_Studio` no Studio).
 - Cor de pele e de cabelo: `SkinColor` e `HairColor` no ApplyAppearance. O cabelo tinge so as pecas em SmoothPlastic; presilhas em Metal/Fabric ficam como estao.
-- Penteados sao Accessory com mechas presas por WeldConstraint: nao usar `Humanoid:AddAccessory` (so leva o Handle). O modulo encaixa peca por peca.
+- As pecas (menos rostos, DefaultHair, cinto e bolsa) sao texto: `<Item>.model.json`, com `RelativeCFrame` em relacao ao membro. O modulo prende tudo com `Weld` e C0. Nao usar WeldConstraint: em copia do personagem no meio da animacao a peca fica torta (era o cabelo torto no menu).
+- Pecas que envolvem braco ou perna: cada camada um pouco maior que a de baixo tambem na face de dentro (0.005), senao as cores piscam uma sobre a outra.
+- `Capa` (atributo do item) e `SomeComCapa` (atributo da mecha): o cabelo comprido some por dentro da capa.
 
 ### Pecas disponiveis
 - Shirts: DefaultShirt, BlueTraveler, CrimsonLaced, LinenSuspenders, ForestVest, DuskTunic
 - Pants: DefaultPants, BrownTrousers, StripedBlue, RolledCanvas, GreenCargo, CharcoalWraps
 - Faces: DefaultFace, Cheerful, Serious, Determined, Freckled, Wink
 - Hair: DefaultHair, ShortMessyBrown, LongStraightSilver, HighPonytailBlack, BraidedBlonde, WildSpikyAuburn
-- Boots: DefaultBoots (refeita), LeatherBoots, ShadowBoots (sem a adaga), MageSlippers
+- Boots: DefaultBoots (refeita), LeatherBoots, ShadowBoots (sem a adaga), ClothBoots (pano, no lugar da MageSlippers)
 - Accessories: DefaultBelt, DefaultPouch, TravelerCloak, RoyalCape, NomadScarf, FurMantle
 
-Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): IronGreaves, RoyalGuardBoots, IronCirclet.
+Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): IronGreaves, RoyalGuardBoots, IronCirclet, MageSlippers (o Samuel achou com cara de equipamento).
 
 ### Animacoes e corrida
 - `src/client/Animacoes.client.luau`: animacoes procedurais (por codigo, sem AnimationId) de andar, correr, parado, pular, cair, aterrissar, sentar e escalar. Ajustes no CONFIG do topo.

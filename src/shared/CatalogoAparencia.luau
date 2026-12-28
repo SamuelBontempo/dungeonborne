@@ -111,7 +111,7 @@ local CATEGORIAS: { Categoria } = {
 			{ id = "DefaultBoots", nome = "PADRÃO" },
 			{ id = "LeatherBoots", nome = "COURO" },
 			{ id = "ShadowBoots", nome = "SOMBRA" },
-			{ id = "MageSlippers", nome = "MAGO" },
+			{ id = "ClothBoots", nome = "PANO" },
 		},
 	},
 	{
