@@ -72,7 +72,7 @@ end
 local function linhaDaFicha(pai: Instance, nome: string, y: number, altura: number, recuo: number, largura: number): TextLabel
 	escrever(pai, "Nome", nome, 22, UDim2.fromOffset(recuo, y), UDim2.fromOffset(largura - recuo, altura))
 	local numero = escrever(pai, "Valor", "", 24, UDim2.fromOffset(0, y), UDim2.fromOffset(largura - 8, altura), Enum.TextXAlignment.Right)
-	local fio = quadro(pai, "Fio", UDim2.fromOffset(0, y + altura), UDim2.fromOffset(largura, 1), EstiloMenu.OURO)
+	local fio = EstiloMenu.fio(pai, UDim2.fromOffset(0, y + altura), UDim.new(0, largura))
 	fio.BackgroundTransparency = 0.82
 	return numero
 end
@@ -239,6 +239,7 @@ local function montar()
 	gui.Name = "MenuJogoGui"
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = 10
 	gui.Enabled = false
 
@@ -285,6 +286,7 @@ local function montar()
 	local function ajustar()
 		local area = gui.AbsoluteSize
 		escala.Scale = math.clamp(math.min(area.Y / ALTURA, area.X / LARGURA), 0.3, 3)
+		EstiloMenu.ajustarFios(escala.Scale)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajustar)
 	gui.Parent = jogador:WaitForChild("PlayerGui")
@@ -315,6 +317,7 @@ function MenuJogo.abrir()
 	end
 	tela.retrato:recomecar()
 	mudouInventario()
+	TelaInventario.escolherPrimeiro()
 	tela.retrato:atualizar(0)
 	-- Antes dos leitores: os status mostram o bônus do que acabou de ser lido
 	table.insert(conexoes, jogador:GetAttributeChangedSignal("Inventario"):Connect(mudouInventario))

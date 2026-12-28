@@ -35,6 +35,7 @@ local jogador = Players.LocalPlayer
 local gui = Instance.new("ScreenGui")
 gui.Name = "HudGui"
 gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.DisplayOrder = 1
 gui.Enabled = false
 
@@ -90,11 +91,10 @@ volta.ZIndex = 4
 local PONTAS = { Vector2.new(0.5, 0), Vector2.new(1, 0.5), Vector2.new(0.5, 1), Vector2.new(0, 0.5), Vector2.new(0.5, 0) }
 
 local tracos: { { path: Path2D, espessura: number } } = {}
-local function novoTraco(nome: string, cor: Color3, espessura: number, transparencia: number, camada: number): Path2D
+local function novoTraco(nome: string, cor: Color3, espessura: number, camada: number): Path2D
 	local path = Instance.new("Path2D")
 	path.Name = nome
 	path.Color3 = cor
-	path.Transparency = transparencia
 	path.ZIndex = camada
 	path.Parent = volta
 	table.insert(tracos, { path = path, espessura = espessura })
@@ -120,9 +120,10 @@ local function contornar(path: Path2D, fracao: number)
 	path:SetControlPoints(pontos)
 end
 
-contornar(novoTraco("Trilho", Color3.fromHex("5A4C32"), 2, 0, 1), 1)
-local halo = novoTraco("Halo", EstiloMenu.OURO, 8, 0.75, 2)
-local linha = novoTraco("Linha", EstiloMenu.LUZ, 3, 0, 3)
+contornar(novoTraco("Trilho", Color3.fromHex("5A4C32"), 2, 1), 1)
+-- Script não pode mudar a transparência de um Path2D: o halo já vem na cor apagada
+local halo = novoTraco("Halo", Color3.fromHex("5E4A26"), 8, 2)
+local linha = novoTraco("Linha", EstiloMenu.LUZ, 3, 3)
 
 --------------------------------------------------------------------------------
 -- NÍVEL E EXP

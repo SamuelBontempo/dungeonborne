@@ -68,6 +68,22 @@ function EstiloMenu.degrade(pai: Instance, giro: number, transparencias: { numbe
 	return degrade
 end
 
+-- Fio de 1 pixel. Em telas pequenas a escala o deixaria com menos que isso e ele sumiria: quem monta
+-- a tela chama ajustarFios quando a escala muda
+local fios: { Frame } = {}
+
+function EstiloMenu.fio(pai: Instance, posicao: UDim2, largura: UDim): Frame
+	local fio = quadro(pai, "Fio", posicao, UDim2.new(largura, UDim.new(0, 1)), EstiloMenu.OURO)
+	table.insert(fios, fio)
+	return fio
+end
+
+function EstiloMenu.ajustarFios(escala: number)
+	for _, fio in fios do
+		fio.Size = UDim2.new(fio.Size.X, UDim.new(0, math.max(math.ceil(1 / escala), 1)))
+	end
+end
+
 function EstiloMenu.losango(pai: Instance, nome: string, centro: UDim2, lado: number, cor: Color3): Frame
 	local f = quadro(pai, nome, centro, UDim2.fromOffset(lado, lado), cor)
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -77,7 +93,7 @@ end
 
 -- Fio dourado que some para a direita ("meio" = some dos dois lados)
 function EstiloMenu.linha(pai: Instance, posicao: UDim2, largura: number, meio: boolean?): Frame
-	local fio = quadro(pai, "Fio", posicao, UDim2.fromOffset(largura, 1), EstiloMenu.OURO)
+	local fio = EstiloMenu.fio(pai, posicao, UDim.new(0, largura))
 	EstiloMenu.degrade(fio, 0, if meio then { 1, 0.35, 1 } else { 0.3, 0.55, 1 })
 	return fio
 end
@@ -130,7 +146,7 @@ function EstiloMenu.botao(pai: Instance, nome: string, conteudo: string, posicao
 	faixa.BackgroundTransparency = 0.45
 	EstiloMenu.degrade(faixa, 0, { 1, 0.55, 1 })
 	for _, y in { 0, 1 } do
-		local fio = quadro(botao, "Fio", UDim2.fromScale(0, y), UDim2.new(1, 0, 0, 1), EstiloMenu.OURO)
+		local fio = EstiloMenu.fio(botao, UDim2.fromScale(0, y), UDim.new(1, 0))
 		EstiloMenu.degrade(fio, 0, { 1, 0.3, 1 })
 	end
 
