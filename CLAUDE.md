@@ -44,7 +44,7 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 - `src/client/Dash.client.luau`: tecla, direcao, velocidade e colisao. `src/client/Rolamento.luau`: duracao, curvas e quadros da pose. `Animacoes` aplica a pose e apoia o corpo no chao (`applyRoll`). `src/server/DashHandler.server.luau` avisa os outros jogadores.
 - Rola na direcao em que esta andando; parado, rola para a frente. Direcao travada e pulo desligado ate o fim.
 - Ainda nao gasta SP, nao da invencibilidade e a tecla e fixa (o Samuel quer keybinds configuraveis depois).
-- Com a espada na mao o Q e um passo (`src/client/Passo.luau`): frente, tras, lado ou diagonal em relacao a camera, com o corpo virado para onde ela olha. Sem direcao, passo para tras.
+- Com a espada na mao o Q e um passo (`src/client/Passo.luau`): com a trava de mira ou bloqueando, frente, tras, lado ou diagonal com o corpo virado para a camera. Sem a trava, sempre para a frente do corpo, na direcao em que anda (pedido do Samuel: nada de virar e desvirar). Sem direcao, passo para tras.
 - Com a trava de mira ligada, o dash para tras (e nas diagonais de tras) e um passo mesmo sem espada (`Passo.poseLivre`). Para a frente e para os lados continua rolando, e no lado o corpo volta a olhar para a mira enquanto levanta.
 - `humanoid:Move` precisa rodar logo depois dos controles (BindToRenderStep); no PreSimulation e ignorado.
 

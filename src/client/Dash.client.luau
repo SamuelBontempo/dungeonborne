@@ -1,8 +1,9 @@
 --!strict
 -- Dash: apertar Q faz o personagem rolar na direção em que está andando
 -- (parado, rola para a frente). A animação fica no Rolamento + Animacoes.
--- Com a espada na mão o rolamento vira um passo (módulo Passo): o personagem olha para onde a
--- câmera olha e se desloca para a frente, para trás ou para o lado. Parado, passo para trás.
+-- Com a espada na mão o rolamento vira um passo (módulo Passo). Com a trava de mira ou bloqueando, o
+-- personagem encara a câmera e o passo sai para a frente, para trás ou para o lado. Sem elas, o
+-- passo é para a frente do corpo, na direção em que ele anda. Parado, passo para trás.
 -- Com a trava de mira ligada, ir para trás também é um passo, mesmo sem espada: rolar de costas
 -- obrigaria o corpo a virar e desvirar.
 
@@ -74,7 +75,10 @@ local function comecar()
 	local pedida: Vector3? = Giro.noPlano(humanoid.MoveDirection)
 	local olhar: Vector3? = nil
 	if Saque.sacada(personagem) then
-		olhar = (if pedida then Giro.daCamera() or corpo else corpo) :: Vector3?
+		-- Só com a trava ou bloqueando o corpo encara a câmera. Sem elas ele já corre virado para onde
+		-- anda: o passo é sempre para a frente dele, sem virar e desvirar
+		local encarando = Giro.pediu("Trava") or Giro.pediu("Bloqueio")
+		olhar = (if not pedida then corpo elseif encarando then Giro.daCamera() or corpo else pedida) :: Vector3?
 	elseif pedida and Giro.pediu("Trava") then
 		local mira: Vector3? = Giro.daCamera()
 		if mira and pedida:Dot(mira) < PARA_TRAS then
