@@ -33,13 +33,21 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 - Shift alterna andar (10) e correr (21). O Shift Lock foi desligado por usar a mesma tecla. A corrida ainda nao gasta SP.
 - Sem junta de tornozelo (removida a pedido do Samuel). O codigo aceita cotovelo e joelho, mas o personagem R6 atual nao tem.
 - Velocidade, giro e contato com o chao sao filtrados para reduzir tremidas. No R6 a altura do tronco segue uma onda suave por passo e a perna desliza no quadril para o pe ficar no chao (conferido no Play em 28/12/2026).
-- O personagem comeca andando a 10. O `DEFAULT_WALK_SPEED` do MenuController (dentro de `src/gui/MainMenuGui.rbxm`) tem que ser igual ao `VelocidadeAndar` do Animacoes. Com o menu aberto o Shift nao conta.
+- O personagem comeca andando a 10. O `DEFAULT_WALK_SPEED` do MenuController (em `src/gui/MainMenuGui`) tem que ser igual ao `VelocidadeAndar` do Animacoes. Com o menu aberto o Shift nao conta.
 
 ### Dash (rolamento no Q)
 - `src/client/Dash.client.luau`: tecla, direcao, velocidade e colisao. `src/client/Rolamento.luau`: duracao, curvas e quadros da pose. `Animacoes` aplica a pose e apoia o corpo no chao (`applyRoll`). `src/server/DashHandler.server.luau` avisa os outros jogadores.
 - Rola na direcao em que esta andando; parado, rola para a frente. Direcao travada e pulo desligado ate o fim.
 - Ainda nao gasta SP, nao da invencibilidade e a tecla e fixa (o Samuel quer keybinds configuraveis depois).
 - `humanoid:Move` precisa rodar logo depois dos controles (BindToRenderStep); no PreSimulation e ignorado.
+
+### Menu inicial e logo
+- `src/gui/MainMenuGui/` (texto, nao e mais .rbxm). `Letras.luau`: alfabeto em cubos da logo e do PLAY. `Cenario.luau`: cenario 3D (portao da masmorra, fogo, logo, heroi). `MenuController.client.luau`: camera, botoes e passagem para o jogo.
+- O cenario so existe no cliente, em (0, 2000, 0), e e destruido no PLAY. A noite tambem e so no cliente: `ajustar()` guarda cada valor do Lighting e devolve no fim.
+- O heroi do menu e uma copia do personagem do jogador, entao mostra a aparencia atual dele.
+- Animacoes e Dash sabem que o menu esta aberto pela existencia do `MainMenuGui` no PlayerGui. Nao mudar o nome.
+- O botao CUSTOMIZE ainda so avisa "EM BREVE" (falta a tela de customizacao).
+- Logo em imagem, fundo transparente: `assets/logo-dungeonborne.png`.
 
 ### Observacoes
 - As calcas sao as pecas mais simples (camisa e bota cobrem boa parte das pernas); candidatas ao proximo polimento.
