@@ -17,7 +17,10 @@ export type AppearanceTable = {
 	Face: CategoryValue?,
 	Hair: CategoryValue?,
 	Accessories: CategoryValue?,
-	[string]: CategoryValue?,
+	-- Cores: a pele tinge cabeça, braços e rosto; o cabelo tinge o penteado e a sobrancelha.
+	SkinColor: Color3?,
+	HairColor: Color3?,
+	[string]: any,
 }
 
 export type ApplyOptions = {
@@ -152,6 +155,82 @@ local function cleanupEmptyOutfitFolders(character: Model)
 			local outfit = child:FindFirstChild(OUTFIT_FOLDER_NAME)
 			if outfit and outfit:IsA("Folder") and #outfit:GetChildren() == 0 then
 				outfit:Destroy()
+			end
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- CORES DE PELE E CABELO
+--------------------------------------------------------------------------------
+
+local SKIN_LIMBS = { "Head", "Left Arm", "Right Arm" }
+local ORIGINAL_SKIN = Color3.fromRGB(222, 170, 130) -- pele para a qual os rostos foram pintados
+local FACE_SKIN_DETAILS = { "Nose", "Lip_Shade", "Blush", "Freckle" }
+
+function CharacterAppearanceModule.SetSkinColor(character: Model, color: Color3)
+	character:SetAttribute(ATTR_BASE_SKIN_COLOR, color)
+	for _, limbName in SKIN_LIMBS do
+		local limb = character:FindFirstChild(limbName)
+		if limb and limb:IsA("BasePart") then
+			limb.Color = color
+		end
+	end
+end
+
+-- Nariz, bochechas e sardas acompanham o tom de pele. Recebe uma cópia recém-tirada do asset.
+function CharacterAppearanceModule.TintFace(face: Instance, skinColor: Color3)
+	for _, desc in face:GetDescendants() do
+		if desc:IsA("GuiObject") then
+			for _, prefix in FACE_SKIN_DETAILS do
+				if string.find(desc.Name, prefix, 1, true) == 1 then
+					local c = desc.BackgroundColor3
+					desc.BackgroundColor3 = Color3.new(
+						math.min(1, c.R * skinColor.R / ORIGINAL_SKIN.R),
+						math.min(1, c.G * skinColor.G / ORIGINAL_SKIN.G),
+						math.min(1, c.B * skinColor.B / ORIGINAL_SKIN.B)
+					)
+					break
+				end
+			end
+		end
+	end
+end
+
+local function brightness(color: Color3): number
+	return color.R * 0.3 + color.G * 0.59 + color.B * 0.11
+end
+
+-- Troca a cor do cabelo mantendo as mechas claras e escuras. Presilhas e amarras (outros
+-- materiais) ficam como estão. Precisa rodar com o penteado nas cores originais.
+local function tintHair(character: Model, color: Color3)
+	local strands: { BasePart } = {}
+	local total = 0
+	for _, desc in character:GetDescendants() do
+		if desc:IsA("BasePart") and desc.Material == Enum.Material.SmoothPlastic then
+			local owner: Instance? = desc
+			while owner and owner ~= character and owner:GetAttribute(ATTR_CATEGORY) ~= "Hair" do
+				owner = owner.Parent
+			end
+			if owner and owner ~= character then
+				table.insert(strands, desc)
+				total += brightness(desc.Color)
+			end
+		end
+	end
+	local average = math.max(total / math.max(#strands, 1), 0.01)
+	for _, strand in strands do
+		local factor = math.clamp(brightness(strand.Color) / average, 0.6, 1.35)
+		strand.Color = if factor <= 1
+			then Color3.new():Lerp(color, factor)
+			else color:Lerp(Color3.new(1, 1, 1), (factor - 1) * 0.4)
+	end
+
+	local head = character:FindFirstChild("Head")
+	if head then
+		for _, desc in head:GetDescendants() do
+			if desc:IsA("GuiObject") and string.find(desc.Name, "Brow", 1, true) then
+				desc.BackgroundColor3 = Color3.new():Lerp(color, 0.7)
 			end
 		end
 	end
@@ -309,6 +388,28 @@ local function applySingleInstance(
 		if humanoid then
 			humanoid:AddAccessory(clone)
 		else
+			-- Sem Humanoid (bonecos do menu) o Roblox não encaixa o acessório: faz o mesmo encaixe aqui
+			local head = character:FindFirstChild("Head")
+			local handle = clone:FindFirstChild("Handle")
+			if head and head:IsA("BasePart") and handle and handle:IsA("BasePart") then
+				local move = head.CFrame * CFrame.new(0, 0.5, 0) * clone.AttachmentPoint:Inverse() * handle.CFrame:Inverse()
+				local targets: { [BasePart]: CFrame } = {}
+				for _, desc in clone:GetDescendants() do
+					if desc:IsA("BasePart") then
+						targets[desc] = move * desc.CFrame
+					end
+				end
+				for part, target in targets do
+					part.CFrame = target
+					part.Anchored = false
+					part.CanCollide = false
+					part.Massless = true
+				end
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = head
+				weld.Part1 = handle
+				weld.Parent = handle
+			end
 			clone.Parent = character
 		end
 		return
@@ -323,6 +424,9 @@ local function applySingleInstance(
 		if targetLimb and targetLimb:IsA("BasePart") then
 			local clone = inst:Clone()
 			tagInstance(clone, folderName, itemName)
+			if folderName == "Faces" then
+				CharacterAppearanceModule.TintFace(clone, (getBaseSkinStyle(character)))
+			end
 			clone.Parent = targetLimb
 		else
 			warn(string.format(
@@ -461,6 +565,11 @@ function CharacterAppearanceModule.ApplyAppearance(
 	local clearUnspecified = if options and options.clearUnspecified then true else false
 	local appliedFolders: { [string]: boolean } = {}
 
+	-- A pele vem antes: camisa, calça e rosto partem dela
+	if appearanceTable.SkinColor then
+		CharacterAppearanceModule.SetSkinColor(character, appearanceTable.SkinColor)
+	end
+
 	for _, key in ORDERED_CATEGORIES do
 		local folderName = CATEGORY_KEY_TO_FOLDER[key]
 		local value = appearanceTable[key]
@@ -484,6 +593,11 @@ function CharacterAppearanceModule.ApplyAppearance(
 			appliedFolders[folderName] = true
 			CharacterAppearanceModule.ApplyCategory(character, folderName, value)
 		end
+	end
+
+	-- Só vale junto com Hair, que devolve o penteado às cores originais
+	if appearanceTable.HairColor then
+		tintHair(character, appearanceTable.HairColor)
 	end
 end
 

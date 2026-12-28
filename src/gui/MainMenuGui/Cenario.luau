@@ -4,6 +4,7 @@
 
 local TweenService = game:GetService("TweenService")
 
+local Cena = require(script.Parent:WaitForChild("Cena")) :: any
 local Letras = require(script.Parent:WaitForChild("Letras")) :: any
 
 local ORIGEM = Vector3.new(0, 2000, 0)
@@ -25,7 +26,6 @@ local CORES = {
 	brasa = Color3.fromHex("FF7A24"),
 	brasaApagada = Color3.fromHex("3A2018"),
 	chamaClara = Color3.fromHex("FFAE42"),
-	chamaEscura = Color3.fromHex("E2431B"),
 	tecido = Color3.fromHex("8E2B2B"),
 	contorno = Color3.fromHex("17131F"),
 	lua = Color3.fromHex("DCE6FF"),
@@ -39,9 +39,8 @@ type CuboLogo = {
 	x: number,
 	saida: Vector3,
 }
-type Fogo = { cubos: { Part }, posicao: Vector3, escala: number, luz: PointLight, brilho: number }
 
-local Cenario = {}
+local Cenario = setmetatable({}, { __index = Cena }) :: any
 Cenario.__index = Cenario
 
 local function sortear<T>(rng: Random, lista: { T }): T
@@ -49,17 +48,12 @@ local function sortear<T>(rng: Random, lista: { T }): T
 end
 
 function Cenario.novo()
-	local self = setmetatable({}, Cenario) :: any
-	self.rng = Random.new(12)
-	self.pasta = Instance.new("Folder")
-	self.pasta.Name = "CenarioDoMenu"
-	self.fogos = {} :: { Fogo }
+	local self = Cena.iniciar(Cenario, "CenarioDoMenu", ORIGEM, 12)
 	self.logo = {} :: { CuboLogo }
 	self.espada = {} :: { CuboLogo }
 	self.brasas = {} :: { Part }
 	self.fagulhas = {}
 	self.grade = {} :: { Part }
-	self.relogio = 0
 	self.inicioLogo = nil :: number?
 	self.saidaLogo = nil :: number?
 	self:_construirChao()
@@ -69,45 +63,6 @@ function Cenario.novo()
 	self:_construirFagulhas()
 	self.pasta.Parent = workspace
 	return self
-end
-
-function Cenario:_bloco(tamanho: Vector3, posicao: Vector3, cor: Color3, material: Enum.Material?): Part
-	local parte = Instance.new("Part")
-	parte.Anchored = true
-	parte.CanCollide = false
-	parte.CanTouch = false
-	parte.CanQuery = false
-	parte.TopSurface = Enum.SurfaceType.Smooth
-	parte.BottomSurface = Enum.SurfaceType.Smooth
-	parte.Size = tamanho
-	parte.Position = ORIGEM + posicao
-	parte.Color = cor
-	parte.Material = material or Enum.Material.SmoothPlastic
-	parte.CastShadow = parte.Material ~= Enum.Material.Neon
-	parte.Parent = self.pasta
-	return parte
-end
-
-function Cenario:_luz(posicao: Vector3, cor: Color3, brilho: number, alcance: number, sombra: boolean?): PointLight
-	local suporte = self:_bloco(Vector3.one * 0.2, posicao, cor)
-	suporte.Transparency = 1
-	suporte.CastShadow = false
-	local luz = Instance.new("PointLight")
-	luz.Color = cor
-	luz.Brightness = brilho
-	luz.Range = alcance
-	luz.Shadows = sombra == true
-	luz.Parent = suporte
-	return luz
-end
-
-function Cenario:_fogo(posicao: Vector3, escala: number, brilho: number, alcance: number)
-	local cubos = {}
-	for _ = 1, 8 do
-		table.insert(cubos, self:_bloco(Vector3.one, posicao, CORES.brasa, Enum.Material.Neon))
-	end
-	local luz = self:_luz(posicao + Vector3.new(0, escala, escala * 0.8), Color3.fromHex("FF9A4A"), brilho, alcance)
-	table.insert(self.fogos, { cubos = cubos, posicao = ORIGEM + posicao, escala = escala, luz = luz, brilho = brilho })
 end
 
 --------------------------------------------------------------------------------
@@ -372,43 +327,9 @@ end
 --------------------------------------------------------------------------------
 
 function Cenario:colocarHeroi(personagem: Model)
-	local arquivavel = personagem.Archivable
-	personagem.Archivable = true
-	local copia = personagem:Clone()
-	personagem.Archivable = arquivavel
-	if not copia then
-		return
-	end
-
-	local torso = copia:FindFirstChild("Torso") :: BasePart?
-	if not torso then
-		copia:Destroy()
-		return
-	end
-	for _, item in copia:GetDescendants() do
-		if item:IsA("LuaSourceContainer") or item:IsA("Humanoid") or item:IsA("ForceField") then
-			item:Destroy()
-		elseif item:IsA("BasePart") then
-			item.Anchored = item == torso
-			item.CanCollide = false
-			item.CanTouch = false
-			item.CanQuery = false
-			item.Massless = true
-		end
-	end
-	copia.Name = "Heroi"
-	copia.Parent = self.pasta
-
 	-- O pé fica 3 abaixo do centro do Torso no R6
-	self.heroiBase = CFrame.new(ORIGEM + Vector3.new(0, 3, 13))
-	self.heroiTorso = torso
-	self.heroiJuntas = {}
-	for _, nome in { "Neck", "Left Shoulder", "Right Shoulder", "Left Hip", "Right Hip" } do
-		local junta = torso:FindFirstChild(nome)
-		if junta and junta:IsA("Motor6D") then
-			junta.Transform = CFrame.identity
-			self.heroiJuntas[nome] = { junta = junta, c0 = junta.C0 }
-		end
+	if not self:copiarHeroi(personagem, CFrame.new(ORIGEM + Vector3.new(0, 3, 13))) then
+		return
 	end
 
 	-- Espada fincada no chão, sob a mão direita
@@ -426,19 +347,11 @@ function Cenario:_animarHeroi(t: number)
 	local respiro = math.sin(t * 1.7)
 	self.heroiTorso.CFrame = self.heroiBase * CFrame.new(0, respiro * 0.025, 0)
 
-	-- Gira a junta em eixos do Torso, qualquer que seja a orientação do C0
-	local function girar(nome: string, rx: number, ry: number, rz: number)
-		local dados = self.heroiJuntas[nome]
-		if dados then
-			local c0: CFrame = dados.c0
-			dados.junta.C0 = CFrame.new(c0.Position) * CFrame.Angles(rx, ry, rz) * c0.Rotation
-		end
-	end
-	girar("Neck", 0.1 + respiro * 0.015, math.sin(t * 0.45) * 0.22, 0)
-	girar("Left Shoulder", 0, 0, -0.07 - respiro * 0.015)
-	girar("Right Shoulder", 0.05, 0, 0.42 + respiro * 0.012)
-	girar("Left Hip", 0, 0, -0.05)
-	girar("Right Hip", 0, 0, 0.05)
+	self:girarJunta("Neck", 0.1 + respiro * 0.015, math.sin(t * 0.45) * 0.22, 0)
+	self:girarJunta("Left Shoulder", 0, 0, -0.07 - respiro * 0.015)
+	self:girarJunta("Right Shoulder", 0.05, 0, 0.42 + respiro * 0.012)
+	self:girarJunta("Left Hip", 0, 0, -0.05)
+	self:girarJunta("Right Hip", 0, 0, 0.05)
 end
 
 --------------------------------------------------------------------------------
@@ -519,21 +432,8 @@ function Cenario:_animarLogo(t: number)
 end
 
 function Cenario:atualizar(dt: number)
-	self.relogio += dt
+	self:passarTempo(dt)
 	local t: number = self.relogio
-
-	for indice, fogo in self.fogos do
-		for i, parte in fogo.cubos do
-			local fase = (t * 0.8 + i / 8 + indice * 0.21) % 1
-			local e = fogo.escala
-			local giro = i * 2.4 + indice
-			local raio = 0.45 * e * (1 - fase)
-			parte.Size = Vector3.one * math.max(0.05, (1 - fase) * 0.95 * e)
-			parte.CFrame = CFrame.new(fogo.posicao + Vector3.new(math.cos(giro) * raio, fase * 2.6 * e, math.sin(giro) * raio))
-			parte.Color = CORES.chamaClara:Lerp(CORES.chamaEscura, fase)
-		end
-		fogo.luz.Brightness = fogo.brilho * (0.88 + 0.12 * math.noise(t * 3, indice * 7) * 2)
-	end
 
 	local partes: { BasePart }, destinos: { CFrame } = {}, {}
 	for _, f in self.fagulhas do
@@ -546,15 +446,6 @@ function Cenario:atualizar(dt: number)
 
 	self:_animarHeroi(t)
 	self:_animarLogo(t)
-end
-
--- Ponto do cenário em coordenadas do mundo
-function Cenario:ponto(p: Vector3): Vector3
-	return ORIGEM + p
-end
-
-function Cenario:destruir()
-	self.pasta:Destroy()
 end
 
 return Cenario

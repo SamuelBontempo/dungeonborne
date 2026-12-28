@@ -1,11 +1,14 @@
 --!strict
--- Menu inicial: câmera no cenário 3D (Cenario), botões e a passagem para o jogo.
+-- Menu inicial: câmera nos cenários 3D (Cenario e Taverna), botões, a passagem para o jogo
+-- e a ida e volta da customização.
 -- Enquanto o MainMenuGui existir no PlayerGui, Animacoes e Dash consideram o menu aberto.
 
 local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
+local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
@@ -21,14 +24,24 @@ local FOV_HORIZONTAL_MINIMO = 76 -- em telas estreitas a câmera abre até a log
 local ESPERA_LUZES = 1.5 -- segundos com a tela escura até as luzes do cenário acenderem
 local ESPERA_HEROI = 3 -- segundos, no máximo, esperando o personagem ficar pronto
 
-local COR_BOTAO = Color3.fromHex("E8651F")
-local COR_BOTAO_FOCO = Color3.fromHex("FF8A35")
-local COR_BOTAO_LADO = Color3.fromHex("8A2F12")
-local COR_PEDRA = Color3.fromHex("3A3D50")
-local COR_PEDRA_FOCO = Color3.fromHex("4D5169")
-local COR_PEDRA_LADO = Color3.fromHex("1F212E")
-local COR_TEXTO = Color3.fromHex("FFF4E0")
-local COR_ESCURO = Color3.fromHex("0B0B12")
+-- Taverna: de onde a câmera olha em cada categoria. giro = quanto o personagem vira de lado
+type Foco = { distancia: number, altura: number, giro: number }
+local FOCOS: { [string]: Foco } = {
+	Tudo = { distancia = 11, altura = 3.9, giro = 0.35 },
+	Hair = { distancia = 6.8, altura = 5.1, giro = 0.5 },
+	Face = { distancia = 5.6, altura = 5.2, giro = 0 },
+	Skin = { distancia = 9, altura = 4.2, giro = 0.25 },
+	Shirt = { distancia = 7.6, altura = 4, giro = 0.35 },
+	Pants = { distancia = 7.4, altura = 2.5, giro = 0.35 },
+	Boots = { distancia = 6.2, altura = 1.9, giro = 0.6 },
+	Cape = { distancia = 9, altura = 4, giro = math.pi - 0.5 },
+	Belt = { distancia = 6.4, altura = 3.1, giro = 0.3 },
+}
+local PORTA_DA_TAVERNA = Vector3.new(0, 6, 22) -- centro do vão
+
+-- Luz ambiente de cada cenário
+local AMBIENTE_NOITE = { Ambient = Color3.fromRGB(44, 48, 78), OutdoorAmbient = Color3.fromRGB(52, 58, 96) }
+local AMBIENTE_TAVERNA = { Ambient = Color3.fromRGB(74, 56, 50), OutdoorAmbient = Color3.fromRGB(60, 46, 44) }
 
 local gui = script.Parent :: ScreenGui
 local jogador = Players.LocalPlayer
@@ -38,16 +51,24 @@ local playerGui = jogador:WaitForChild("PlayerGui") :: PlayerGui
 local cortina = Instance.new("Frame")
 cortina.Name = "Cortina"
 cortina.Size = UDim2.fromScale(1, 1)
-cortina.BackgroundColor3 = COR_ESCURO
+cortina.BackgroundColor3 = Color3.fromHex("0B0B12")
 cortina.BorderSizePixel = 0
 cortina.ZIndex = 10
 cortina.Parent = gui
 
+local Blocos = require(gui:WaitForChild("Blocos")) :: any
 local Letras = require(gui:WaitForChild("Letras")) :: any
 local Cenario = require(gui:WaitForChild("Cenario")) :: any
+local Taverna = require(gui:WaitForChild("Taverna")) :: any
+local Porta = require(gui:WaitForChild("Porta")) :: any
+local Customizar = require(gui:WaitForChild("Customizar")) :: any
+local CharacterAppearanceModule = require(ReplicatedStorage:WaitForChild("CharacterAppearanceModule")) :: any
+local CatalogoAparencia = require(ReplicatedStorage:WaitForChild("CatalogoAparencia")) :: any
 
 local conexoes: { RBXScriptConnection } = {}
-local saindo = false
+local saindo = false -- PLAY apertado
+local ocupado = false -- no meio da ida ou da volta da taverna
+local lugar: "portao" | "taverna" = "portao"
 local devolvido = false
 
 --------------------------------------------------------------------------------
@@ -69,8 +90,8 @@ local function anoitecer()
 	ajustar(Lighting, {
 		ClockTime = 0,
 		Brightness = 1.6,
-		Ambient = Color3.fromRGB(44, 48, 78),
-		OutdoorAmbient = Color3.fromRGB(52, 58, 96),
+		Ambient = AMBIENTE_NOITE.Ambient,
+		OutdoorAmbient = AMBIENTE_NOITE.OutdoorAmbient,
 		EnvironmentDiffuseScale = 0.3,
 		ExposureCompensation = 0.1,
 	})
@@ -138,6 +159,8 @@ end
 local camera = workspace.CurrentCamera
 local fovOriginal = camera.FieldOfView
 local cenario: any = nil
+local taverna: any = nil
+local porta: any = nil
 
 local function devolverJogo()
 	if devolvido then
@@ -153,8 +176,8 @@ local function devolverJogo()
 		GuiService.SelectedObject = nil
 	end
 
-	if cenario then
-		cenario:destruir()
+	for _, cena in { cenario, taverna, porta } do
+		cena:destruir()
 	end
 	for i = #originais, 1, -1 do
 		local original = originais[i];
@@ -207,85 +230,18 @@ painel.Parent = gui
 local escalaPainel = Instance.new("UIScale")
 escalaPainel.Parent = painel
 
-local function quadro(pai: Instance, nome: string, posicao: UDim2, tamanho: UDim2, cor: Color3): Frame
-	local f = Instance.new("Frame")
-	f.Name = nome
-	f.Position = posicao
-	f.Size = tamanho
-	f.BackgroundColor3 = cor
-	f.BorderSizePixel = 0
-	f.Parent = pai
-	return f
+local quadro, texto = Blocos.quadro, Blocos.texto
+
+local function podeUsarMenu(): boolean
+	return not saindo and not ocupado and lugar == "portao"
 end
 
-type Botao = {
-	botao: TextButton,
-	face: Frame,
-	fundura: number,
-	corBase: Color3,
-	corFoco: Color3,
-	emFoco: boolean,
-}
-
--- Botão em forma de bloco: a face fica acima do lado escuro e afunda no clique
-local function criarBotao(nome: string, y: number, largura: number, altura: number, fundura: number, corBase: Color3, corFoco: Color3, corLado: Color3): Botao
-	local botao = Instance.new("TextButton")
-	botao.Name = nome
-	botao.AnchorPoint = Vector2.new(0.5, 0)
-	botao.Position = UDim2.new(0.5, 0, 0, y)
-	botao.Size = UDim2.fromOffset(largura, altura + fundura)
-	botao.BackgroundTransparency = 1
-	botao.Text = ""
-	botao.AutoButtonColor = false
-	botao.SelectionImageObject = Instance.new("Frame") -- o foco já aparece no próprio botão
-	local vazio = botao.SelectionImageObject :: Frame
-	vazio.BackgroundTransparency = 1
-	botao.Parent = painel
-
-	quadro(botao, "Contorno", UDim2.fromOffset(-5, -5), UDim2.new(1, 10, 1, 10), COR_ESCURO)
-	quadro(botao, "Lado", UDim2.fromOffset(0, fundura), UDim2.fromOffset(largura, altura), corLado)
-	local face = quadro(botao, "Face", UDim2.new(), UDim2.fromOffset(largura, altura), corBase)
-	local claro = quadro(face, "Claro", UDim2.new(), UDim2.new(1, 0, 0, 5), Color3.new(1, 1, 1))
-	claro.BackgroundTransparency = 0.6
-	local escuro = quadro(face, "Escuro", UDim2.new(0, 0, 1, -5), UDim2.new(1, 0, 0, 5), Color3.new())
-	escuro.BackgroundTransparency = 0.75
-
-	local dados: Botao = { botao = botao, face = face, fundura = fundura, corBase = corBase, corFoco = corFoco, emFoco = false }
-	local function focar(emFoco: boolean)
-		if saindo then
-			return
-		end
-		dados.emFoco = emFoco
-		TweenService:Create(face, TweenInfo.new(0.12, Enum.EasingStyle.Quad), {
-			BackgroundColor3 = if emFoco then corFoco else corBase,
-			Position = UDim2.fromOffset(0, if emFoco then -5 else 0),
-		}):Play()
-	end
-	table.insert(conexoes, botao.MouseEnter:Connect(function()
-		focar(true)
-	end))
-	table.insert(conexoes, botao.MouseLeave:Connect(function()
-		focar(false)
-	end))
-	table.insert(conexoes, botao.SelectionGained:Connect(function()
-		focar(true)
-	end))
-	table.insert(conexoes, botao.SelectionLost:Connect(function()
-		focar(false)
-	end))
-	table.insert(conexoes, botao.MouseButton1Down:Connect(function()
-		if not saindo then
-			TweenService:Create(face, TweenInfo.new(0.05), { Position = UDim2.fromOffset(0, fundura - 2) }):Play()
-		end
-	end))
-	table.insert(conexoes, botao.MouseButton1Up:Connect(function()
-		focar(dados.emFoco)
-	end))
-	return dados
-end
-
-local jogar = criarBotao("PlayButton", 8, 270, 64, 10, COR_BOTAO, COR_BOTAO_FOCO, COR_BOTAO_LADO)
-local customizar = criarBotao("CustomizeButton", 98, 180, 28, 6, COR_PEDRA, COR_PEDRA_FOCO, COR_PEDRA_LADO)
+local jogar = Blocos.botao(painel, "PlayButton", 270, 64, 10, Blocos.BRASA, podeUsarMenu)
+jogar.botao.AnchorPoint = Vector2.new(0.5, 0)
+jogar.botao.Position = UDim2.new(0.5, 0, 0, 8)
+local customizar = Blocos.botao(painel, "CustomizeButton", 180, 28, 6, Blocos.PEDRA, podeUsarMenu)
+customizar.botao.AnchorPoint = Vector2.new(0.5, 0)
+customizar.botao.Position = UDim2.new(0.5, 0, 0, 98)
 
 -- PLAY escrito com os mesmos cubos da logo
 do
@@ -293,35 +249,33 @@ do
 	local cubos, largura = Letras.montar({ "P", "L", "A", "Y" })
 	local x0 = (270 - largura * PIXEL) / 2
 	local y0 = (64 - 8 * PIXEL) / 2
-	for _, camada in { { d = 4, cor = COR_BOTAO_LADO }, { d = 0, cor = COR_TEXTO } } do
+	for _, camada in { { d = 4, cor = Blocos.BRASA.lado }, { d = 0, cor = Blocos.TEXTO } } do
 		for _, cubo in cubos do
 			quadro(jogar.face, "Cubo", UDim2.fromOffset(x0 + cubo.coluna * PIXEL, y0 + cubo.linha * PIXEL + camada.d), UDim2.fromOffset(PIXEL, PIXEL), camada.cor)
 		end
 	end
 end
 
-local function texto(pai: Instance, nome: string, conteudo: string, tamanho: number): TextLabel
-	local rotulo = Instance.new("TextLabel")
-	rotulo.Name = nome
-	rotulo.BackgroundTransparency = 1
-	rotulo.Size = UDim2.fromScale(1, 1)
-	rotulo.Font = Enum.Font.Arcade
-	rotulo.Text = conteudo
-	rotulo.TextColor3 = COR_TEXTO
-	rotulo.TextSize = tamanho
-	rotulo.Parent = pai
-	return rotulo
-end
-
-local textoCustomizar = texto(customizar.face, "Texto", "CUSTOMIZE", 17)
+texto(customizar.face, "Texto", "CUSTOMIZE", 17)
 
 local dica = texto(painel, "Dica", "", 14)
 dica.Position = UDim2.fromOffset(0, 140)
 dica.Size = UDim2.new(1, 0, 0, 22)
 dica.TextTransparency = 0.25
 
+local telaCustomizar: any = nil
+
 local function atualizarDica()
 	local entrada = UserInputService.PreferredInput
+	if lugar == "taverna" then
+		if entrada == Enum.PreferredInput.Gamepad then
+			telaCustomizar.dica.Text = "ANALÓGICO DIREITO PARA GIRAR"
+			GuiService.SelectedObject = telaCustomizar:primeiraAba()
+		else
+			telaCustomizar.dica.Text = "ARRASTE PARA GIRAR"
+		end
+		return
+	end
 	if entrada == Enum.PreferredInput.Gamepad then
 		dica.Text = "APERTE A PARA JOGAR"
 		GuiService.SelectedObject = jogar.botao
@@ -339,15 +293,53 @@ end
 local avanco = Instance.new("NumberValue") -- 0 = menu, 1 = dentro do portão
 local desvio = Vector2.zero
 
+-- Taverna: 0 = do lado de fora da porta, 1 = na frente do personagem
+local entrada = Instance.new("NumberValue")
+local foco: Foco = FOCOS.Tudo
+local distanciaAtual, alturaAtual = foco.distancia, foco.altura
+local tremor = 0 -- batida da porta
+
+local function cameraDoPortao(): CFrame
+	local a = avanco.Value
+	local base = CAMERA_INICIO:Lerp(CAMERA_FIM, a)
+	local solto = 1 - a
+	local respiro = math.sin(os.clock() * 0.6) * 0.12
+	local posicao = base + Vector3.new(desvio.X * 1.5, -desvio.Y * 0.5 + respiro, 0) * solto
+	local olhar = Vector3.new(0, base.Y, base.Z - 40)
+	return CFrame.lookAt(cenario:ponto(posicao), cenario:ponto(olhar))
+end
+
+local function cameraDaTaverna(dt: number, tela: Vector2): CFrame
+	local suave = 1 - math.exp(-dt * 5)
+	distanciaAtual += (foco.distancia - distanciaAtual) * suave
+	alturaAtual += (foco.altura - alturaAtual) * suave
+
+	local distancia, descida = distanciaAtual, 0
+	if tela.X < tela.Y * 1.15 then
+		-- Em pé, as peças ocupam a parte de baixo: o personagem sobe na tela
+		distancia *= 0.75
+		descida = distancia * math.tan(math.rad(camera.FieldOfView / 2)) * 0.45
+	end
+	local a = entrada.Value
+	local fora = PORTA_DA_TAVERNA + Vector3.new(0, 0, Porta.distancia(camera))
+	local dentro = Vector3.new(desvio.X * 0.6, alturaAtual - descida + 0.5 - desvio.Y * 0.3, distancia)
+	local posicao = fora:Lerp(dentro, a)
+	local olhar = (fora - Vector3.new(0, 0, 20)):Lerp(Vector3.new(0, alturaAtual - descida, 0), a)
+	return CFrame.lookAt(taverna:ponto(posicao), taverna:ponto(olhar))
+end
+
 local function atualizarCamera(dt: number)
 	local tela = camera.ViewportSize
 	local proporcao = math.max(tela.X, 1) / math.max(tela.Y, 1)
 	local fovMinimo = math.deg(2 * math.atan(math.tan(math.rad(FOV_HORIZONTAL_MINIMO / 2)) / proporcao))
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.FieldOfView = math.clamp(math.max(FOV_VERTICAL, fovMinimo), 1, 110)
+	if telaCustomizar then
+		telaCustomizar:organizar(tela)
+	end
 	escalaPainel.Scale = math.clamp(math.min(tela.Y / 720, tela.X / 480), 0.5, 2)
 
-	-- O cenário acompanha o mouse de leve
+	-- A câmera acompanha o mouse de leve
 	local alvo = Vector2.zero
 	if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then
 		local mouse = UserInputService:GetMouseLocation()
@@ -355,13 +347,18 @@ local function atualizarCamera(dt: number)
 	end
 	desvio = desvio:Lerp(alvo, 1 - math.exp(-dt * 4))
 
-	local a = avanco.Value
-	local base = CAMERA_INICIO:Lerp(CAMERA_FIM, a)
-	local solto = 1 - a
-	local respiro = math.sin(os.clock() * 0.6) * 0.12
-	local posicao = base + Vector3.new(desvio.X * 1.5, -desvio.Y * 0.5 + respiro, 0) * solto
-	local olhar = Vector3.new(0, base.Y, base.Z - 40)
-	camera.CFrame = CFrame.lookAt(cenario:ponto(posicao), cenario:ponto(olhar))
+	local cf = if lugar == "taverna" then cameraDaTaverna(dt, tela) else cameraDoPortao()
+	tremor *= math.exp(-dt * 9)
+	if tremor > 0.01 then
+		local t = os.clock() * 45
+		cf *= CFrame.Angles(math.sin(t) * 0.012 * tremor, math.cos(t * 1.3) * 0.008 * tremor, math.sin(t * 0.7) * 0.01 * tremor)
+	end
+	camera.CFrame = cf
+	if porta and porta.pasta.Parent then
+		porta:posicionar(if lugar == "taverna"
+			then CFrame.new(taverna:ponto(PORTA_DA_TAVERNA))
+			else cf * CFrame.new(0, 0, -Porta.distancia(camera)))
+	end
 end
 
 --------------------------------------------------------------------------------
@@ -382,7 +379,7 @@ local function passagemEmBlocos(noEscuro: () -> ())
 	local blocos: { { f: Frame, d: number } } = {}
 	for c = 0, COLUNAS - 1 do
 		for l = 0, LINHAS - 1 do
-			local f = quadro(tela, "Bloco", UDim2.fromScale((c + 0.5) / COLUNAS, (l + 0.5) / LINHAS), UDim2.new(), COR_ESCURO)
+			local f = quadro(tela, "Bloco", UDim2.fromScale((c + 0.5) / COLUNAS, (l + 0.5) / LINHAS), UDim2.new(), Blocos.ESCURO)
 			f.AnchorPoint = Vector2.new(0.5, 0.5)
 			local dx, dy = (c + 0.5) / COLUNAS * 2 - 1, (l + 0.5) / LINHAS * 2 - 1
 			local distancia = math.clamp(math.sqrt(dx * dx + dy * dy) / 1.42 + rng:NextNumber(-0.12, 0.12), 0, 1)
@@ -409,14 +406,14 @@ local function passagemEmBlocos(noEscuro: () -> ())
 end
 
 local function comecarJogo()
-	if saindo or not cenario then
+	if not cenario or not podeUsarMenu() then
 		return
 	end
 	saindo = true
 
 	TweenService:Create(jogar.face, TweenInfo.new(0.07), {
 		Position = UDim2.fromOffset(0, jogar.fundura - 2),
-		BackgroundColor3 = COR_TEXTO,
+		BackgroundColor3 = Blocos.TEXTO,
 	}):Play()
 	task.wait(0.12)
 	TweenService:Create(painel, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
@@ -435,21 +432,232 @@ local function comecarJogo()
 	end)
 end
 
-local tremendo = false
-local function avisarCustomizar()
-	if saindo or tremendo then
+--------------------------------------------------------------------------------
+-- CUSTOMIZAÇÃO
+--------------------------------------------------------------------------------
+
+-- O servidor publica o visual salvo neste Attribute assim que termina de carregar
+local function visualSalvo(): any
+	local ok, visual = pcall(function()
+		return HttpService:JSONDecode(jogador:GetAttribute("Visual") :: any)
+	end)
+	return CatalogoAparencia.sanear(if ok then visual else nil)
+end
+
+local visualAtual: any = nil -- último confirmado no PRONTO
+
+local function vestir(boneco: Model?, visual: any)
+	if boneco then
+		CharacterAppearanceModule.ApplyAppearance(boneco, CatalogoAparencia.paraAparencia(visual))
+	end
+end
+
+local function animar(alvo: Instance, propriedade: string, valor: any, duracao: number, estilo: Enum.EasingStyle, direcao: Enum.EasingDirection)
+	TweenService:Create(alvo, TweenInfo.new(duracao, estilo, direcao), { [propriedade] = valor }):Play()
+end
+
+local montagemPorta = Instance.new("NumberValue")
+local aberturaPorta = Instance.new("NumberValue")
+montagemPorta.Changed:Connect(function(valor)
+	porta.montagem = valor
+end)
+aberturaPorta.Changed:Connect(function(valor)
+	porta.abertura = valor
+end)
+
+local function trocarAmbiente(ambiente: { [string]: any })
+	for propriedade, valor in ambiente do
+		(Lighting :: any)[propriedade] = valor
+	end
+end
+
+local function podeUsarCustomizar(): boolean
+	return not ocupado and lugar == "taverna"
+end
+
+local irParaTaverna: () -> ()
+local voltarAoPortao: (salvar: boolean) -> ()
+
+local ALTURA_ESTOURO = { Hair = 5, Face = 4, Skin = 3, Shirt = 3, Pants = 1.4, Boots = 0.5, Cape = 3, Belt = 2.2, Tudo = 3 }
+
+local function criarCustomizacao()
+	taverna = Taverna.nova()
+	telaCustomizar = Customizar.nova(gui, visualAtual, {
+		podeUsar = podeUsarCustomizar,
+		mudar = function(visual, categoria)
+			vestir(taverna.heroi, visual)
+			local cor = CatalogoAparencia.cor("HairColor", visual.HairColor)
+			if categoria == "Skin" then
+				cor = CatalogoAparencia.cor("Skin", visual.Skin)
+			elseif categoria ~= "Hair" or not cor then
+				cor = Color3.fromHex("E2A93B")
+			end
+			taverna:comemorar(cor, ALTURA_ESTOURO[categoria])
+		end,
+		abrir = function(categoria)
+			foco = FOCOS[categoria]
+			taverna:virarPara(foco.giro)
+		end,
+		pronto = function()
+			voltarAoPortao(true)
+		end,
+		voltar = function()
+			voltarAoPortao(false)
+		end,
+	})
+end
+
+-- As tábuas voam, viram uma porta e batem. Atrás dela o portão vira taverna; a porta se
+-- abre, as velas acendem em sequência e o personagem se vira para a câmera.
+irParaTaverna = function()
+	if not podeUsarMenu() or not cenario then
 		return
 	end
-	tremendo = true
-	textoCustomizar.Text = "EM BREVE"
-	for _, dx in { 8, -8, 5, -5, 2, 0 } do
-		local t = TweenService:Create(customizar.botao, TweenInfo.new(0.04), { Position = UDim2.new(0.5, dx, 0, 98) })
-		t:Play()
-		t.Completed:Wait()
+	ocupado = true
+	if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui) then
+		GuiService.SelectedObject = nil
 	end
-	task.wait(1)
-	textoCustomizar.Text = "CUSTOMIZE"
-	tremendo = false
+	visualAtual = visualAtual or visualSalvo()
+
+	Blocos.soltar(customizar)
+	animar(painel, "Position", UDim2.new(0.5, 0, 1, 260), 0.35, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+	animar(avanco, "Value", 0.14, 1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+	task.wait(0.15)
+	montagemPorta.Value = 0
+	aberturaPorta.Value = 0
+	porta:mostrar(true)
+	animar(montagemPorta, "Value", Porta.TEMPO_MONTAR, Porta.TEMPO_MONTAR, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
+	task.wait(Porta.TEMPO_MONTAR - 0.12)
+	tremor = 1
+	task.wait(0.25)
+
+	-- Tela coberta: troca o cenário
+	if devolvido then
+		return
+	end
+	if not taverna then
+		criarCustomizacao()
+	end
+	if taverna.heroi then
+		taverna.heroi:Destroy()
+		taverna.heroi = nil
+	end
+	local personagem = jogador.Character
+	if personagem and taverna:colocarHeroi(personagem) then
+		vestir(taverna.heroi, visualAtual)
+	end
+	taverna:prepararEntrada()
+	entrada.Value = 0
+	foco = FOCOS.Tudo
+	distanciaAtual, alturaAtual = foco.distancia, foco.altura
+	cenario:mostrar(false)
+	taverna:mostrar(true)
+	trocarAmbiente(AMBIENTE_TAVERNA)
+	lugar = "taverna"
+	task.wait(0.3)
+
+	animar(aberturaPorta, "Value", 1, 1.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	taverna:acender()
+	animar(entrada, "Value", 1, 2.2, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
+	task.wait(1.45)
+	if devolvido then
+		return
+	end
+	taverna:virarPara(foco.giro)
+	taverna:comemorar(Color3.fromHex("FFAE42"), 0.4)
+	task.wait(0.75)
+	if devolvido then
+		return
+	end
+	porta:mostrar(false)
+	telaCustomizar:entrar(visualAtual)
+	ocupado = false
+	atualizarDica()
+end
+
+voltarAoPortao = function(salvar: boolean)
+	if not podeUsarCustomizar() then
+		return
+	end
+	ocupado = true
+	if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui) then
+		GuiService.SelectedObject = nil
+	end
+	if salvar then
+		visualAtual = telaCustomizar.visual
+		local evento = ReplicatedStorage:FindFirstChild("SalvarAparencia")
+		if evento and evento:IsA("RemoteEvent") then
+			evento:FireServer(visualAtual)
+		end
+	end
+	telaCustomizar:sair()
+	taverna:virarPara(foco.giro)
+	montagemPorta.Value = Porta.TEMPO_MONTAR
+	aberturaPorta.Value = 1
+	porta:mostrar(true)
+	animar(entrada, "Value", 0, 1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+	task.wait(0.75)
+	animar(aberturaPorta, "Value", 0, 0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	task.wait(0.4)
+	tremor = 1
+	task.wait(0.25)
+	if devolvido then
+		return
+	end
+
+	-- Tela coberta: volta para o portão, já com o visual novo
+	vestir(cenario.heroi, visualAtual)
+	taverna:mostrar(false)
+	cenario:mostrar(true)
+	trocarAmbiente(AMBIENTE_NOITE)
+	lugar = "portao"
+	avanco.Value = 0.14
+	task.wait(0.1)
+	animar(montagemPorta, "Value", 0, Porta.TEMPO_MONTAR, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
+	animar(avanco, "Value", 0, 1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	task.wait(0.5)
+	animar(painel, "Position", UDim2.fromScale(0.5, 1), 0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	task.wait(0.45)
+	if devolvido then
+		return
+	end
+	porta:mostrar(false)
+	ocupado = false
+	atualizarDica()
+end
+
+-- Arrastar fora dos botões gira o personagem; no controle, o analógico direito
+local arrastando: InputObject? = nil
+local ultimoX = 0
+local analogico = 0
+
+local function ligarGiro()
+	table.insert(conexoes, UserInputService.InputBegan:Connect(function(input, processado)
+		if processado or not podeUsarCustomizar() then
+			return
+		end
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			arrastando = input
+			ultimoX = input.Position.X
+		elseif input.KeyCode == Enum.KeyCode.ButtonB then
+			voltarAoPortao(false)
+		end
+	end))
+	table.insert(conexoes, UserInputService.InputChanged:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.Thumbstick2 then
+			analogico = if math.abs(input.Position.X) > 0.2 then input.Position.X else 0
+		elseif arrastando and (input == arrastando or input.UserInputType == Enum.UserInputType.MouseMovement) then
+			if podeUsarCustomizar() then
+				taverna:girar((input.Position.X - ultimoX) / camera.ViewportSize.Y * 7)
+			end
+			ultimoX = input.Position.X
+		end
+	end))
+	table.insert(conexoes, UserInputService.InputEnded:Connect(function(input)
+		if arrastando and (input == arrastando or input.UserInputType == Enum.UserInputType.MouseButton1) then
+			arrastando = nil
+		end
+	end))
 end
 
 --------------------------------------------------------------------------------
@@ -462,7 +670,7 @@ local function esperarPersonagem(): Model?
 	local quantidade, estavelDesde = -1, os.clock()
 	while os.clock() < limite do
 		local personagem = jogador.Character
-		if personagem and personagem:FindFirstChild("Torso") and personagem:FindFirstChildOfClass("Humanoid") then
+		if personagem and jogador:GetAttribute("Visual") and personagem:FindFirstChild("Torso") and personagem:FindFirstChildOfClass("Humanoid") then
 			local agora = #personagem:GetDescendants()
 			if agora ~= quantidade then
 				quantidade, estavelDesde = agora, os.clock()
@@ -478,10 +686,18 @@ end
 anoitecer()
 painel.Position = UDim2.new(0.5, 0, 1, 260)
 cenario = Cenario.novo()
+porta = Porta.nova()
 local cenarioProntoEm = os.clock()
 table.insert(conexoes, RunService.PreRender:Connect(function(dt)
 	atualizarCamera(dt)
-	cenario:atualizar(dt)
+	if lugar == "taverna" then
+		if analogico ~= 0 and podeUsarCustomizar() then
+			taverna:girar(analogico * dt * 3.5)
+		end
+		taverna:atualizar(dt)
+	else
+		cenario:atualizar(dt)
+	end
 end))
 
 local personagem = esperarPersonagem()
@@ -491,7 +707,8 @@ end
 task.wait(math.max(0, ESPERA_LUZES - (os.clock() - cenarioProntoEm)))
 
 table.insert(conexoes, jogar.botao.Activated:Connect(comecarJogo))
-table.insert(conexoes, customizar.botao.Activated:Connect(avisarCustomizar))
+table.insert(conexoes, customizar.botao.Activated:Connect(irParaTaverna))
+ligarGiro()
 table.insert(conexoes, UserInputService.InputBegan:Connect(function(input, processado)
 	if not processado and (input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.KeypadEnter) then
 		comecarJogo()
