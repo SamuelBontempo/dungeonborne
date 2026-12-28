@@ -4,9 +4,10 @@
 
 local Debris = game:GetService("Debris")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local LASCAS = 7 -- num golpe comum
-local CLARAO = 0.09
+local CLARAO = 0.16
 local FAISCA = Color3.fromHex("FFC45A")
 local CLARA = Color3.fromHex("FFF1D0")
 local QUEBRA = Color3.fromHex("FF8A3C")
@@ -26,7 +27,7 @@ local function lascas(ponto: Vector3, para: Vector3, quantas: number, cor: Color
 	for _ = 1, quantas do
 		local lasca = Instance.new("Part")
 		lasca.Name = "Lasca"
-		lasca.Size = Vector3.one * (0.1 + math.random() * 0.14) * (tamanho or 1)
+		lasca.Size = Vector3.one * (0.07 + math.random() * 0.1) * (tamanho or 1)
 		lasca.Color = cor:Lerp(CLARA, math.random() * 0.6)
 		lasca.Material = Enum.Material.Neon
 		lasca.CanCollide = false
@@ -38,18 +39,23 @@ local function lascas(ponto: Vector3, para: Vector3, quantas: number, cor: Color
 		lasca.AssemblyLinearVelocity = (para + solto) * forca * (0.6 + math.random() * 0.7)
 		lasca.AssemblyAngularVelocity = solto * 30
 		lasca.Parent = workspace
-		Debris:AddItem(lasca, 0.22 + math.random() * 0.2)
+		-- Encolhe até sumir, em vez de desaparecer de uma vez
+		local vida = 0.24 + math.random() * 0.2
+		local some = TweenInfo.new(vida, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		TweenService:Create(lasca, some, { Size = Vector3.one * 0.01 }):Play()
+		Debris:AddItem(lasca, vida)
 	end
 end
 
 local function clarao(alvo: Model, cor: Color3)
 	local brilho = Instance.new("Highlight")
 	brilho.FillColor = cor
-	brilho.FillTransparency = 0.45
+	brilho.FillTransparency = 0.6
 	brilho.OutlineTransparency = 1
 	brilho.DepthMode = Enum.HighlightDepthMode.Occluded
 	brilho.Adornee = alvo
 	brilho.Parent = alvo
+	TweenService:Create(brilho, TweenInfo.new(CLARAO), { FillTransparency = 1 }):Play()
 	Debris:AddItem(brilho, CLARAO)
 end
 
@@ -76,7 +82,7 @@ local function mostrar(de: BasePart?, alvo: Model, ponto: Vector3, pesado: boole
 	if bloqueado then
 		lascas(ponto, -para * 0.5, LASCAS, FAISCA, 13) -- faísca volta para quem bateu
 	else
-		lascas(ponto, para, if pesado then LASCAS * 2 else LASCAS, CLARA, if pesado then 20 else 14)
+		lascas(ponto, para, if pesado then LASCAS + 4 else LASCAS, CLARA, if pesado then 20 else 14)
 		clarao(alvo, Color3.new(1, 1, 1))
 	end
 	balancar(alvo, para, if pesado then 5.5 elseif bloqueado then 1.2 else 2.8)
