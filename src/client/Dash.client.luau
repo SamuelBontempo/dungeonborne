@@ -17,6 +17,7 @@ local UserInputService = game:GetService("UserInputService")
 local Rolamento = require(script.Parent:WaitForChild("Rolamento")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
 local Saque = require(script.Parent:WaitForChild("Saque")) :: any
+local Giro = require(script.Parent:WaitForChild("Giro")) :: any
 local jogador = Players.LocalPlayer
 local evento = ReplicatedStorage:WaitForChild("DashEvent") :: RemoteEvent
 
@@ -39,12 +40,6 @@ local function menuAberto(): boolean
 	return playerGui ~= nil and playerGui:FindFirstChild("MainMenuGui") ~= nil
 end
 
--- Direção na horizontal, ou nil se não sobra nada dela
-local function noPlano(v: Vector3): Vector3?
-	local plano = Vector3.new(v.X, 0, v.Z)
-	return if plano.Magnitude > 0.05 then plano.Unit else nil
-end
-
 local function comecar()
 	local personagem = jogador.Character
 	local humanoid = personagem and personagem:FindFirstChildOfClass("Humanoid")
@@ -60,12 +55,11 @@ local function comecar()
 		return
 	end
 
-	local corpo = noPlano(root.CFrame.LookVector)
-	local pedida = noPlano(humanoid.MoveDirection)
+	local corpo: Vector3? = Giro.noPlano(root.CFrame.LookVector)
+	local pedida: Vector3? = Giro.noPlano(humanoid.MoveDirection)
 	local olhar: Vector3? = nil
 	if Saque.sacada(personagem) then
-		local camera = workspace.CurrentCamera
-		olhar = if pedida and camera then noPlano(camera.CFrame.LookVector) or corpo else corpo
+		olhar = (if pedida then Giro.daCamera() or corpo else corpo) :: Vector3?
 	end
 	local direcao = pedida or (if olhar then -olhar else corpo)
 	if not direcao then
@@ -82,10 +76,14 @@ local function comecar()
 	if olhar then
 		local frente = direcao:Dot(olhar)
 		local lado = direcao:Dot(olhar:Cross(Vector3.yAxis))
-		humanoid.AutoRotate = false
+		Giro.pedir("Dash", olhar, 3, 30)
 		Passo.iniciar(personagem, frente, lado)
 		evento:FireServer(frente, lado)
 	else
+		-- Com a trava de mira o corpo não vira sozinho para onde anda
+		if Giro.pediu("Trava") then
+			Giro.pedir("Dash", direcao, 3, 30)
+		end
 		Rolamento.iniciar(personagem)
 		evento:FireServer()
 	end
@@ -96,14 +94,13 @@ local function terminar(atual: Dash)
 	liberadoEm = os.clock() + RECARGA
 	atual.humanoid.WalkSpeed = atual.walkSpeed
 	atual.humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
-	if atual.olhar then
-		atual.humanoid.AutoRotate = true
-	else
+	Giro.pedir("Dash", nil)
+	if not atual.olhar then
 		atual.root.CanCollide = false
 	end
 end
 
-local function continuar(atual: Dash, dt: number)
+local function continuar(atual: Dash)
 	local humanoid = atual.humanoid
 	local k = atual.movimento.instante(atual.personagem)
 	if not k or humanoid.Health <= 0 or humanoid.Sit or not atual.root:IsDescendantOf(workspace) then
@@ -117,9 +114,6 @@ local function continuar(atual: Dash, dt: number)
 	humanoid.WalkSpeed = atual.movimento.velocidade(k, if andando then atual.walkSpeed else VELOCIDADE_FINAL_PARADO)
 	if not andando or k < 0.85 then
 		humanoid:Move(atual.direcao)
-	end
-	if atual.olhar then
-		Passo.virar(atual.root, atual.olhar, 30, dt)
 	end
 end
 
@@ -152,9 +146,9 @@ end)
 
 -- Logo depois dos controles (que rodam em Input): mais tarde que isso o Humanoid
 -- já leu a direção do quadro e ignora a do rolamento
-RunService:BindToRenderStep("Dash", Enum.RenderPriority.Input.Value + 1, function(dt)
+RunService:BindToRenderStep("Dash", Enum.RenderPriority.Input.Value + 1, function()
 	if dash then
-		continuar(dash, dt)
+		continuar(dash)
 	end
 	local agora = os.clock()
 	if not dash and agora < pedidoAte and agora >= liberadoEm then

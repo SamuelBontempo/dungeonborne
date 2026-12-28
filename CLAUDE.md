@@ -57,10 +57,16 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 - Bloqueio: segurar F (`src/client/Bloqueio.client.luau`). Anda a 5 (`VelocidadeBloqueio` no Animacoes) e fica virado para a camera. O servidor guarda o Attribute `Bloqueando`.
 - Todo golpe futuro deve causar dano por `src/server/Combate.luau` (`Combate.causarDano(alvo, dano, origem)`): o bloqueio segura 80% do que vem de ate 75 graus de cada lado da frente, e o Attribute `ImpactoBloqueio` dispara o tranco. Nada chama isso ainda, porque o ataque nao existe. Bloquear nao gasta SP (o SP ainda nao regenera).
 
+### Trava de mira (Ctrl)
+- `src/client/Trava.client.luau`: Ctrl liga e desliga. Prende o mouse no centro, leva a camera para o ombro direito e vira o personagem para a mira. Substitui o Shift Lock do Roblox (o Shift e a corrida, e o original depende de uma opcao do jogador).
+- `src/client/IconeMira.luau`: o icone (quatro espadas de blocos em volta de uma brasa), desenhado em Frames, sem imagem publicada.
+- `src/client/Giro.luau`: unico lugar que mexe no AutoRotate. Quem quiser virar o personagem usa `Giro.pedir(nome, olhar, prioridade, rapidez)`: trava 1, bloqueio 2, dash 3.
+
 ### Menu inicial e logo
 - `src/gui/MainMenuGui/` (texto, nao e mais .rbxm). `Letras.luau`: alfabeto em cubos da logo e do PLAY. `Cenario.luau`: cenario 3D (portao da masmorra, fogo, logo, heroi). `MenuController.client.luau`: camera, botoes e passagem para o jogo.
 - O cenario so existe no cliente, em (0, 2000, 0), e e destruido no PLAY. A noite tambem e so no cliente: `ajustar()` guarda cada valor do Lighting e devolve no fim.
 - O heroi do menu e uma copia do personagem do jogador, entao mostra a aparencia atual dele.
+- A espada fincada ao lado do heroi e a `EspadaMedieval` do jogo (`Cenario:colocarHeroi`). A que sublinha a logo e desenho da logo.
 - Animacoes e Dash sabem que o menu esta aberto pela existencia do `MainMenuGui` no PlayerGui. Nao mudar o nome.
 - `Cena.luau` e a base dos dois cenarios (blocos, fogo, copia do personagem). `Blocos.luau`: botoes e textos em bloco.
 

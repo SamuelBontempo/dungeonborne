@@ -62,10 +62,4 @@ function Passo.pose(personagem: Model, k: number): Pose
 	return pose
 end
 
--- Vira o personagem para "olhar" (horizontal). Usado também pelo bloqueio; precisa de AutoRotate desligado
-function Passo.virar(root: BasePart, olhar: Vector3, rapidez: number, dt: number)
-	local alvo = CFrame.lookAlong(root.Position, olhar)
-	root.CFrame = root.CFrame:Lerp(alvo, 1 - math.exp(-rapidez * dt))
-end
-
 return Passo
