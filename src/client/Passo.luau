@@ -75,6 +75,9 @@ end
 -- Chamada quando um golpe corta o passo no meio; o Dash devolve a velocidade
 Passo.aoEncerrar = nil :: ((personagem: Model) -> ())?
 
+-- Pede um golpe para sair de dentro do passo; quem preenche é o Ataque
+Passo.pedirGolpe = nil :: (() -> ())?
+
 function Passo.encerrar(personagem: Model)
 	if passos[personagem] then
 		passos[personagem] = nil
@@ -88,6 +91,12 @@ end
 function Passo.frente(personagem: Model): number
 	local dados = passos[personagem]
 	return if dados then dados.frente else 0
+end
+
+-- 1 = para a direita, -1 = para a esquerda
+function Passo.lado(personagem: Model): number
+	local dados = passos[personagem]
+	return if dados then dados.lado else 0
 end
 
 -- Quanto o passo manda no corpo
