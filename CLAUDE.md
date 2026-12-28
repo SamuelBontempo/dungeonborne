@@ -36,7 +36,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `src/client/Animacoes.client.luau`: animacoes procedurais (por codigo, sem AnimationId) de andar, correr, parado, pular, cair, aterrissar, sentar e escalar. Ajustes no CONFIG do topo.
 - Cada cliente anima todos os jogadores escrevendo em Motor6D.Transform no PreSimulation. AnimationTracks de prioridade Action sem loop (ataques) passam por cima em bracos, cabeca e cintura, nao nas pernas nem no Torso.
 - `src/client/Velocidade.luau`: unico lugar que escreve o WalkSpeed (andar 10, correr 21, bloquear 5). Ninguem guarda a velocidade antiga para devolver: `limitar` (teto, ex. bloqueio), `multiplicar` (peso da armadura e lentidao, quando vierem) e `impor` (dash e golpe), sempre com nome e `nil` para tirar. O impulso do dash e dos golpes nao muda com o multiplicador.
-- `src/client/Corrida.client.luau`: Shift alterna andar e correr. O Shift Lock foi desligado por usar a mesma tecla. A corrida ainda nao gasta SP.
+- `src/client/Corrida.client.luau`: Shift alterna andar e correr. O Shift Lock foi desligado por usar a mesma tecla. Correr gasta SP; quando zera, o personagem volta a andar.
 - Sem junta de tornozelo (removida a pedido do Samuel). O codigo aceita cotovelo e joelho, mas o personagem R6 atual nao tem.
 - Velocidade, giro e contato com o chao sao filtrados para reduzir tremidas. No R6 a altura do tronco segue uma onda suave por passo e a perna desliza no quadril para o pe ficar no chao (conferido no Play em 28/12/2026).
 - O personagem comeca andando. Com o menu inicial aberto a velocidade e 0 e as teclas nao valem: quem le tecla pergunta a `src/client/MenuInicial.luau`.
@@ -44,7 +44,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 ### Dash (rolamento no Q)
 - `src/client/Dash.client.luau`: tecla, direcao, velocidade e colisao. `src/client/Rolamento.luau`: duracao, curvas e quadros da pose. `Animacoes` aplica a pose e apoia o corpo no chao (`applyRoll`). `src/server/DashHandler.server.luau` avisa os outros jogadores.
 - Rola na direcao em que esta andando; parado, rola para a frente. Direcao travada e pulo desligado ate o fim.
-- Ainda nao gasta SP, nao da invencibilidade e a tecla e fixa (o Samuel quer keybinds configuraveis depois).
+- Gasta SP (passo 15, rolamento 20). Nao da invencibilidade e a tecla e fixa (o Samuel quer keybinds configuraveis depois).
 - Com a espada na mao o Q e um passo (`src/client/Passo.luau`): com a trava de mira ou bloqueando, frente, tras, lado ou diagonal com o corpo virado para a camera. Sem a trava, sempre para a frente do corpo, na direcao em que anda (pedido do Samuel: nada de virar e desvirar). Sem direcao, passo para tras.
 - Com a trava de mira ligada, o dash para tras (e nas diagonais de tras) e um passo mesmo sem espada (`Passo.poseLivre`). Para a frente e para os lados continua rolando, e no lado o corpo volta a olhar para a mira enquanto levanta.
 - `humanoid:Move` precisa rodar logo depois dos controles (BindToRenderStep); no PreSimulation e ignorado.
@@ -61,7 +61,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - Andando a ponta fica baixa na frente; correndo a espada vai para tras. Bracos e lamina tem ritmo proprio, em molas (`guarda`, `tras`, `arrasto` no Saque): o braco sai primeiro e a lamina vem atras, varrendo baixo por fora da perna. O Samuel nao gostou da virada brusca que havia antes.
 - Poses em `src/client/PosesEspada.luau` (guarda, bloqueio e quadros dos passos); `Quadros.luau` le os quadros; `Saque.luau` mistura tudo. Parado com a espada = em guarda.
 - Bloqueio: segurar F (`src/client/Bloqueio.client.luau`). Anda a 5 e fica virado para a camera. O servidor guarda o Attribute `Bloqueando`, e no meio de um golpe so liga depois que ele solta o corpo (`src/server/Andamentos.luau`, o golpe de cada jogador visto pelo servidor).
-- Todo dano de golpe passa por `src/server/Combate.luau` (`Combate.causarDano(alvo, dano, origem, pesado)`): o bloqueio segura 80% do que vem de ate 75 graus de cada lado da frente. Um golpe pesado quebra a defesa: dano inteiro e `Atordoado` por 0.85 s. Bloquear e atacar nao gastam SP (o SP ainda nao regenera).
+- Todo dano de golpe passa por `src/server/Combate.luau` (`Combate.causarDano(alvo, dano, origem, pesado)`): o bloqueio segura 80% do que vem de ate 75 graus de cada lado da frente. Um golpe pesado quebra a defesa: dano inteiro e `Atordoado` por 0.85 s. Segurar um golpe gasta SP; se nao der, o dano ainda e reduzido, mas a defesa quebra.
 
 ### Ataques (cliques)
 - Clique esquerdo: combo `Leve1` a `Leve5`. Direito: `Pesado`. Correndo: `Corrida` e `PesadoCorrida`. Esquerdo durante o passo (Q): `Estocada` para a frente, `Recuo` para tras: um movimento so, corta enquanto o passo ainda leva o corpo (nunca um segundo salto).
@@ -79,6 +79,11 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - Reacoes: `Reacao.luau` (tranco em quem apanha, Attributes `Atingido`, `AtingidoDe`, `AtingidoForte`), `Quebrada` em PosesGolpe (defesa quebrada, Attribute `DefesaQuebrada`), `Impactos.luau` (lascas, clarao, tranco da camera, balanco dos bonecos).
 - `src/server/BonecosTreino.server.luau`: dois bonecos perto do spawn, um deles com escudo. Qualquer Model com Humanoid e HumanoidRootPart ja pode apanhar.
 
+### SP (vigor)
+- `src/shared/CustosVigor.luau`: custos e recuperacao. O custo de cada golpe e o `vigor` em Golpes; o de segurar um golpe e SP por ponto de dano: 1.6 com o que nao foi feito para bloquear, ou o `bloqueio` do item na mao esquerda (escudo de madeira 1.1).
+- `src/server/VigorService.luau`: gasta e recupera; quem manda e o servidor. A corrida e medida pela velocidade do corpo (acima de 15): quando a armadura tiver peso, esse limite precisa acompanhar. `src/client/Vigor.luau`: desconta na hora para o comando responder sem esperar o servidor.
+- Com 1 de SP ou mais a acao sai, mesmo custando mais. Zerar atrasa a volta (1.2 s em vez de 0.6 s). Bloqueando, volta a 35%.
+
 ### Trava de mira (Ctrl)
 - `src/client/Trava.client.luau`: Ctrl liga e desliga. Prende o mouse no centro, leva a camera para o ombro direito e vira o personagem para a mira. Substitui o Shift Lock do Roblox (o Shift e a corrida, e o original depende de uma opcao do jogador).
 - `src/client/IconeMira.luau`: o icone, um losango pequeno (14 px em 1080p) com um ponto no meio, desenhado em Frames. O Samuel pediu discreto: nao aumentar.
@@ -91,7 +96,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `src/shared/Inventario.luau`: regras puras (equipar, mover, sanear). Item que sai do catalogo vai para `perdidos` e volta se o id voltar: nao renomear ids sem necessidade.
 - `src/server/InventarioService.luau`: carrega, salva (DataStore `PlayerInventory_v1`), veste e publica o Attribute `Inventario` do Player (JSON). Para loot ou loja: `InventarioService.dar`, `tirar` e `contar`. Pedidos do menu chegam pelo RemoteEvent `InventarioEvent`.
 - `CharacterAppearanceModule.ApplyEquipment` veste por cima do visual; `cobre` no item esconde cabelo ou botas do visual. Na taverna o personagem fica sem equipamento.
-- `StatusService.SetBonus` soma o bonus aos atributos publicados, sem entrar no valor salvo. Os atributos ainda nao mudam o combate. O escudo ainda e so visual.
+- `StatusService.SetBonus` soma o bonus aos atributos publicados, sem entrar no valor salvo. Os atributos ainda nao mudam o combate. O escudo na mao esquerda barateia o bloqueio (`bloqueio` no item), mas a pose ainda e a da espada.
 - O kit inicial da um item de cada tipo para testar; quando houver loot, deixar so a espada.
 
 ### Menu do jogo (M)

@@ -27,6 +27,7 @@ export type Item = {
 	arma: boolean?, -- na mão direita: só aparece ao sacar (R), animada pelo Saque
 	porte: string?, -- arma: como ela aparece guardada no corpo (Porte); "Cintura" = de uma mão
 	bainha: string?, -- arma: modelo da bainha em Equipamentos, com a peça "Boca"
+	bloqueio: number?, -- feito para bloquear: SP gasto por ponto de dano; nil = custo comum, maior (CustosVigor)
 	cobre: { string }?, -- partes do visual que somem com ele: "Hair" e "Boots"
 	vista: Vector3?, -- de que lado o menu mostra o modelo; nil = de frente, um pouco de cima
 	pilha: number?, -- quantos cabem em um espaço da mochila (nil = 1)
@@ -72,6 +73,7 @@ local LISTA: { [string]: Item } = {
 		modelo = "EscudoMadeira",
 		vista = Vector3.new(-1, 0.2, -0.45),
 		bonus = { END = 2 },
+		bloqueio = 1.1,
 	},
 	ElmoFerro = {
 		nome = "Elmo de Ferro",

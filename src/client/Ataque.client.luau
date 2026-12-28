@@ -32,6 +32,7 @@ local Passo = require(script.Parent:WaitForChild("Passo")) :: any
 local Rolamento = require(script.Parent:WaitForChild("Rolamento")) :: any
 local Saque = require(script.Parent:WaitForChild("Saque")) :: any
 local Velocidade = require(script.Parent:WaitForChild("Velocidade")) :: any
+local Vigor = require(script.Parent:WaitForChild("Vigor")) :: any
 
 local jogador = Players.LocalPlayer
 local evento = ReplicatedStorage:WaitForChild("AtaqueEvent") :: RemoteEvent
@@ -55,6 +56,7 @@ type Controle = {
 
 local pedido: Pedido? = nil
 local controle: Controle? = nil
+local gasto = 0 -- SP do último golpe
 local proximo: string? = nil -- próximo golpe do combo, enquanto dá para retomar
 local retomarAte = 0
 local passoFrenteAte = 0
@@ -76,6 +78,8 @@ end
 
 Passo.pedirGolpe = function()
 	Cadencia.desfazer(folego) -- o golpe que mal começou não conta
+	Vigor.devolver(gasto)
+	gasto = 0
 	pedir(false)
 end
 
@@ -281,6 +285,8 @@ local function comecar(personagem: Model, humanoid: Humanoid, root: BasePart, id
 	pedido = nil
 	avisouCheia = false
 	Cadencia.registrar(folego, Golpes[id])
+	gasto = Golpes[id].vigor
+	Vigor.gastar(gasto)
 	evento:FireServer("Golpe", id, frente, lado)
 end
 
@@ -411,7 +417,7 @@ RunService:BindToRenderStep("Ataque", Enum.RenderPriority.Input.Value + 3, funct
 		pedido, atual = nil, nil
 	end
 	if atual and (not t or t >= golpe.encadeia) and Saque.pronta(personagem) and not humanoid.Sit
-		and Cadencia.pode(folego, atual.pesado, 0) and passoLibera(personagem, atual.pesado) and not Rolamento.instante(personagem)
+		and Vigor.pode() and Cadencia.pode(folego, atual.pesado, 0) and passoLibera(personagem, atual.pesado) and not Rolamento.instante(personagem)
 		and humanoid:GetState() ~= Enum.HumanoidStateType.Climbing then
 		local novo = escolher(atual.pesado, personagem, humanoid, root, t ~= nil)
 		passoFrenteAte = 0
