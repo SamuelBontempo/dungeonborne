@@ -16,6 +16,10 @@ evento.OnServerEvent:Connect(function(jogador: Player, acao: any, ligado: any)
 		return
 	end
 	if acao == "Sacar" then
+		-- "Arma" vem do InventarioService: sem arma equipada não há o que sacar
+		if ligado and not personagem:GetAttribute("Arma") then
+			return
+		end
 		personagem:SetAttribute("EspadaSacada", ligado)
 		if not ligado then
 			personagem:SetAttribute("Bloqueando", false)

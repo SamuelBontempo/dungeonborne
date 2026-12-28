@@ -35,6 +35,9 @@ UserInputService.InputBegan:Connect(function(input)
 	if humanoid.Sit or humanoid:GetState() == Enum.HumanoidStateType.Climbing then
 		return
 	end
+	if not personagem:GetAttribute(Saque.AtributoArma) then
+		return -- nada equipado na mão direita
+	end
 	liberadoEm = os.clock() + RECARGA
 	local sacada = not Saque.sacada(personagem)
 	Saque.pedir(personagem, sacada)

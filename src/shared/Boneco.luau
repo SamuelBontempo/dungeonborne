@@ -14,6 +14,12 @@ local RELEVO_ROSTO = 0.012 -- quanto os traços do rosto saem da cabeça
 
 local Boneco = {}
 
+-- Onde fica o centro de um membro, com o Torso na origem
+function Boneco.lugar(membro: string): Vector3?
+	local dados = MEMBROS[membro]
+	return dados and dados.lugar
+end
+
 -- visiveis nil = corpo inteiro. Os membros escondidos continuam lá para prender as peças
 function Boneco.novo(visiveis: { string }?): Model
 	local boneco = Instance.new("Model")

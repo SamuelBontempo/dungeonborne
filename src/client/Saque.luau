@@ -16,6 +16,7 @@ local Saque = {}
 
 -- Atributos do personagem, escritos pelo servidor
 Saque.Atributo = "EspadaSacada"
+Saque.AtributoArma = "Arma" -- modelo em Equipamentos; nil = nada na mão direita
 Saque.AtributoBloqueio = "Bloqueando"
 Saque.AtributoImpacto = "ImpactoBloqueio" -- conta os golpes bloqueados
 Saque.AtributoQuebra = "DefesaQuebrada" -- conta as vezes em que um golpe pesado abriu a guarda
@@ -66,6 +67,7 @@ type Estado = {
 	quebras: number, -- quantas quebras de defesa já foram animadas
 	ultimo: Pose?, -- corpo do quadro anterior, de onde o próximo golpe parte
 	espada: Model?,
+	arma: string?, -- modelo de que "espada" foi feita
 	brilho: any?,
 }
 
@@ -112,7 +114,12 @@ local function estadoDe(personagem: Model): Estado
 end
 
 function Saque.sacada(personagem: Model): boolean
-	local pedido = estadoDe(personagem).pedido
+	local estado = estadoDe(personagem)
+	if not personagem:GetAttribute(Saque.AtributoArma) then
+		estado.pedido, estado.pedidoBloqueio = nil, nil -- desequipou: a próxima arma começa guardada
+		return false
+	end
+	local pedido = estado.pedido
 	if pedido ~= nil then
 		return pedido
 	end
@@ -146,10 +153,10 @@ function Saque.cabo(personagem: Model): BasePart?
 	return if espada and espada.Parent then espada:FindFirstChild("Cabo") :: BasePart? else nil
 end
 
-local function montar(personagem: Model): Model?
+local function montar(personagem: Model, arma: string): Model?
 	local braco = personagem:FindFirstChild("Right Arm")
 	local pasta = ReplicatedStorage:FindFirstChild("Equipamentos")
-	local modelo = pasta and pasta:FindFirstChild("EspadaMedieval")
+	local modelo = pasta and pasta:FindFirstChild(arma)
 	if not braco or not modelo then
 		return nil
 	end
@@ -178,9 +185,15 @@ local function montar(personagem: Model): Model?
 end
 
 local function mostrar(personagem: Model, estado: Estado, visivel: boolean)
-	if visivel and not estado.espada then
-		local nova = montar(personagem)
-		estado.espada = nova
+	-- Desequipada no meio do caminho, a arma antiga fica na mão até terminar de ser guardada
+	local arma = personagem:GetAttribute(Saque.AtributoArma) :: string?
+	if estado.espada and arma and arma ~= estado.arma then
+		estado.espada:Destroy()
+		estado.espada = nil
+	end
+	if visivel and arma and not estado.espada then
+		local nova = montar(personagem, arma)
+		estado.espada, estado.arma = nova, arma
 		local cabo = nova and nova:FindFirstChild("Cabo")
 		estado.brilho = if cabo then BrilhoEspada.novo(cabo :: BasePart) else nil
 	end

@@ -1,5 +1,6 @@
 --!strict
--- Retrato: o personagem do jogador em 3D dentro do menu, com o visual atual. Arrastar gira.
+-- Retrato: o personagem do jogador em 3D dentro do menu, com o visual e o equipamento atuais.
+-- Arrastar gira.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -8,11 +9,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Aparencia = require(ReplicatedStorage:WaitForChild("CharacterAppearanceModule")) :: any
 local Boneco = require(ReplicatedStorage:WaitForChild("Boneco")) :: any
 local Catalogo = require(ReplicatedStorage:WaitForChild("CatalogoAparencia")) :: any
+local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 
 local CENTRO = Vector3.new(0, -0.35, 0)
-local DISTANCIA = 13.2
+local DISTANCIA = 14.6
 local ALTURA_CAMERA = 1.6
 local GIRO_INICIAL = 0.4
+-- Mão direita do boneco, com a ponta da arma para a frente, para fora e para baixo
+local PUNHO = CFrame.new(1.5, -0.72, 0) * CFrame.Angles(0, 0.1, 0) * CFrame.Angles(math.rad(-135), 0, 0)
 
 local jogador = Players.LocalPlayer
 
@@ -65,13 +69,30 @@ function Retrato.soltou(self: any, input: InputObject)
 	end
 end
 
--- O servidor publica o visual no Attribute "Visual"; só remonta se ele mudou
-function Retrato.vestir(self: any)
+local function porArma(boneco: Model, id: string?)
+	local item = Itens.obter(id)
+	local pasta = ReplicatedStorage:FindFirstChild("Equipamentos")
+	local modelo = item and item.arma and pasta and pasta:FindFirstChild(item.modelo)
+	for _, peca in if modelo then modelo:GetChildren() else {} do
+		if peca:IsA("BasePart") then
+			local copia = peca:Clone()
+			copia.CFrame = PUNHO * peca.CFrame
+			copia.Parent = boneco
+		end
+	end
+end
+
+-- O servidor publica o visual no Attribute "Visual"; só remonta se ele ou o equipamento mudou
+function Retrato.vestir(self: any, equipados: { [string]: string })
 	local salvo = jogador:GetAttribute("Visual")
-	if self.boneco and self.salvo == salvo then
+	local vestido = tostring(salvo)
+	for _, espaco in Itens.ESPACOS do
+		vestido ..= "|" .. (equipados[espaco.id] or "")
+	end
+	if self.boneco and self.vestido == vestido then
 		return
 	end
-	self.salvo = salvo
+	self.vestido = vestido
 	if self.boneco then
 		self.boneco:Destroy()
 	end
@@ -80,6 +101,8 @@ function Retrato.vestir(self: any)
 	end)
 	local boneco = Boneco.novo()
 	Aparencia.ApplyAppearance(boneco, Catalogo.paraAparencia(Catalogo.sanear(if ok then visual else nil)))
+	Aparencia.ApplyEquipment(boneco, equipados)
+	porArma(boneco, equipados.MaoDireita)
 	Boneco.esculpirRosto(boneco)
 	boneco.Parent = self.vitrine
 	self.boneco = boneco

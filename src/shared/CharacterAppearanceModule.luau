@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local CustomizationAssets = ReplicatedStorage:WaitForChild("CustomizationAssets") :: Folder
 
 export type ItemEntry = string | Instance | boolean
@@ -65,6 +66,9 @@ local ATTR_TARGET_LIMB = "TargetLimb"
 local ATTR_REL_CF = "RelativeCFrame"
 local ATTR_CAPE = "Capa" -- no item: capa, manto ou cachecol que cobre a nuca
 local ATTR_HIDE_WITH_CAPE = "SomeComCapa" -- na mecha: fica por dentro da capa
+local ATTR_COVERED = "EquipamentoCobre" -- no personagem: categorias escondidas pelo equipamento
+local ATTR_ORIGINAL_TRANSPARENCY = "TransparenciaOriginal"
+local EQUIPMENT = "Equipamento" -- categoria das peças equipadas; não existe em CustomizationAssets
 local ATTR_BASE_SKIN_COLOR = "BaseSkinColor"
 local ATTR_BASE_SKIN_MATERIAL = "BaseSkinMaterial"
 local OUTFIT_FOLDER_NAME = "Outfit"
@@ -509,24 +513,72 @@ local function applyResolvedItem(
 	end
 end
 
--- O cabelo comprido entra por dentro da capa, senão os dois se atravessam nas costas.
-local function tuckHairUnderCape(character: Model)
+-- Esconde ou devolve uma peça do visual, lembrando a transparência que ela tinha
+local function setHidden(part: BasePart, hidden: boolean)
+	local original = part:GetAttribute(ATTR_ORIGINAL_TRANSPARENCY)
+	if hidden and original == nil then
+		part:SetAttribute(ATTR_ORIGINAL_TRANSPARENCY, part.Transparency)
+		part.Transparency = 1
+	elseif not hidden and type(original) == "number" then
+		part.Transparency = original
+		part:SetAttribute(ATTR_ORIGINAL_TRANSPARENCY, nil)
+	end
+end
+
+-- O cabelo comprido entra por dentro da capa, senão os dois se atravessam nas costas. O
+-- equipamento também esconde partes do visual: o elmo o cabelo, as grevas as botas.
+local function refreshVisibility(character: Model)
 	local accessories = CustomizationAssets:FindFirstChild("Accessories")
+	local coveredAttr = character:GetAttribute(ATTR_COVERED)
+	local covered = string.split(if type(coveredAttr) == "string" then coveredAttr else "", ",")
 	local hasCape = false
-	local strands: { BasePart } = {}
+	local parts: { BasePart } = {}
 	for _, desc in character:GetDescendants() do
 		if desc:IsA("BasePart") then
-			if desc:GetAttribute(ATTR_HIDE_WITH_CAPE) then
-				table.insert(strands, desc)
-			elseif not hasCape and accessories and desc:GetAttribute(ATTR_CATEGORY) == "Accessories" then
+			local category = desc:GetAttribute(ATTR_CATEGORY)
+			if desc:GetAttribute(ATTR_HIDE_WITH_CAPE) or category == "Hair" or category == "Boots" then
+				table.insert(parts, desc)
+			elseif not hasCape and accessories and category == "Accessories" then
 				local item = accessories:FindFirstChild(desc:GetAttribute(ATTR_ITEM) :: string)
 				hasCape = item ~= nil and item:GetAttribute(ATTR_CAPE) == true
 			end
 		end
 	end
-	for _, strand in strands do
-		strand.Transparency = if hasCape then 1 else 0
+	for _, part in parts do
+		local isCovered = table.find(covered, part:GetAttribute(ATTR_CATEGORY) :: any) ~= nil
+		setHidden(part, isCovered or (hasCape and part:GetAttribute(ATTR_HIDE_WITH_CAPE) == true))
 	end
+end
+
+-- Veste os itens equipados ({ espaço = id do item }) por cima do visual, no lugar dos anteriores.
+-- {} tira tudo. Armas da mão direita ficam de fora: quem põe na mão é o Saque.
+function CharacterAppearanceModule.ApplyEquipment(character: Model, equipped: { [string]: string })
+	local old: { Instance } = {}
+	for _, desc in character:GetDescendants() do
+		if desc:GetAttribute(ATTR_CATEGORY) == EQUIPMENT then
+			table.insert(old, desc)
+		end
+	end
+	for _, inst in old do
+		inst:Destroy()
+	end
+	local models = ReplicatedStorage:FindFirstChild("Equipamentos")
+	local covered: { string } = {}
+	for _, id in equipped do
+		local item = Itens.obter(id)
+		if item and not item.arma then
+			local model = models and item.modelo and models:FindFirstChild(item.modelo)
+			if model then
+				applySingleInstance(character, model, EQUIPMENT, id, nil)
+			end
+			for _, category in item.cobre or {} do
+				table.insert(covered, category)
+			end
+		end
+	end
+	character:SetAttribute(ATTR_COVERED, table.concat(covered, ","))
+	cleanupEmptyOutfitFolders(character)
+	refreshVisibility(character)
 end
 
 -- Aplica um ou mais itens em uma única categoria, limpando os antigos antes.
@@ -557,8 +609,8 @@ function CharacterAppearanceModule.ApplyCategory(
 		applyResolvedItem(character, categoryFolder, folderName, value)
 	end
 
-	if folderName == "Hair" or folderName == "Accessories" then
-		tuckHairUnderCape(character)
+	if folderName == "Hair" or folderName == "Accessories" or folderName == "Boots" then
+		refreshVisibility(character)
 	end
 end
 

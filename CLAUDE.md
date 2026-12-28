@@ -30,7 +30,7 @@ O Samuel autorizou mexer em tudo que envolva este projeto sem pedir permissao a 
 - Boots: DefaultBoots (refeita), LeatherBoots, ShadowBoots (sem a adaga), ClothBoots (pano, no lugar da MageSlippers)
 - Accessories: DefaultBelt, DefaultPouch, TravelerCloak, RoyalCape, NomadScarf, FurMantle
 
-Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): IronGreaves, RoyalGuardBoots, IronCirclet, MageSlippers (o Samuel achou com cara de equipamento).
+O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 
 ### Animacoes e corrida
 - `src/client/Animacoes.client.luau`: animacoes procedurais (por codigo, sem AnimationId) de andar, correr, parado, pular, cair, aterrissar, sentar e escalar. Ajustes no CONFIG do topo.
@@ -49,7 +49,8 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 - `humanoid:Move` precisa rodar logo depois dos controles (BindToRenderStep); no PreSimulation e ignorado.
 
 ### Espada (R)
-- R saca e guarda a espada, por enquanto o unico item equipavel. Guardada ela nao aparece no corpo. Todo jogador ja comeca com ela; nao existe inventario.
+- R saca e guarda a arma equipada na mao direita (sem arma, o R nao faz nada). Guardada ela nao aparece no corpo. Todo jogador ja comeca com a espada equipada.
+- O Attribute `Arma` do personagem (nome do modelo em Equipamentos) vem do InventarioService; o Saque monta o modelo por ele.
 - Modelo: `src/shared/Equipamentos/EspadaMedieval.model.json` (origem no meio do cabo, +Y = ponta). E a versao em blocos da `EspadaMedieval` que esta no Workspace, que continua la como estava.
 - `src/client/Espada.client.luau`: tecla. `src/client/Saque.luau`: tempos, poses, modelo na mao (Motor6D `PunhoEspada` no Right Arm). `Animacoes` chama `Saque.aplicar` e `Saque.posicionar`. `src/server/EspadaHandler.server.luau` guarda o Attribute `EspadaSacada` no personagem.
 - A espada so existe nos clientes: o servidor sabe se esta em punho pelo atributo, nao pela peca.
@@ -80,11 +81,21 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 - `src/client/IconeMira.luau`: o icone, um losango pequeno (14 px em 1080p) com um ponto no meio, desenhado em Frames. O Samuel pediu discreto: nao aumentar.
 - `src/client/Giro.luau`: unico lugar que mexe no AutoRotate. Quem quiser virar o personagem usa `Giro.pedir(nome, olhar, prioridade, rapidez)`: trava 1, bloqueio 2, dash 3.
 
+### Inventario e equipamentos
+- `src/shared/Itens.luau`: catalogo (espacos, raridades, itens, `KIT_INICIAL`). Item novo = uma entrada la + um modelo em `src/shared/Equipamentos`; menu, validacao, personagem e bonus saem dai. Nao precisa de icone: o menu mostra o modelo em 3D (`src/client/Miniatura.luau`).
+- Modelo de vestir: pastas com o nome do membro e pecas com `RelativeCFrame`, como na customizacao. Arma: Model com a peca `Cabo` na origem e a ponta em +Y.
+- Espacos: Cabeca, Torso, Botas, Acessorio, MaoDireita, MaoEsquerda. Mochila de 24 posicoes; `pilha` no item permite juntar varios em uma.
+- `src/shared/Inventario.luau`: regras puras (equipar, mover, sanear). Item que sai do catalogo vai para `perdidos` e volta se o id voltar: nao renomear ids sem necessidade.
+- `src/server/InventarioService.luau`: carrega, salva (DataStore `PlayerInventory_v1`), veste e publica o Attribute `Inventario` do Player (JSON). Para loot ou loja: `InventarioService.dar`, `tirar` e `contar`. Pedidos do menu chegam pelo RemoteEvent `InventarioEvent`.
+- `CharacterAppearanceModule.ApplyEquipment` veste por cima do visual; `cobre` no item esconde cabelo ou botas do visual. Na taverna o personagem fica sem equipamento.
+- `StatusService.SetBonus` soma o bonus aos atributos publicados, sem entrar no valor salvo. Os atributos ainda nao mudam o combate. O escudo ainda e so visual.
+- O kit inicial da um item de cada tipo para testar; quando houver loot, deixar so a espada.
+
 ### Menu do jogo (M)
-- `src/client/Menu.client.luau`: tecla. `src/client/MenuJogo.luau`: interface, abas STATUS e INVENTÁRIO (aba nova = uma linha em `ABAS`). `src/client/Retrato.luau`: personagem 3D no menu. `src/client/Icones.luau`: icones em quadradinhos.
+- `src/client/Menu.client.luau`: tecla. `src/client/MenuJogo.luau`: janela, coluna do personagem e abas INVENTÁRIO e STATUS (aba nova = uma linha em `ABAS`). `src/client/TelaInventario.luau`: espacos de equipamento, mochila, arrastar e detalhe. `src/client/EstiloMenu.luau`: cores e pecas (pedra com moldura de bronze). `src/client/Retrato.luau`: personagem 3D. `src/client/Icones.luau`: icones em quadradinhos.
+- Clique escolhe, dois cliques ou botao direito equipam, e da para arrastar.
 - Os numeros vem dos Attributes do Player (StatusService) e se atualizam sozinhos com o menu aberto. O nome em portugues de cada status e o `Nome` no RPGConfig.
 - EXP: conta dentro do nivel e recomeca do zero ao subir; `RPGConfig.ExpParaSubir(nivel)` da a meta (curva provisoria). Quem criar o ganho de EXP precisa subir o LVL e descontar a meta; o menu so mostra.
-- O inventario e so o desenho de 24 espacos vazios.
 - O jogo nao pausa: da para andar com o menu aberto. `MenuJogo.aberto()` solta o mouse da trava de mira.
 - `src/shared/Boneco.luau`: corpo para ViewportFrame (menu e miniaturas da taverna). ViewportFrame nao desenha SurfaceGui, entao `esculpirRosto` refaz o rosto em bloquinhos.
 

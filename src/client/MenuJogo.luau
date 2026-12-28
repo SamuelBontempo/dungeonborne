@@ -1,7 +1,8 @@
 --!strict
--- MenuJogo: o menu de dentro do jogo. À esquerda o personagem, o nível e o EXP; à direita a aba
--- aberta (status ou inventário). Os números vêm dos Attributes do Player, publicados pelo
--- StatusService, e se atualizam sozinhos. Aba nova = acrescentar em ABAS.
+-- MenuJogo: o menu de dentro do jogo. À esquerda, sempre à vista, o personagem com o equipamento, o
+-- nível e o EXP; à direita a aba aberta. Os números vêm dos Attributes do Player, publicados pelo
+-- StatusService, e se atualizam sozinhos. O inventário fica no TelaInventario e o desenho das peças
+-- no EstiloMenu. Aba nova = acrescentar em ABAS.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,34 +12,36 @@ local UserInputService = game:GetService("UserInputService")
 
 local Blocos = require(ReplicatedStorage:WaitForChild("Blocos")) :: any
 local RPGConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RPGConfig")) :: any
+local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
+local EstiloMenu = require(script.Parent:WaitForChild("EstiloMenu")) :: any
 local Icones = require(script.Parent:WaitForChild("Icones")) :: any
 local Retrato = require(script.Parent:WaitForChild("Retrato")) :: any
+local TelaInventario = require(script.Parent:WaitForChild("TelaInventario")) :: any
 
-local COR_PAINEL = Color3.fromHex("3A2618")
-local COR_CARTAO = Color3.fromHex("24170F")
-local COR_OURO = Color3.fromHex("E2A93B")
-local COR_APAGADO = Color3.fromHex("B89A7C")
 local COR_BARRA: { [string]: Color3 } = {
 	HP = Color3.fromHex("C93A34"),
 	MP = Color3.fromHex("2F7BCB"),
 	SP = Color3.fromHex("4F9E3E"),
 }
 
-local LARGURA, ALTURA = 900, 520
+local LARGURA, ALTURA = 1120, 610
 local ALTURA_ABAS = 60 -- as abas ficam em pé sobre o painel
-local MARGEM = 20
-local COLUNA = 260 -- a do personagem
-local LARGURA_ABA = LARGURA - COLUNA - MARGEM * 3
-local ESPACOS, COLUNAS_INVENTARIO = 24, 6
+local MARGEM = 24
+local COLUNA = 470 -- a do personagem
+local VAO = 30 -- entre as duas colunas
+local MOLDURA = 9 -- espessura da moldura do painel
+local LARGURA_ABA = LARGURA - MOLDURA * 2 - MARGEM * 2 - COLUNA - VAO
+local ALTURA_ABA = ALTURA - MOLDURA * 2 - MARGEM * 2
+local CASA, PASSO = 92, 130 -- espaços de equipamento
 
 local ENTRAR = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local SAIR = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-local ENCHER = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local DENTRO = UDim2.fromScale(0.5, 0.5)
 local FORA = UDim2.fromScale(0.5, -0.6)
 
 local jogador = Players.LocalPlayer
 local quadro, texto = Blocos.quadro, Blocos.texto
+local escrever, cartao, barra = EstiloMenu.escrever, EstiloMenu.cartao, EstiloMenu.barra
 
 local MenuJogo = {}
 
@@ -67,45 +70,14 @@ local function acompanhar(nomes: { string }, mostrar: () -> ())
 end
 
 --------------------------------------------------------------------------------
--- PEÇAS
---------------------------------------------------------------------------------
-
-local function escrever(pai: Instance, nome: string, conteudo: string, tamanho: number, posicao: UDim2, area: UDim2, lado: Enum.TextXAlignment?): TextLabel
-	local rotulo = texto(pai, nome, conteudo, tamanho)
-	rotulo.Position = posicao
-	rotulo.Size = area
-	rotulo.TextXAlignment = lado or Enum.TextXAlignment.Left
-	return rotulo
-end
-
-local function cartao(pai: Instance, nome: string, posicao: UDim2, tamanho: UDim2): Frame
-	local borda = quadro(pai, nome, posicao, tamanho, Blocos.ESCURO)
-	return quadro(borda, "Miolo", UDim2.fromOffset(4, 4), UDim2.new(1, -8, 1, -8), COR_CARTAO)
-end
-
--- Barra com o número escrito em cima. Devolve a função que muda a fração cheia e o texto
-local function barra(pai: Instance, nome: string, posicao: UDim2, tamanho: UDim2, cor: Color3, letra: number): (number, string) -> ()
-	local miolo = cartao(pai, nome, posicao, tamanho)
-	local cheia = quadro(miolo, "Cheia", UDim2.new(), UDim2.fromScale(0, 1), cor)
-	Blocos.relevo(cheia, 4)
-	local numero = texto(miolo, "Numero", "", letra)
-	numero.TextStrokeTransparency = 0.4
-	return function(fracao: number, escrito: string)
-		numero.Text = escrito
-		TweenService:Create(cheia, ENCHER, { Size = UDim2.fromScale(math.clamp(fracao, 0, 1), 1) }):Play()
-	end
-end
-
---------------------------------------------------------------------------------
 -- ABAS
 --------------------------------------------------------------------------------
 
 local function montarStatus(pagina: Frame)
 	local y = 0
 	local function titulo(nome: string)
-		local rotulo = escrever(pagina, "Titulo", nome, 20, UDim2.fromOffset(0, y), UDim2.new(1, 0, 0, 20))
-		rotulo.TextColor3 = COR_OURO
-		y += 30
+		EstiloMenu.titulo(pagina, nome, y, LARGURA_ABA)
+		y += 34
 	end
 
 	titulo("VITAIS")
@@ -114,8 +86,8 @@ local function montarStatus(pagina: Frame)
 			Icones.desenhar(pagina, status.Name, UDim2.fromOffset(0, y + 4), 3)
 			escrever(pagina, "Sigla", status.Name, 20, UDim2.fromOffset(40, y), UDim2.fromOffset(40, 36))
 			local rotulo = escrever(pagina, "Nome", status.Nome, 13, UDim2.fromOffset(78, y), UDim2.fromOffset(60, 36))
-			rotulo.TextColor3 = COR_APAGADO
-			local encher = barra(pagina, status.Name, UDim2.fromOffset(136, y), UDim2.new(1, -136, 0, 36), COR_BARRA[status.Name] or COR_OURO, 18)
+			rotulo.TextColor3 = EstiloMenu.APAGADO
+			local encher = barra(pagina, status.Name, UDim2.fromOffset(136, y), UDim2.new(1, -136, 0, 36), COR_BARRA[status.Name] or EstiloMenu.OURO, 18)
 			local maximo = "Max" .. status.Name
 			acompanhar({ status.Name, maximo }, function()
 				local atual, total = valor(status.Name), valor(maximo)
@@ -138,35 +110,31 @@ local function montarStatus(pagina: Frame)
 			Icones.desenhar(miolo, status.Name, UDim2.fromOffset(14, 18), 4)
 			escrever(miolo, "Sigla", status.Name, 24, UDim2.fromOffset(64, 14), UDim2.fromOffset(80, 24))
 			local rotulo = escrever(miolo, "Nome", status.Nome, 13, UDim2.fromOffset(64, 42), UDim2.fromOffset(110, 16))
-			rotulo.TextColor3 = COR_APAGADO
-			local numero = escrever(miolo, "Valor", "", 34, UDim2.new(1, -114, 0, 0), UDim2.new(0, 100, 1, 0), Enum.TextXAlignment.Right)
-			numero.TextColor3 = COR_OURO
-			acompanhar({ status.Name }, function()
+			rotulo.TextColor3 = EstiloMenu.APAGADO
+			local extra = escrever(miolo, "Bonus", "", 14, UDim2.new(1, -114, 1, -24), UDim2.fromOffset(100, 16), Enum.TextXAlignment.Right)
+			local numero = escrever(miolo, "Valor", "", 34, UDim2.new(1, -114, 0, -4), UDim2.new(0, 100, 1, 0), Enum.TextXAlignment.Right)
+			numero.TextColor3 = EstiloMenu.OURO
+			acompanhar({ status.Name, "Inventario" }, function()
 				numero.Text = tostring(math.floor(valor(status.Name)))
+				-- O número já inclui o equipamento; embaixo, quanto dele vem daí
+				local bonus = Itens.somarBonus(TelaInventario.equipados())[status.Name] or 0
+				extra.Text = if bonus == 0 then "" else `{if bonus > 0 then "+" else ""}{bonus}`
+				extra.TextColor3 = if bonus > 0 then EstiloMenu.BOM else EstiloMenu.RUIM
 			end)
 			ordem += 1
 		end
 	end
 end
 
--- Só o lugar dos itens: ainda não existe inventário
 local function montarInventario(pagina: Frame)
-	escrever(pagina, "Titulo", "INVENTÁRIO", 20, UDim2.new(), UDim2.new(1, 0, 0, 20)).TextColor3 = COR_OURO
-	escrever(pagina, "Contagem", `0 / {ESPACOS}`, 20, UDim2.new(), UDim2.new(1, 0, 0, 20), Enum.TextXAlignment.Right)
-
-	local FOLGA = 10
-	local lado = (LARGURA_ABA - FOLGA * (COLUNAS_INVENTARIO - 1)) // COLUNAS_INVENTARIO
-	for i = 0, ESPACOS - 1 do
-		local lugar = UDim2.fromOffset(i % COLUNAS_INVENTARIO * (lado + FOLGA), 34 + i // COLUNAS_INVENTARIO * (lado + FOLGA))
-		cartao(pagina, "Espaco" .. (i + 1), lugar, UDim2.fromOffset(lado, lado))
-	end
-	local aviso = escrever(pagina, "Aviso", "SEUS ITENS VÃO APARECER AQUI", 15, UDim2.new(0, 0, 1, -30), UDim2.new(1, 0, 0, 30), Enum.TextXAlignment.Center)
-	aviso.TextColor3 = COR_APAGADO
+	TelaInventario.montarMochila(pagina, LARGURA_ABA, ALTURA_ABA, function()
+		return aberto
+	end)
 end
 
 local ABAS: { Aba } = {
-	{ id = "Status", nome = "STATUS", montar = montarStatus },
 	{ id = "Inventario", nome = "INVENTÁRIO", montar = montarInventario },
+	{ id = "Status", nome = "STATUS", montar = montarStatus },
 }
 
 --------------------------------------------------------------------------------
@@ -174,21 +142,24 @@ local ABAS: { Aba } = {
 --------------------------------------------------------------------------------
 
 local function montarPersonagem(fundo: Frame): any
-	local moldura = cartao(fundo, "Moldura", UDim2.fromOffset(MARGEM, MARGEM), UDim2.fromOffset(COLUNA, 344))
+	local coluna = quadro(fundo, "Personagem", UDim2.fromOffset(MARGEM, MARGEM), UDim2.fromOffset(COLUNA, ALTURA_ABA), EstiloMenu.PEDRA)
+	coluna.BackgroundTransparency = 1
+	EstiloMenu.titulo(coluna, "EQUIPAMENTO", 0, COLUNA)
+	TelaInventario.montarEquipamento(coluna, COLUNA, 34, CASA, PASSO)
+
+	local moldura = cartao(coluna, "Moldura", UDim2.fromOffset(CASA + 14, 34), UDim2.fromOffset(COLUNA - (CASA + 14) * 2, PASSO * 3 - 18))
 	-- Chão de pedra, para o personagem não flutuar
-	quadro(moldura, "Chao", UDim2.new(0, 0, 1, -58), UDim2.new(1, 0, 0, 58), Blocos.PEDRA.lado)
-	quadro(moldura, "BeiraDoChao", UDim2.new(0, 0, 1, -58), UDim2.new(1, 0, 0, 5), Blocos.PEDRA.base)
+	quadro(moldura, "Chao", UDim2.new(0, 0, 1, -76), UDim2.new(1, 0, 0, 76), Blocos.PEDRA.lado)
+	quadro(moldura, "BeiraDoChao", UDim2.new(0, 0, 1, -76), UDim2.new(1, 0, 0, 5), Blocos.PEDRA.base)
 	local retrato = Retrato.novo(moldura)
 
-	local coluna = quadro(fundo, "Progresso", UDim2.fromOffset(MARGEM, 376), UDim2.fromOffset(COLUNA, 124), COR_PAINEL)
-	coluna.BackgroundTransparency = 1
-	local nome = escrever(coluna, "Nome", jogador.DisplayName, 20, UDim2.new(), UDim2.new(1, 0, 0, 24), Enum.TextXAlignment.Center)
+	local nome = escrever(coluna, "Nome", jogador.DisplayName, 20, UDim2.fromOffset(0, 432), UDim2.fromOffset(COLUNA - 130, 28))
 	nome.TextTruncate = Enum.TextTruncate.AtEnd
-	local nivel = escrever(coluna, "Nivel", "", 32, UDim2.fromOffset(0, 28), UDim2.new(1, 0, 0, 32), Enum.TextXAlignment.Center)
-	nivel.TextColor3 = COR_OURO
-	local encher = barra(coluna, "EXP", UDim2.fromOffset(0, 66), UDim2.new(1, 0, 0, 34), COR_OURO, 16)
-	local falta = escrever(coluna, "Falta", "", 13, UDim2.fromOffset(0, 106), UDim2.new(1, 0, 0, 16), Enum.TextXAlignment.Center)
-	falta.TextColor3 = COR_APAGADO
+	local nivel = escrever(coluna, "Nivel", "", 28, UDim2.fromOffset(COLUNA - 130, 432), UDim2.fromOffset(130, 28), Enum.TextXAlignment.Right)
+	nivel.TextColor3 = EstiloMenu.OURO
+	local encher = barra(coluna, "EXP", UDim2.fromOffset(0, 468), UDim2.fromOffset(COLUNA, 36), EstiloMenu.OURO, 16)
+	local falta = escrever(coluna, "Falta", "", 13, UDim2.fromOffset(0, 512), UDim2.fromOffset(COLUNA, 16), Enum.TextXAlignment.Center)
+	falta.TextColor3 = EstiloMenu.APAGADO
 	acompanhar({ "LVL", "EXP" }, function()
 		local lvl, exp = math.floor(valor("LVL")), math.floor(valor("EXP"))
 		local meta = RPGConfig.ExpParaSubir(lvl)
@@ -252,17 +223,10 @@ local function montar()
 		MenuJogo.fechar()
 	end)
 
-	local painel = quadro(corpo, "Painel", UDim2.fromOffset(0, ALTURA_ABAS), UDim2.fromOffset(LARGURA, ALTURA), Blocos.ESCURO)
-	painel.BackgroundTransparency = 1
-	painel.Active = true -- clicar no painel não passa para o jogo
-	quadro(painel, "Contorno", UDim2.fromOffset(-5, -5), UDim2.new(1, 10, 1, 18), Blocos.ESCURO)
-	quadro(painel, "Lado", UDim2.fromOffset(0, 8), UDim2.fromScale(1, 1), Blocos.MADEIRA.lado)
-	local fundo = quadro(painel, "Fundo", UDim2.new(), UDim2.fromScale(1, 1), COR_PAINEL)
-	Blocos.relevo(fundo, 5)
-
+	local fundo = EstiloMenu.painel(corpo, UDim2.fromOffset(0, ALTURA_ABAS), LARGURA, ALTURA)
 	tela.retrato = montarPersonagem(fundo)
 	for _, aba in ABAS do
-		local pagina = quadro(fundo, aba.id, UDim2.fromOffset(COLUNA + MARGEM * 2, MARGEM), UDim2.fromOffset(LARGURA_ABA, ALTURA - MARGEM * 2), COR_PAINEL)
+		local pagina = quadro(fundo, aba.id, UDim2.fromOffset(MARGEM + COLUNA + VAO, MARGEM), UDim2.fromOffset(LARGURA_ABA, ALTURA_ABA), EstiloMenu.PEDRA)
 		pagina.BackgroundTransparency = 1
 		tela.paginas[aba.id] = pagina
 		aba.montar(pagina)
@@ -270,7 +234,7 @@ local function montar()
 
 	local function ajustar()
 		local area = gui.AbsoluteSize
-		escala.Scale = math.clamp(math.min(area.Y / 660, area.X / 960), 0.3, 2.5)
+		escala.Scale = math.clamp(math.min(area.Y / 740, area.X / 1170), 0.3, 2.5)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajustar)
 	gui.Parent = jogador:WaitForChild("PlayerGui")
@@ -295,9 +259,15 @@ function MenuJogo.abrir()
 		montar()
 	end
 
+	local function mudouInventario()
+		TelaInventario.atualizar()
+		tela.retrato:vestir(TelaInventario.equipados())
+	end
 	tela.retrato:recomecar()
-	tela.retrato:vestir()
+	mudouInventario()
 	tela.retrato:atualizar(0)
+	-- Antes dos leitores: os status mostram o bônus do que acabou de ser lido
+	table.insert(conexoes, jogador:GetAttributeChangedSignal("Inventario"):Connect(mudouInventario))
 	for _, leitor in leitores do
 		leitor.mostrar()
 		for _, nome in leitor.nomes do
@@ -305,16 +275,18 @@ function MenuJogo.abrir()
 		end
 	end
 	table.insert(conexoes, jogador:GetAttributeChangedSignal("Visual"):Connect(function()
-		tela.retrato:vestir()
+		tela.retrato:vestir(TelaInventario.equipados())
 	end))
 	table.insert(conexoes, RunService.PreRender:Connect(function(dt)
 		tela.retrato:atualizar(dt)
 	end))
 	table.insert(conexoes, UserInputService.InputChanged:Connect(function(input)
 		tela.retrato:moveu(input)
+		TelaInventario.moveu(input)
 	end))
 	table.insert(conexoes, UserInputService.InputEnded:Connect(function(input)
 		tela.retrato:soltou(input)
+		TelaInventario.soltou(input)
 	end))
 
 	tela.gui.Enabled = true
@@ -327,6 +299,7 @@ function MenuJogo.fechar()
 		return
 	end
 	aberto = false
+	TelaInventario.fechar()
 	for _, conexao in conexoes do
 		conexao:Disconnect()
 	end

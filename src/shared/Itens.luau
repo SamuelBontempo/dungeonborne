@@ -1,0 +1,176 @@
+--!strict
+-- Itens: catálogo de tudo que existe no inventário. O menu, a validação do servidor e o personagem
+-- saem desta lista.
+-- Item novo = uma entrada em LISTA e, se ele tiver modelo, um arquivo em Equipamentos:
+--   * peça de vestir: pastas com o nome do membro (Head, Torso, Left Arm...) e, nas peças,
+--     RelativeCFrame em relação a ele (igual às peças de customização);
+--   * arma: um Model com a peça "Cabo" na origem e a ponta para +Y.
+-- O desenho do item no menu é o próprio modelo em 3D: não precisa de ícone.
+
+export type Espaco = {
+	id: string,
+	nome: string,
+}
+
+export type Raridade = {
+	nome: string,
+	cor: Color3,
+}
+
+export type Item = {
+	nome: string,
+	descricao: string,
+	raridade: string,
+	espaco: string?, -- onde se equipa (ESPACOS); nil = não se equipa
+	modelo: string?, -- nome em Equipamentos
+	bonus: { [string]: number }?, -- atributos do RPGConfig (STR, END, INT, DEX, AGI, LCK)
+	arma: boolean?, -- na mão direita: só aparece ao sacar (R), animada pelo Saque
+	cobre: { string }?, -- partes do visual que somem com ele: "Hair" e "Boots"
+	vista: Vector3?, -- de que lado o menu mostra o modelo; nil = de frente, um pouco de cima
+	pilha: number?, -- quantos cabem em um espaço da mochila (nil = 1)
+}
+
+local Itens = {}
+
+-- Na ordem em que aparecem no menu: os três primeiros à esquerda do personagem, o resto à direita
+Itens.ESPACOS = table.freeze({
+	{ id = "Cabeca", nome = "CABEÇA" },
+	{ id = "Torso", nome = "TORSO" },
+	{ id = "Botas", nome = "BOTAS" },
+	{ id = "Acessorio", nome = "ACESSÓRIO" },
+	{ id = "MaoDireita", nome = "MÃO DIR." },
+	{ id = "MaoEsquerda", nome = "MÃO ESQ." },
+}) :: { Espaco }
+
+Itens.RARIDADES = table.freeze({
+	Comum = { nome = "COMUM", cor = Color3.fromHex("9AA0B4") },
+	Incomum = { nome = "INCOMUM", cor = Color3.fromHex("5FB548") },
+	Raro = { nome = "RARO", cor = Color3.fromHex("3E8FE0") },
+	Epico = { nome = "ÉPICO", cor = Color3.fromHex("A45BE0") },
+	Lendario = { nome = "LENDÁRIO", cor = Color3.fromHex("F0A52E") },
+}) :: { [string]: Raridade }
+
+local LISTA: { [string]: Item } = {
+	EspadaMedieval = {
+		nome = "ESPADA MEDIEVAL",
+		descricao = "Aço simples e bem equilibrado. Aperte R para sacar.",
+		raridade = "Comum",
+		espaco = "MaoDireita",
+		modelo = "EspadaMedieval",
+		bonus = { STR = 2 },
+		arma = true,
+	},
+	EscudoMadeira = {
+		nome = "ESCUDO DE MADEIRA",
+		descricao = "Tábuas de carvalho presas com ferro.",
+		raridade = "Comum",
+		espaco = "MaoEsquerda",
+		modelo = "EscudoMadeira",
+		vista = Vector3.new(-1, 0.2, -0.45),
+		bonus = { END = 2 },
+	},
+	ElmoFerro = {
+		nome = "ELMO DE FERRO",
+		descricao = "Pesado, mas já salvou muita cabeça.",
+		raridade = "Comum",
+		espaco = "Cabeca",
+		modelo = "ElmoFerro",
+		bonus = { END = 2 },
+		cobre = { "Hair" },
+	},
+	TiaraSafira = {
+		nome = "TIARA DE SAFIRA",
+		descricao = "A pedra brilha quando há magia por perto.",
+		raridade = "Raro",
+		espaco = "Cabeca",
+		modelo = "TiaraSafira",
+		bonus = { INT = 4, LCK = 1 },
+	},
+	PeitoralFerro = {
+		nome = "PEITORAL DE FERRO",
+		descricao = "Placas da antiga guarda da masmorra.",
+		raridade = "Incomum",
+		espaco = "Torso",
+		modelo = "PeitoralFerro",
+		bonus = { END = 5, AGI = -1 },
+	},
+	GrevasFerro = {
+		nome = "GREVAS DE FERRO",
+		descricao = "Protegem a canela e anunciam a sua chegada.",
+		raridade = "Comum",
+		espaco = "Botas",
+		modelo = "GrevasFerro",
+		bonus = { END = 2 },
+		cobre = { "Boots" },
+	},
+	BotasGuardaReal = {
+		nome = "BOTAS DA GUARDA REAL",
+		descricao = "Feitas para marchar, melhores para correr.",
+		raridade = "Raro",
+		espaco = "Botas",
+		modelo = "BotasGuardaReal",
+		bonus = { END = 2, AGI = 3 },
+		cobre = { "Boots" },
+	},
+	SapatosMago = {
+		nome = "SAPATOS DE MAGO",
+		descricao = "As runas esquentam os pés no inverno.",
+		raridade = "Incomum",
+		espaco = "Botas",
+		modelo = "SapatosMago",
+		bonus = { INT = 3 },
+		cobre = { "Boots" },
+	},
+	BraceleteSorte = {
+		nome = "BRACELETE DA SORTE",
+		descricao = "Ninguém sabe se funciona. Ninguém tira para testar.",
+		raridade = "Incomum",
+		espaco = "Acessorio",
+		modelo = "BraceleteSorte",
+		vista = Vector3.new(1, 0.7, -0.6),
+		bonus = { LCK = 3 },
+	},
+}
+
+-- O que todo jogador novo recebe. Provisório, para testar: quando houver loot ou loja, deixar só a
+-- espada
+Itens.KIT_INICIAL = table.freeze({
+	equipados = { MaoDireita = "EspadaMedieval" } :: { [string]: string },
+	mochila = {
+		"ElmoFerro", "PeitoralFerro", "GrevasFerro", "BraceleteSorte", "EscudoMadeira",
+		"TiaraSafira", "BotasGuardaReal", "SapatosMago",
+	},
+})
+
+function Itens.obter(id: any): Item?
+	return if type(id) == "string" then LISTA[id] else nil
+end
+
+function Itens.nomeDoEspaco(id: string): string
+	for _, espaco in Itens.ESPACOS do
+		if espaco.id == id then
+			return espaco.nome
+		end
+	end
+	return ""
+end
+
+function Itens.cor(id: string): Color3
+	local item = LISTA[id]
+	local raridade = item and Itens.RARIDADES[item.raridade]
+	return (raridade or Itens.RARIDADES.Comum).cor
+end
+
+-- Soma dos bônus de tudo que está equipado
+function Itens.somarBonus(equipados: { [string]: string }): { [string]: number }
+	local soma: { [string]: number } = {}
+	for _, id in equipados do
+		local item = LISTA[id]
+		for nome, valor in (item and item.bonus or {}) :: { [string]: number } do
+			soma[nome] = (soma[nome] or 0) + valor
+		end
+	end
+	return soma
+end
+
+return Itens
