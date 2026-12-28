@@ -4,6 +4,11 @@
 -- "Atingido" são contadores, cada mudança é uma reação.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local CustosVigor = require(ReplicatedStorage:WaitForChild("CustosVigor")) :: any
+local InventarioService = require(script.Parent:WaitForChild("InventarioService")) :: any
+local VigorService = require(script.Parent:WaitForChild("VigorService")) :: any
 
 local Combate = {}
 
@@ -31,7 +36,18 @@ function Combate.bloqueia(alvo: Model, origem: Vector3): boolean
 	return ate.Unit:Dot(olhar.Unit) >= math.cos(math.rad(ANGULO_BLOQUEIO))
 end
 
--- Aplica o golpe. Um golpe pesado abre a defesa e acerta com o dano inteiro
+-- O jogador paga em SP o golpe que segurou. Devolve false se o SP não deu para segurar inteiro
+local function pagarBloqueio(jogador: Player?, dano: number): boolean
+	if not jogador then
+		return true -- bonecos não têm SP
+	end
+	local custo = dano * CustosVigor.doBloqueio(InventarioService.equipados(jogador))
+	local _, coube = VigorService.gastar(jogador, custo)
+	return coube
+end
+
+-- Aplica o golpe. Um golpe pesado abre a defesa e acerta com o dano inteiro. Sem SP para segurar um
+-- golpe comum o bloqueio ainda reduz o dano dele, mas a defesa abre
 function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: boolean?): (number, Resultado)
 	local humanoid = alvo:FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 or dano <= 0 then
@@ -43,7 +59,11 @@ function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: 
 	end
 	local resultado: Resultado = "Normal"
 	if Combate.bloqueia(alvo, origem) then
-		if pesado then
+		local aguentou = pesado or pagarBloqueio(jogador, dano)
+		if not pesado then
+			dano *= 1 - REDUCAO_BLOQUEIO
+		end
+		if pesado or not aguentou then
 			resultado = "Quebrou"
 			alvo:SetAttribute("Bloqueando", false)
 			alvo:SetAttribute("Atordoado", true)
@@ -56,7 +76,6 @@ function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: 
 			end)
 		else
 			resultado = "Bloqueado"
-			dano *= 1 - REDUCAO_BLOQUEIO
 			somar(alvo, "ImpactoBloqueio")
 		end
 	end

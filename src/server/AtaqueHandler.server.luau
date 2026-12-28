@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Andamentos = require(script.Parent:WaitForChild("Andamentos")) :: any
 local Combate = require(script.Parent:WaitForChild("Combate")) :: any
+local VigorService = require(script.Parent:WaitForChild("VigorService")) :: any
 local Cadencia = require(ReplicatedStorage:WaitForChild("Cadencia")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
 
@@ -53,12 +54,14 @@ local function comecar(jogador: Player, personagem: Model, id: any, frente: any,
 	folegos[jogador] = folego
 	if noComeco then
 		Cadencia.desfazer(folego)
+		VigorService.devolver(jogador, anterior.vigor)
+		anterior.vigor = 0
 	end
-	if not Cadencia.pode(folego, golpe.pesado == true, FOLGA_CADENCIA) then
+	if not Cadencia.pode(folego, golpe.pesado == true, FOLGA_CADENCIA) or not VigorService.pode(jogador) then
 		return
 	end
 	Cadencia.registrar(folego, golpe)
-	Andamentos.iniciar(jogador, golpe)
+	Andamentos.iniciar(jogador, golpe, (VigorService.gastar(jogador, golpe.vigor)))
 	personagem:SetAttribute("Bloqueando", false)
 	avisarOutros(jogador, "Golpe", personagem, id, componente(frente), componente(lado))
 end

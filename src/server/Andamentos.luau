@@ -14,6 +14,7 @@ export type Andamento = {
 	carregaDesde: number?,
 	carga: number, -- 0 a 1
 	cancelado: boolean?,
+	vigor: number, -- SP que ele gastou, para devolver se for trocado pelo golpe do passo
 }
 
 local andamentos: { [Player]: Andamento } = {}
@@ -24,8 +25,8 @@ function Andamentos.de(jogador: Player): Andamento?
 	return andamentos[jogador]
 end
 
-function Andamentos.iniciar(jogador: Player, golpe: any)
-	andamentos[jogador] = { golpe = golpe, inicio = os.clock(), atingidos = {}, carga = 0 }
+function Andamentos.iniciar(jogador: Player, golpe: any, vigor: number)
+	andamentos[jogador] = { golpe = golpe, inicio = os.clock(), atingidos = {}, carga = 0, vigor = vigor }
 end
 
 -- Continua registrado, porque o golpe do passo precisa saber qual ele substituiu, mas não acerta mais

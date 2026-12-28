@@ -129,6 +129,12 @@ function InventarioService.tirar(player: Player, id: string, n: number?): boolea
 	return true
 end
 
+-- O que está vestido, por espaço ({ MaoEsquerda = "EscudoMadeira", ... }). Só para ler
+function InventarioService.equipados(player: Player): { [string]: string }?
+	local sessao = sessaoPronta(player)
+	return if sessao then sessao.dados.equipados else nil
+end
+
 function InventarioService.contar(player: Player, id: string): number
 	local sessao = sessaoPronta(player)
 	return if sessao then Inventario.contar(sessao.dados, id) else 0

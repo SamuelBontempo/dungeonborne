@@ -32,6 +32,7 @@ local BRONZE = Color3.fromHex("7A5A2A") -- moldura e enfeites apagados
 local ENCHER = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 -- O que foi perdido fica claro por um instante antes de escorrer
 local ESCORRER = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.4)
+local AOS_POUCOS = 0.02 -- parte da barra: uma queda menor que esta não deixa rastro
 local RAPIDEZ = 5 -- a linha do EXP alcança o valor certo nesse ritmo
 local MINIMO = 0.12 -- voltas por segundo, para o fim do caminho não se arrastar
 local PULO = 3 -- diferença de níveis a partir da qual não vale animar
@@ -114,14 +115,23 @@ local function novaBarra(info: any): (number) -> ()
 	end
 	enfeite(Vector2.new(inicio + info.largura, meio), info.altura / 2 + 3, 2)
 
+	local antes = 0
+	local escorrendo: Tween? = nil
 	return function(fracao: number)
 		local tamanho = UDim2.fromScale(math.clamp(fracao, 0, 1), 1)
 		ponta.Visible = fracao > 0
-		if tamanho.X.Scale > perdido.Size.X.Scale then
-			perdido.Size = tamanho
-		end
 		TweenService:Create(cheia, ENCHER, { Size = tamanho }):Play()
-		TweenService:Create(perdido, ESCORRER, { Size = tamanho }):Play()
+		local caiu = antes - tamanho.X.Scale
+		antes = tamanho.X.Scale
+		if caiu > AOS_POUCOS then
+			perdido.Size = UDim2.fromScale(math.max(perdido.Size.X.Scale, antes + caiu), 1)
+			local tween = TweenService:Create(perdido, ESCORRER, { Size = tamanho })
+			tween:Play()
+			escorrendo = tween
+		elseif not escorrendo or escorrendo.PlaybackState == Enum.PlaybackState.Completed then
+			-- Subindo, ou descendo aos poucos como na corrida: acompanha, sem deixar rastro claro
+			TweenService:Create(perdido, ENCHER, { Size = tamanho }):Play()
+		end
 	end
 end
 

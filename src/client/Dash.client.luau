@@ -26,6 +26,8 @@ local Passo = require(script.Parent:WaitForChild("Passo")) :: any
 local Saque = require(script.Parent:WaitForChild("Saque")) :: any
 local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 local Giro = require(script.Parent:WaitForChild("Giro")) :: any
+local Vigor = require(script.Parent:WaitForChild("Vigor")) :: any
+local CustosVigor = require(ReplicatedStorage:WaitForChild("CustosVigor")) :: any
 local jogador = Players.LocalPlayer
 local evento = ReplicatedStorage:WaitForChild("DashEvent") :: RemoteEvent
 
@@ -55,6 +57,10 @@ local function comecar()
 	local clicouJunto = tGolpe and tGolpe < math.min(JUNTOS, golpe.impacto[1]) and not golpe.dePasso and not golpe.pesado
 	-- Carregando o pesado dá para desistir com o dash
 	if tGolpe and not clicouJunto and not Golpe.carregando(personagem) and tGolpe < (if golpe.dePasso then golpe.encadeia else golpe.impacto[2]) then
+		return
+	end
+	-- No Q junto do clique o golpe que mal começou devolve o SP dele
+	if not clicouJunto and not Vigor.pode() then
 		return
 	end
 	if tGolpe then
@@ -94,6 +100,7 @@ local function comecar()
 		movimento = if olhar then Passo else Rolamento, olhar = olhar,
 	}
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+	Vigor.gastar(if olhar then CustosVigor.PASSO else CustosVigor.ROLAMENTO)
 	if olhar then
 		local frente = direcao:Dot(olhar)
 		local lado = direcao:Dot(olhar:Cross(Vector3.yAxis))
