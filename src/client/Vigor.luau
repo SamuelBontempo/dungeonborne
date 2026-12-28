@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CustosVigor = require(ReplicatedStorage:WaitForChild("CustosVigor")) :: any
+local Ofegante = require(script.Parent:WaitForChild("Ofegante")) :: any
 
 local VALIDADE = 0.6 -- segundos que um gasto espera o servidor confirmar
 
@@ -25,8 +26,16 @@ jogador:GetAttributeChangedSignal("SP"):Connect(function()
 	visto = novo
 end)
 
+-- Ofegante: só dá para andar
+function Vigor.ofegante(): boolean
+	return jogador.Character ~= nil and Ofegante.ativo(jogador.Character)
+end
+
 -- Antes de os status carregarem não há SP para conferir: tudo vale
 function Vigor.tem(quanto: number): boolean
+	if Vigor.ofegante() then
+		return false
+	end
 	if not visto then
 		return true
 	end

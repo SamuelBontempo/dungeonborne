@@ -18,6 +18,7 @@ local EstiloMenu = require(script.Parent:WaitForChild("EstiloMenu")) :: any
 local IconeMira = require(script.Parent:WaitForChild("IconeMira")) :: any
 local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
 local MenuJogo = require(script.Parent:WaitForChild("MenuJogo")) :: any
+local Vigor = require(script.Parent:WaitForChild("Vigor")) :: any
 
 local RAIO = 60 -- do centro do losango até a linha do EXP, em 1080p
 local FORA, DENTRO = RAIO + 7, RAIO - 8 -- as duas molduras: a linha do EXP corre entre elas
@@ -28,6 +29,7 @@ local BARRAS = {
 	{ nome = "MP", y = 2, largura = 270, altura = 14 },
 	{ nome = "SP", y = 22, largura = 205, altura = 10 },
 }
+local EXAUSTO = Color3.fromHex("B8352A") -- a barra de vigor enquanto o personagem está ofegante
 local BRONZE = Color3.fromHex("7A5A2A") -- moldura e enfeites apagados
 local ENCHER = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 -- O que foi perdido fica claro por um instante antes de escorrer
@@ -64,11 +66,12 @@ local function losango(nome: string, centro: Vector2, raio: number, cor: Color3,
 end
 
 -- Cor de cima e de baixo, para a peça parecer metal ou pedra e não um quadro liso
-local function sombrear(pai: Instance, giro: number, cima: Color3, baixo: Color3)
+local function sombrear(pai: Instance, giro: number, cima: Color3, baixo: Color3): UIGradient
 	local g = Instance.new("UIGradient")
 	g.Rotation = giro
 	g.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, cima), ColorSequenceKeypoint.new(1, baixo) })
 	g.Parent = pai
+	return g
 end
 
 -- O losango da mira: contorno escuro, aro dourado e um ponto no meio. Devolve a função que acende
@@ -89,8 +92,8 @@ end
 
 local CLARO = Color3.new(1, 1, 1)
 
-local function novaBarra(info: any): (number) -> ()
-	local cor = EstiloMenu.VITAIS[info.nome]
+-- Devolve a função que muda a fração cheia e a que troca a cor
+local function novaBarra(info: any): ((number) -> (), (Color3) -> ())
 	-- Começa na beirada do losango, que fica por cima e esconde a quina
 	local inicio = CENTRO.X + FORA - math.abs(info.y) - info.altura / 2
 	local meio = CENTRO.Y + info.y
@@ -101,13 +104,13 @@ local function novaBarra(info: any): (number) -> ()
 	local fundo = quadro(aro, "Fundo", UDim2.fromOffset(0, 2), UDim2.new(1, 0, 1, -4), CLARO)
 	sombrear(fundo, 90, Color3.fromHex("0B0908"), Color3.fromHex("2A251D"))
 
-	local perdido = quadro(fundo, "Perdido", UDim2.new(), UDim2.fromScale(0, 1), cor:Lerp(EstiloMenu.LUZ, 0.7))
+	local perdido = quadro(fundo, "Perdido", UDim2.new(), UDim2.fromScale(0, 1), CLARO)
 	local cheia = quadro(fundo, "Cheia", UDim2.new(), UDim2.fromScale(0, 1), CLARO)
-	sombrear(cheia, 90, cor:Lerp(CLARO, 0.12), cor:Lerp(Color3.new(), 0.45))
+	local volume = sombrear(cheia, 90, CLARO, CLARO)
 	local reflexo = quadro(cheia, "Reflexo", UDim2.fromScale(0, 0.12), UDim2.fromScale(1, 0.24), CLARO)
 	reflexo.BackgroundTransparency = 0.68
 	-- Fio de luz onde a barra termina
-	local ponta = quadro(cheia, "Ponta", UDim2.fromScale(1, 0), UDim2.new(0, 2, 1, 0), cor:Lerp(CLARO, 0.7))
+	local ponta = quadro(cheia, "Ponta", UDim2.fromScale(1, 0), UDim2.new(0, 2, 1, 0), CLARO)
 	ponta.AnchorPoint = Vector2.new(1, 0)
 	for quarto = 1, 3 do
 		local marca = quadro(fundo, "Marca", UDim2.fromScale(quarto / 4, 0), UDim2.new(0, 2, 1, 0), IconeMira.ESCURO)
@@ -115,9 +118,16 @@ local function novaBarra(info: any): (number) -> ()
 	end
 	enfeite(Vector2.new(inicio + info.largura, meio), info.altura / 2 + 3, 2)
 
+	local function pintar(cor: Color3)
+		perdido.BackgroundColor3 = cor:Lerp(EstiloMenu.LUZ, 0.7)
+		volume.Color = ColorSequence.new(cor:Lerp(CLARO, 0.12), cor:Lerp(Color3.new(), 0.45))
+		ponta.BackgroundColor3 = cor:Lerp(CLARO, 0.7)
+	end
+	pintar(EstiloMenu.VITAIS[info.nome])
+
 	local antes = 0
 	local escorrendo: Tween? = nil
-	return function(fracao: number)
+	local function encher(fracao: number)
 		local tamanho = UDim2.fromScale(math.clamp(fracao, 0, 1), 1)
 		ponta.Visible = fracao > 0
 		TweenService:Create(cheia, ENCHER, { Size = tamanho }):Play()
@@ -133,10 +143,17 @@ local function novaBarra(info: any): (number) -> ()
 			TweenService:Create(perdido, ENCHER, { Size = tamanho }):Play()
 		end
 	end
+	return encher, pintar
 end
 
+local pintarVigor: ((Color3) -> ())? = nil
+local exausto = false
+
 for _, info in BARRAS do
-	local encher = novaBarra(info)
+	local encher, pintar = novaBarra(info)
+	if info.nome == "SP" then
+		pintarVigor = pintar
+	end
 	local maximo = "Max" .. info.nome
 	local function mostrar()
 		local atual, total = jogador:GetAttribute(info.nome), jogador:GetAttribute(maximo)
@@ -303,6 +320,11 @@ RunService.PreRender:Connect(function(dt)
 	gui.Enabled = jogador:GetAttribute("NoMenu") == false and not MenuInicial.aberto() and not MenuJogo.aberto()
 	if gui.Enabled then
 		animarNivel(dt)
+	end
+	local agora = Vigor.ofegante()
+	if agora ~= exausto and pintarVigor then
+		exausto = agora
+		pintarVigor(if agora then EXAUSTO else EstiloMenu.VITAIS.SP)
 	end
 end)
 
