@@ -515,6 +515,17 @@ function TelaInventario.atualizar()
 	escolher(agora)
 end
 
+-- Ao abrir o menu já aparece o detalhe de um item: a arma ou, sem ela, o primeiro que houver
+function TelaInventario.escolherPrimeiro()
+	local primeira: Casa? = nil
+	for _, casa in casas do
+		if casa.id and (not primeira or casa.espaco == "MaoDireita") then
+			primeira = casa
+		end
+	end
+	escolher(primeira)
+end
+
 function TelaInventario.fechar()
 	cancelarArrasto()
 	ultimoClique = nil
