@@ -1,24 +1,33 @@
 --!strict
--- BrilhoEspada: luz vermelha na ponta da espada nos golpes pesados: a brasa que cresce enquanto
--- carrega, o estouro da carga máxima e a piscada de quando o golpe vai sair. Quem chama é o Saque.
+-- BrilhoEspada: brasa discreta na lâmina durante os golpes pesados. Enquanto carrega, o vinco
+-- acende da guarda até a ponta; na carga máxima e na hora de o golpe sair, a ponta dá um lampejo
+-- fino. Quem chama é o Saque.
 
-local ALTURA = 3.5 -- ponta da lâmina, a partir do cabo
-local PISCADA = 0.17 -- segundos
-local ESTOURO = 0.26
-local VERMELHO = Color3.fromHex("FF2A1F")
-local CLARO = Color3.fromHex("FFD9CC")
+local PONTA = 3.5 -- ponta da lâmina, a partir do cabo
+local VINCO_BASE, VINCO_TOPO = 1.12, 3.02 -- trecho do vinco que acende
+local LAMPEJO = 0.2 -- segundos
+local APAGA = 0.28 -- segundos que o vinco leva para apagar
+local BRASA = Color3.fromHex("C8281E")
+local QUENTE = Color3.fromHex("FF7A5C")
+local LUZ = 0.7
 
 local BrilhoEspada = {}
 BrilhoEspada.__index = BrilhoEspada
 
-local function quadrado(pai: Instance, largura: number, altura: number, cor: Color3, giro: number): Frame
+-- Traço fino que some nas duas extremidades
+local function traco(pai: Instance, largura: number, altura: number, cor: Color3, giro: number): Frame
 	local frame = Instance.new("Frame")
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	frame.Position = UDim2.fromScale(0.5, 0.5)
 	frame.Size = UDim2.fromScale(largura, altura)
 	frame.BackgroundColor3 = cor
 	frame.BorderSizePixel = 0
-	frame.Rotation = giro
+	local some = Instance.new("UIGradient")
+	some.Rotation = giro
+	some.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1),
+	})
+	some.Parent = frame
 	frame.Parent = pai
 	return frame
 end
@@ -26,53 +35,85 @@ end
 function BrilhoEspada.novo(cabo: BasePart)
 	local ponta = Instance.new("Attachment")
 	ponta.Name = "PontaBrilho"
-	ponta.Position = Vector3.new(0, ALTURA, 0)
+	ponta.Position = Vector3.new(0, PONTA, 0)
 	ponta.Parent = cabo
 
-	-- Um losango com quatro raios finos, sempre de frente para a câmera
 	local tela = Instance.new("BillboardGui")
-	tela.Name = "Brilho"
+	tela.Name = "Lampejo"
 	tela.LightInfluence = 0
 	tela.Enabled = false
 	tela.Parent = ponta
-	local raios = {
-		quadrado(tela, 1, 0.07, VERMELHO, 0), quadrado(tela, 0.07, 1, VERMELHO, 0),
-		quadrado(tela, 0.7, 0.035, CLARO, 0), quadrado(tela, 0.035, 0.7, CLARO, 0),
-	}
-	local brasa = { quadrado(tela, 0.34, 0.34, VERMELHO, 45), quadrado(tela, 0.17, 0.17, CLARO, 45) }
+	local tracos = { traco(tela, 1, 0.07, QUENTE, 0), traco(tela, 0.07, 1, QUENTE, 90) }
+
+	local vinco = Instance.new("Part")
+	vinco.Name = "Brasa"
+	vinco.Color = BRASA
+	vinco.Material = Enum.Material.Neon
+	vinco.Transparency = 1
+	vinco.CanCollide = false
+	vinco.CanTouch = false
+	vinco.CanQuery = false
+	vinco.CastShadow = false
+	vinco.Massless = true
+	vinco.Size = Vector3.new(0.07, 0.05, 0.245) -- um fio acima do vinco da lâmina
+	local solda = Instance.new("Weld")
+	solda.Part0 = cabo
+	solda.Part1 = vinco
+	solda.Parent = vinco
+	vinco.Parent = cabo.Parent
 
 	local luz = Instance.new("PointLight")
-	luz.Color = VERMELHO
-	luz.Range = 6
+	luz.Color = BRASA
+	luz.Range = 5
 	luz.Brightness = 0
 	luz.Parent = ponta
-	return setmetatable({ tela = tela, raios = raios, brasa = brasa, luz = luz }, BrilhoEspada)
+	return setmetatable({
+		tela = tela, tracos = tracos, vinco = vinco, solda = solda, luz = luz,
+		aceso = 0, comprimento = 0, relogio = os.clock(),
+	}, BrilhoEspada)
 end
 
 -- carga: 0 a 1. desdeCheia e desdeSaida: segundos desde a carga máxima e desde que o golpe começou
 -- a sair (nil se ainda não)
 function BrilhoEspada.atualizar(self: any, carga: number, desdeCheia: number?, desdeSaida: number?)
-	local tamanho, raio, forca = 0, 0, 0
-	if desdeSaida and desdeSaida < PISCADA then
-		-- Abre em um quadro ou dois e fecha devagar
-		local k = desdeSaida / PISCADA
-		local abre = math.min(k / 0.2, 1) * (1 - math.max(k - 0.2, 0) / 0.8)
-		tamanho, raio, forca = 1.2 + 1.1 * abre, 1 - abre, abre
-	elseif desdeCheia then
-		local estouro = math.clamp(1 - desdeCheia / ESTOURO, 0, 1)
-		local pulso = 0.5 + 0.5 * math.sin(desdeCheia * 26)
-		tamanho = 1.7 + 0.25 * pulso + 2 * estouro * estouro
-		raio, forca = 0.45 * (1 - estouro), 0.65 + 0.2 * pulso + estouro
-	elseif carga > 0 then
-		tamanho, raio, forca = 0.4 + 0.9 * carga, 1, 0.45 * carga
+	local agora = os.clock()
+	local dt = agora - self.relogio
+	self.relogio = agora
+
+	-- Vinco: cresce com a carga, respira devagar quando cheio e apaga aos poucos
+	if carga > 0 then
+		self.comprimento = 1 - (1 - carga) ^ 1.6
+		local respira = if desdeCheia then 0.12 * math.sin(desdeCheia * 7) else 0
+		self.aceso = math.min(carga * 4, 0.55 + 0.3 * carga) + respira
+	elseif desdeSaida and desdeSaida < LAMPEJO * 0.4 then
+		self.comprimento = 1
+		self.aceso = math.min(self.aceso + dt * 12, 0.85)
+	else
+		self.aceso = math.max(self.aceso - dt / APAGA, 0)
 	end
-	local visivel = tamanho > 0
-	self.tela.Enabled = visivel
-	self.luz.Brightness = forca * 1.6
-	if visivel then
+
+	-- Lampejo: abre rápido, fecha macio, uma vez só
+	local desde = desdeSaida or desdeCheia
+	local lampejo = 0
+	if desde and desde < LAMPEJO then
+		local k = desde / LAMPEJO
+		lampejo = if k < 0.25 then k / 0.25 else (1 - (k - 0.25) / 0.75) ^ 2
+	end
+
+	local vinco = self.vinco
+	vinco.Transparency = 1 - self.aceso
+	if self.aceso > 0 then
+		local altura = math.max((VINCO_TOPO - VINCO_BASE) * self.comprimento, 0.05)
+		vinco.Size = Vector3.new(vinco.Size.X, altura, vinco.Size.Z)
+		self.solda.C0 = CFrame.new(0, VINCO_BASE + altura / 2, 0)
+	end
+	self.luz.Brightness = LUZ * math.max(self.aceso * self.comprimento * 0.5, lampejo)
+	self.tela.Enabled = lampejo > 0
+	if lampejo > 0 then
+		local tamanho = 0.5 + 0.8 * lampejo
 		self.tela.Size = UDim2.fromScale(tamanho, tamanho)
-		for _, frame in self.raios do
-			frame.BackgroundTransparency = raio
+		for _, frame in self.tracos do
+			frame.BackgroundTransparency = 1 - 0.9 * lampejo
 		end
 	end
 end
