@@ -26,6 +26,7 @@ local PASSOU = 0.66 -- fim do arco do saque, com o braço aberto
 
 -- Mão a 0.72 do centro do braço. Sem giro no punho a lâmina aponta para a frente do braço
 -- (-Z), com o fio para cima e para baixo
+local SOLTA_LEVA = 0.3 -- segundos que a espada ainda fica para trás depois do passo
 local RASTRO = 0.13 -- segundos que o rastro do corte dura
 local PONTA = 3.5 -- altura da ponta da lâmina, a partir do cabo
 local MAO = CFrame.new(0, -0.72, 0)
@@ -51,6 +52,9 @@ type Estado = {
 	tras: Mola, -- braço indo para a posição de corrida, com a espada para trás
 	arrasto: Mola, -- a lâmina, que vai atrás do braço
 	alerta: Mola, -- andando de lado ou de costas: a espada fica entre o corpo e o adversário
+	noPasso: boolean, -- estava no meio de um passo no quadro anterior
+	leva: number, -- 0 a 1: passo que saiu da corrida e leva a espada para trás do corpo
+	soltaLeva: number, -- segundos até a corrida reassumir a espada depois do passo
 	embalo: number, -- balanço do braço direito, atrasado: é o que move a ponta da espada
 	quique: number, -- sobe e desce do corpo, também atrasado
 	pedido: boolean?, -- escolha do próprio jogador, sem esperar o servidor
@@ -78,6 +82,11 @@ for _, campo in CAMPOS_BRACOS do
 	dosBracos[campo] = true
 end
 
+-- Braço da espada e lâmina: no passo que sai da corrida eles continuam para trás
+local daEspada: { [string]: boolean } = {
+	armXR = true, armYR = true, armZR = true, laminaX = true, laminaY = true,
+}
+
 local estados: { [Model]: Estado } = setmetatable({}, { __mode = "k" }) :: any
 
 local function lerp(a: number, b: number, t: number): number
@@ -90,7 +99,7 @@ local function estadoDe(personagem: Model): Estado
 		return atual
 	end
 	local novo: Estado = {
-		progresso = 0, embalo = 0, quique = 0,
+		progresso = 0, embalo = 0, quique = 0, noPasso = false, leva = 0, soltaLeva = 0,
 		guarda = { valor = 1, velocidade = 0 }, tras = { valor = 0, velocidade = 0 },
 		arrasto = { valor = 0, velocidade = 0 }, alerta = { valor = 0, velocidade = 0 },
 		bloqueio = { valor = 0, velocidade = 0 }, impacto = { valor = 0, velocidade = 0 },
@@ -315,7 +324,20 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 	if instante then
 		-- Saindo da corrida, a espada vem de trás para a frente durante o passo, não de uma vez
 		local peso = Passo.peso(instante)
-		misturar(corpo, Passo.pose(personagem, instante), peso, peso * (1 - math.clamp(arrasto, 0, 1)))
+		-- A espada entra no passo um pouco depois das pernas, sem estalo
+		local entra = math.clamp(instante / 0.3, 0, 1)
+		local daVez = peso * (1 - math.clamp(arrasto, 0, 1)) * entra * entra * (3 - 2 * entra)
+		local passo = Passo.pose(personagem, instante)
+		if estado.leva > 0 then
+			-- Para a frente vindo da corrida, só o resto do corpo dá o passo: a espada vai no embalo
+			for campo in daEspada do
+				passo[campo] = lerp(passo[campo], corpo[campo], estado.leva)
+			end
+			passo.armXR = lerp(passo.armXR, -32, estado.leva)
+			passo.armZR = lerp(passo.armZR, 20, estado.leva)
+			daVez = lerp(daVez, peso, estado.leva)
+		end
+		misturar(corpo, passo, peso, daVez)
 	end
 	estado.ultimo = corpo
 	return corpo
@@ -348,12 +370,25 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 	local passo = if sacada then dt / TEMPO_SACAR else -dt / TEMPO_GUARDAR
 	local k = math.clamp(estado.progresso + passo, 0, 1)
 	estado.progresso = k
+	-- Durante o passo o Animacoes conta o corpo como parado; sem isto a espada sairia da posição de
+	-- corrida e voltaria. Vale até a corrida reassumir
+	local noPasso = Passo.instante(personagem) ~= nil
+	if noPasso and not estado.noPasso then
+		estado.leva = math.clamp(estado.tras.valor, 0, 1) * math.clamp((Passo.frente(personagem) - 0.1) / 0.5, 0, 1)
+		estado.soltaLeva = SOLTA_LEVA
+	elseif not noPasso and estado.leva > 0 then
+		estado.soltaLeva -= if mov.andando < 0.1 then dt * 3 else dt -- parou: volta logo para a guarda
+		if estado.soltaLeva <= 0 or Golpe.atual(personagem) then
+			estado.leva = 0
+		end
+	end
+	estado.noPasso = noPasso
 	-- Vindo da corrida, primeiro a espada volta para a frente e só depois sobe para a guarda
 	local livre = 1 - 0.75 * math.clamp(estado.arrasto.valor, 0, 1)
-	moverMola(estado.guarda, (1 - mov.andando) * (1 - mov.noAr) * livre, 110, 21, dt)
+	moverMola(estado.guarda, (1 - mov.andando) * (1 - mov.noAr) * livre * (1 - estado.leva), 110, 21, dt)
 	local paraFrente = math.clamp((mov.frente - 0.1) / 0.5, 0, 1)
-	moverMola(estado.tras, mov.correndo * mov.andando * paraFrente, 90, 19, dt)
-	moverMola(estado.alerta, (1 - paraFrente) * mov.andando * (1 - mov.noAr), 100, 20, dt)
+	moverMola(estado.tras, math.max(mov.correndo * mov.andando * paraFrente, estado.leva), 90, 19, dt)
+	moverMola(estado.alerta, (1 - paraFrente) * mov.andando * (1 - mov.noAr) * (1 - estado.leva), 100, 20, dt)
 	moverMola(estado.arrasto, estado.tras.valor, 190, 21, dt)
 	local atraso = 1 - math.exp(-11 * dt)
 	estado.embalo += (pose.armXR - estado.embalo) * atraso
