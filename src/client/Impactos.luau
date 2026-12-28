@@ -11,6 +11,8 @@ local FAISCA = Color3.fromHex("FFC45A")
 local CLARA = Color3.fromHex("FFF1D0")
 local QUEBRA = Color3.fromHex("FF8A3C")
 
+local CARGA = Color3.fromHex("FF2A1F")
+
 local Impactos = {}
 
 type Boneco = { base: CFrame, eixo: Vector3, angulo: number, velocidade: number }
@@ -97,6 +99,12 @@ function Impactos.resultado(atacante: Model, alvo: Model, ponto: Vector3, result
 		lascas(ponto, Vector3.yAxis * 0.4, LASCAS * 2, QUEBRA, 17)
 		clarao(alvo, QUEBRA)
 	end
+end
+
+-- Carga máxima do próprio jogador: lascas vermelhas na ponta e um toque na câmera
+function Impactos.carregou(ponta: Vector3)
+	lascas(ponta, Vector3.yAxis * 0.5, LASCAS, CARGA, 9)
+	trancoVelocidade -= Vector3.yAxis * 2.2
 end
 
 -- Só a posição: a câmera do Roblox relê a rotação a cada quadro e um giro se acumularia

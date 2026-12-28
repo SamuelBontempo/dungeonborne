@@ -13,6 +13,10 @@ export type Golpe = {
 	parada: number, -- quanto a cena congela ao acertar
 	proximo: string?, -- golpe seguinte do combo
 	pesado: boolean?, -- quebra a defesa
+	-- segurando o botão: instante em que o golpe espera, segundos até a carga máxima e até sair sozinho
+	carga: { number }?,
+	cargaDano: number?, -- vezes o dano com a carga máxima
+	aviso: number?, -- instante da piscada vermelha, um pouco depois de "carga"
 	giro: { number }?, -- começo e fim da volta completa do corpo
 	freio: number?, -- segundos em que a velocidade que o corpo já trazia se gasta (padrão 0.2)
 	alcance: number?, -- studs que o corte e o rastro passam da ponta da lâmina
@@ -61,10 +65,12 @@ local Golpes: { [string]: Golpe } = {
 	Pesado = { -- torce o corpo inteiro e varre
 		duracao = 1.1, impacto = { 0.43, 0.62 }, encadeia = 0.78, solta = 0.84, dano = 26,
 		avanco = { 0.38, 0.6, 24 }, abertura = 120, parada = 0.11, proximo = "Leve1", pesado = true,
+		carga = { 0.3, 0.9, 1.7 }, cargaDano = 1.8, aviso = 0.32,
 	},
 	PesadoCorrida = { -- passada longa, a espada desce por cima do ombro
 		duracao = 1, impacto = { 0.39, 0.54 }, encadeia = 0.72, solta = 0.78, dano = 30,
 		avanco = { 0, 0.5, 25 }, abertura = 90, parada = 0.12, proximo = "Leve1", pesado = true,
+		carga = { 0.24, 0.9, 1.7 }, cargaDano = 1.8, aviso = 0.26,
 	},
 	-- Guardado para virar habilidade, a pedido do Samuel: volta completa com a espada aberta
 	Giro = {
