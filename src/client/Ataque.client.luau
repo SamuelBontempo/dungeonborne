@@ -206,7 +206,7 @@ local function assumir(personagem: Model, humanoid: Humanoid, root: BasePart, id
 			alvo = alvoPerto(personagem, root, olhar)
 		else
 			-- Saindo do passo a tecla pode estar para trás: o corpo não vira
-			olhar = if Golpes[id].dePasso then frente else pedida or frente
+			olhar = if passo or Golpes[id].dePasso then frente else pedida or frente
 			alvo = alvoPerto(personagem, root, olhar)
 			if alvo then
 				olhar = Giro.noPlano(alvo.Position - root.Position) or olhar
@@ -222,7 +222,9 @@ local function assumir(personagem: Model, humanoid: Humanoid, root: BasePart, id
 		forca = 1 - (if id == "Recuo" then 0.85 else 0.55) * gasto
 	end
 	if passo and id ~= "Estocada" then
-		frenteGolpe, lado = passo.frente, passo.lado
+		-- O passo foi medido pelo corpo; o golpe pode ter virado para um alvo
+		local mundo = frente * passo.frente + frente:Cross(Vector3.yAxis) * passo.lado
+		frenteGolpe, lado = mundo:Dot(olhar :: Vector3), mundo:Dot(direita)
 	elseif id ~= "Quebrada" and not Golpes[id].dePasso then
 		if pedida then
 			local pedidaCerta = pedida :: Vector3
