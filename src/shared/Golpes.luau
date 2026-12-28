@@ -14,30 +14,40 @@ export type Golpe = {
 	proximo: string?, -- golpe seguinte do combo
 	pesado: boolean?, -- quebra a defesa
 	giro: { number }?, -- começo e fim da volta completa do corpo
+	dePasso: boolean?, -- sai de dentro do passo e mantém a direção dele
+	reservado: boolean?, -- pronto, mas nenhum comando usa ainda
 }
 
 local Golpes: { [string]: Golpe } = {
-	-- Combo do clique esquerdo
-	Leve1 = { -- corte diagonal, de cima da direita para baixo da esquerda
-		duracao = 0.56, impacto = { 0.1, 0.23 }, encadeia = 0.29, solta = 0.36, dano = 8,
-		avanco = { 0.05, 0.24, 15 }, abertura = 110, parada = 0.045, proximo = "Leve2",
+	-- Combo do clique esquerdo: cortes de uma mão, um passo por golpe, pés sempre no chão
+	Leve1 = { -- diagonal, de cima da direita para baixo da esquerda
+		duracao = 0.62, impacto = { 0.13, 0.27 }, encadeia = 0.34, solta = 0.42, dano = 8,
+		avanco = { 0.07, 0.28, 13 }, abertura = 110, parada = 0.05, proximo = "Leve2",
 	},
-	Leve2 = { -- volta com as costas da lâmina, da esquerda para a direita
-		duracao = 0.56, impacto = { 0.1, 0.23 }, encadeia = 0.29, solta = 0.36, dano = 8,
-		avanco = { 0.05, 0.24, 14 }, abertura = 110, parada = 0.045, proximo = "Leve3",
+	Leve2 = { -- volta na horizontal, da esquerda para a direita
+		duracao = 0.62, impacto = { 0.13, 0.27 }, encadeia = 0.34, solta = 0.42, dano = 8,
+		avanco = { 0.07, 0.28, 12 }, abertura = 110, parada = 0.05, proximo = "Leve3",
 	},
-	Leve3 = { -- estocada
-		duracao = 0.6, impacto = { 0.14, 0.27 }, encadeia = 0.33, solta = 0.4, dano = 10,
-		avanco = { 0.1, 0.28, 24 }, abertura = 70, parada = 0.05, proximo = "Leve4",
+	Leve3 = { -- na altura da cintura, da direita para a esquerda
+		duracao = 0.64, impacto = { 0.14, 0.28 }, encadeia = 0.36, solta = 0.44, dano = 9,
+		avanco = { 0.08, 0.3, 13 }, abertura = 110, parada = 0.05, proximo = "Leve4",
 	},
-	Leve4 = { -- giro completo
-		duracao = 0.74, impacto = { 0.14, 0.42 }, encadeia = 0.46, solta = 0.52, dano = 11,
-		avanco = { 0.08, 0.38, 13 }, abertura = 180, parada = 0.05, proximo = "Leve5",
-		giro = { 0.08, 0.42 },
+	Leve4 = { -- sobe da esquerda, de baixo para cima
+		duracao = 0.64, impacto = { 0.14, 0.28 }, encadeia = 0.37, solta = 0.45, dano = 9,
+		avanco = { 0.08, 0.3, 12 }, abertura = 110, parada = 0.05, proximo = "Leve5",
 	},
-	Leve5 = { -- salto curto com as duas mãos, de cima para baixo
-		duracao = 1, impacto = { 0.36, 0.52 }, encadeia = 0.68, solta = 0.74, dano = 18,
-		avanco = { 0.16, 0.46, 15 }, abertura = 90, parada = 0.09, proximo = "Leve1",
+	Leve5 = { -- fecha de cima para baixo, com o peso do corpo
+		duracao = 0.92, impacto = { 0.32, 0.47 }, encadeia = 0.64, solta = 0.7, dano = 14,
+		avanco = { 0.24, 0.46, 17 }, abertura = 90, parada = 0.08, proximo = "Leve1",
+	},
+	-- Clique esquerdo durante o passo (Q)
+	Estocada = { -- passo para a frente: aproveita o embalo e fura
+		duracao = 0.74, impacto = { 0.13, 0.3 }, encadeia = 0.42, solta = 0.5, dano = 14,
+		avanco = { 0, 0.32, 27 }, abertura = 70, parada = 0.07, proximo = "Leve2", dePasso = true,
+	},
+	Recuo = { -- passo para trás: corta a frente enquanto sai do alcance
+		duracao = 0.68, impacto = { 0.07, 0.23 }, encadeia = 0.4, solta = 0.46, dano = 9,
+		avanco = { 0, 0.34, -25 }, abertura = 110, parada = 0.03, proximo = "Leve2", dePasso = true,
 	},
 	-- Clique esquerdo correndo: aproveita a espada que já vem atrás do corpo
 	Corrida = {
@@ -45,13 +55,19 @@ local Golpes: { [string]: Golpe } = {
 		avanco = { 0, 0.44, 27 }, abertura = 120, parada = 0.06, proximo = "Leve2",
 	},
 	-- Clique direito
-	Pesado = { -- torce o corpo inteiro e varre com as duas mãos
+	Pesado = { -- torce o corpo inteiro e varre
 		duracao = 1.1, impacto = { 0.43, 0.62 }, encadeia = 0.78, solta = 0.84, dano = 26,
 		avanco = { 0.38, 0.6, 24 }, abertura = 120, parada = 0.11, proximo = "Leve1", pesado = true,
 	},
-	PesadoCorrida = { -- salto longo, desce com o peso todo
-		duracao = 1.1, impacto = { 0.44, 0.6 }, encadeia = 0.8, solta = 0.86, dano = 30,
-		avanco = { 0, 0.54, 25 }, abertura = 90, parada = 0.12, proximo = "Leve1", pesado = true,
+	PesadoCorrida = { -- passada longa, a espada desce por cima do ombro
+		duracao = 1, impacto = { 0.39, 0.54 }, encadeia = 0.72, solta = 0.78, dano = 30,
+		avanco = { 0, 0.5, 25 }, abertura = 90, parada = 0.12, proximo = "Leve1", pesado = true,
+	},
+	-- Guardado para virar habilidade, a pedido do Samuel: volta completa com a espada aberta
+	Giro = {
+		duracao = 0.74, impacto = { 0.14, 0.42 }, encadeia = 0.46, solta = 0.52, dano = 11,
+		avanco = { 0.08, 0.38, 13 }, abertura = 180, parada = 0.05,
+		giro = { 0.08, 0.42 }, reservado = true,
 	},
 	-- Não é ataque: quem teve a defesa quebrada cambaleia sem poder agir
 	Quebrada = {

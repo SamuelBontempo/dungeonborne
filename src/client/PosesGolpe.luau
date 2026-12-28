@@ -22,86 +22,213 @@ end
 
 local PosesGolpe: { [string]: Lista } = {}
 
+-- Combo de uma mão: a espada trabalha de um lado para o outro e cada corte entra com um passo.
+-- O braço esquerdo nunca vai ao cabo: protege o peito e faz o contrapeso.
 PosesGolpe.Leve1 = {
-	q(0.16, { -- arma por cima do ombro direito
-		pitch = -2, yaw = -18, chestX = 4, chestY = -30, headX = 1, headY = 42, crouch = 0.05,
-		legXL = 26, legXR = -24,
-		armXR = 142, armYR = -16, armZR = 8, armXL = 66, armYL = -6, armZL = 10,
-		laminaX = 112, laminaY = -34, laminaZ = -30,
+	q(0.19, { -- arma ao lado da cabeça
+		pitch = -4, yaw = -14, chestX = 2, chestY = -22, headX = 4, headY = 32, crouch = 0.08,
+		legXL = 24, legXR = -24,
+		armXR = 126, armYR = -14, armZR = 12, armXL = 48, armYL = -16, armZL = 10,
+		laminaX = 98, laminaY = -36, laminaZ = -30,
 	}),
-	q(0.29, { -- lâmina passando na frente, perna direita entrando
-		pitch = -11, yaw = -4, chestX = -7, chestY = 2, headX = 14, headY = 2, crouch = 0.08,
-		legXL = 4, legXR = 12, liftR = 0.22,
-		armXR = 88, armYR = 8, armZR = 4, armXL = 30, armYL = 0, armZL = 24,
-		laminaX = 26, laminaY = 10, laminaZ = -34,
+	q(0.32, { -- lâmina na frente, perna direita passando
+		pitch = -9, yaw = -4, chestX = -5, chestY = 0, headX = 12, headY = 3, crouch = 0.08,
+		legXL = 4, legXR = 10, liftR = 0.16,
+		armXR = 84, armYR = 6, armZR = 5, armXL = 28, armYL = -8, armZL = 18,
+		laminaX = 28, laminaY = 4, laminaZ = -34,
 	}),
-	q(0.41, { -- termina embaixo, do lado esquerdo
-		pitch = -14, yaw = 9, chestX = -9, chestY = 28, headX = 19, headY = -31, crouch = 0.17,
-		legXL = -34, legXR = 34,
-		armXR = 50, armYR = 46, armZR = 0, armXL = -16, armYL = 0, armZL = 30,
-		laminaX = -17, laminaY = 66, laminaZ = -40,
+	q(0.44, { -- termina baixo, à esquerda
+		pitch = -11, yaw = 7, chestX = -7, chestY = 20, headX = 15, headY = -22, crouch = 0.15,
+		legXL = -28, legXR = 28,
+		armXR = 52, armYR = 36, armZR = 0, armXL = 2, armYL = 0, armZL = 22,
+		laminaX = -15, laminaY = 52, laminaZ = -40,
 	}),
-	q(0.6, { -- o embalo ainda leva um pouco
-		pitch = -12, yaw = 10, chestX = -8, chestY = 33, headX = 17, headY = -36, crouch = 0.16,
-		legXL = -32, legXR = 32,
-		armXR = 50, armYR = 52, armZR = 0, armXL = -20, armYL = 0, armZL = 26,
-		laminaX = -19, laminaY = 84, laminaZ = -44,
+	q(0.62, {
+		pitch = -10, yaw = 8, chestX = -6, chestY = 23, headX = 14, headY = -25, crouch = 0.14,
+		legXL = -27, legXR = 27,
+		armXR = 50, armYR = 42, armZR = 0, armXL = 2, armYL = 0, armZL = 20,
+		laminaX = -18, laminaY = 66, laminaZ = -44,
 	}),
 	q(1, {}),
 }
 
 PosesGolpe.Leve2 = {
-	q(0.16, { -- enrola para a esquerda, espada ao lado do quadril
-		pitch = -9, yaw = 10, chestX = -6, chestY = 38, headX = 13, headY = -40, crouch = 0.15,
-		legXL = -26, legXR = 28,
-		armXR = 58, armYR = 56, armZR = 0, armXL = -22, armYL = 0, armZL = 22,
-		laminaX = -18, laminaY = 116, laminaZ = -62,
+	q(0.19, { -- recolhe junto ao quadril esquerdo
+		pitch = -8, yaw = 8, chestX = -5, chestY = 27, headX = 12, headY = -30, crouch = 0.14,
+		legXL = -24, legXR = 25,
+		armXR = 58, armYR = 50, armZR = 0, armXL = 6, armYL = 0, armZL = 20,
+		laminaX = -8, laminaY = 98, laminaZ = -74,
 	}),
-	q(0.29, { -- desenrola, perna esquerda entrando
-		pitch = -9, yaw = 0, chestX = -3, chestY = 4, headX = 10, headY = -2, crouch = 0.08,
-		legXL = 10, legXR = 4, liftL = 0.22,
-		armXR = 80, armYR = 14, armZR = 2, armXL = 6, armYL = 0, armZL = 30,
-		laminaX = 6, laminaY = 24, laminaZ = -68,
+	q(0.32, { -- perna esquerda passando
+		pitch = -8, yaw = 0, chestX = -4, chestY = 3, headX = 10, headY = -2, crouch = 0.08,
+		legXL = 9, legXR = 4, liftL = 0.16,
+		armXR = 78, armYR = 14, armZR = 2, armXL = 24, armYL = -6, armZL = 20,
+		laminaX = 2, laminaY = 24, laminaZ = -82,
 	}),
-	q(0.41, { -- termina alto, do lado direito
-		pitch = -8, yaw = -14, chestX = 2, chestY = -30, headX = 6, headY = 38, crouch = 0.14,
-		legXL = 36, legXR = -32,
-		armXR = 98, armYR = -34, armZR = 6, armXL = 34, armYL = 0, armZL = 34,
-		laminaX = 20, laminaY = -72, laminaZ = -72,
+	q(0.44, { -- termina aberto, à direita
+		pitch = -8, yaw = -11, chestX = -2, chestY = -21, headX = 8, headY = 29, crouch = 0.14,
+		legXL = 29, legXR = -27,
+		armXR = 82, armYR = -26, armZR = 6, armXL = 42, armYL = -14, armZL = 14,
+		laminaX = 6, laminaY = -58, laminaZ = -84,
 	}),
-	q(0.6, {
-		pitch = -7, yaw = -16, chestX = 3, chestY = -35, headX = 5, headY = 44, crouch = 0.13,
-		legXL = 34, legXR = -30,
-		armXR = 100, armYR = -40, armZR = 8, armXL = 38, armYL = 0, armZL = 30,
-		laminaX = 24, laminaY = -92, laminaZ = -72,
+	q(0.62, {
+		pitch = -7, yaw = -12, chestX = -2, chestY = -24, headX = 8, headY = 32, crouch = 0.13,
+		legXL = 28, legXR = -26,
+		armXR = 80, armYR = -32, armZR = 8, armXL = 44, armYL = -16, armZL = 13,
+		laminaX = 7, laminaY = -74, laminaZ = -84,
 	}),
 	q(1, {}),
 }
 
 PosesGolpe.Leve3 = {
-	q(0.19, { -- recolhe a mão ao lado do corpo, ponta já no alvo
-		pitch = -4, yaw = -12, chestX = -2, chestY = -22, headX = 6, headY = 32, crouch = 0.15,
-		legXL = 28, legXR = -30,
-		armXR = 8, armYR = 0, armZR = 33, armXL = 74, armYL = -4, armZL = 6,
-		laminaX = 6, laminaY = -9, laminaZ = -90,
+	q(0.19, { -- desce a mão para a cintura, corpo carregado à direita
+		pitch = -9, yaw = -14, chestX = -4, chestY = -28, headX = 11, headY = 38, crouch = 0.17,
+		legXL = 27, legXR = -26,
+		armXR = 58, armYR = -34, armZR = 12, armXL = 46, armYL = -16, armZL = 12,
+		laminaX = -4, laminaY = -104, laminaZ = -88,
 	}),
-	q(0.33, { -- dispara: o braço esquerdo puxa para trás
-		pitch = -17, yaw = 6, chestX = -8, chestY = 24, headX = 21, headY = -24, crouch = 0.11,
-		legXL = -40, legXR = 42, liftR = 0.08,
-		armXR = 92, armYR = -18, armZR = 0, armXL = -24, armYL = 0, armZL = 26,
-		laminaX = 2, laminaY = 2, laminaZ = -90,
+	q(0.32, { -- perna direita passando, joelhos baixos
+		pitch = -13, yaw = -2, chestX = -6, chestY = 0, headX = 17, headY = 2, crouch = 0.13,
+		legXL = 4, legXR = 10, liftR = 0.14,
+		armXR = 68, armYR = 4, armZR = 4, armXL = 22, armYL = -4, armZL = 20,
+		laminaX = -4, laminaY = -12, laminaZ = -90,
 	}),
-	q(0.48, {
-		pitch = -18, yaw = 8, chestX = -9, chestY = 28, headX = 23, headY = -30, crouch = 0.18,
-		legXL = -42, legXR = 40,
-		armXR = 92, armYR = -22, armZR = 0, armXL = -30, armYL = 0, armZL = 24,
-		laminaX = 0, laminaY = 1, laminaZ = -90,
+	q(0.44, {
+		pitch = -13, yaw = 9, chestX = -7, chestY = 24, headX = 18, headY = -28, crouch = 0.19,
+		legXL = -32, legXR = 32,
+		armXR = 66, armYR = 36, armZR = 0, armXL = -4, armYL = 0, armZL = 24,
+		laminaX = -6, laminaY = 66, laminaZ = -90,
+	}),
+	q(0.62, {
+		pitch = -12, yaw = 10, chestX = -6, chestY = 28, headX = 17, headY = -32, crouch = 0.18,
+		legXL = -31, legXR = 31,
+		armXR = 62, armYR = 43, armZR = 0, armXL = -4, armYL = 0, armZL = 22,
+		laminaX = -9, laminaY = 82, laminaZ = -84,
 	}),
 	q(1, {}),
 }
 
--- A volta em si é o "giro" do Golpe: aqui o corpo está sempre visto de frente para si mesmo
 PosesGolpe.Leve4 = {
+	q(0.19, { -- ponta baixa atrás do quadril esquerdo
+		pitch = -12, yaw = 10, chestX = -8, chestY = 30, headX = 18, headY = -34, crouch = 0.2,
+		legXL = -28, legXR = 29,
+		armXR = 50, armYR = 50, armZR = 0, armXL = 0, armYL = 0, armZL = 20,
+		laminaX = -20, laminaY = 98, laminaZ = -48,
+	}),
+	q(0.32, { -- o corpo levanta junto com a lâmina
+		pitch = -7, yaw = 0, chestX = -3, chestY = 3, headX = 8, headY = -2, crouch = 0.08,
+		legXL = 9, legXR = 4, liftL = 0.16,
+		armXR = 84, armYR = 12, armZR = 2, armXL = 20, armYL = -4, armZL = 20,
+		laminaX = 16, laminaY = 20, laminaZ = -42,
+	}),
+	q(0.44, { -- termina alto, à direita
+		pitch = -3, yaw = -10, chestX = 5, chestY = -18, headX = -1, headY = 25, crouch = 0.07,
+		legXL = 27, legXR = -26,
+		armXR = 122, armYR = -18, armZR = 8, armXL = 38, armYL = -12, armZL = 16,
+		laminaX = 58, laminaY = -34, laminaZ = -38,
+	}),
+	q(0.62, {
+		pitch = -2, yaw = -11, chestX = 6, chestY = -21, headX = -2, headY = 28, crouch = 0.07,
+		legXL = 26, legXR = -25,
+		armXR = 130, armYR = -20, armZR = 9, armXL = 42, armYL = -14, armZL = 15,
+		laminaX = 74, laminaY = -40, laminaZ = -34,
+	}),
+	q(1, {}),
+}
+
+PosesGolpe.Leve5 = {
+	q(0.17, { -- ergue a espada, peso na perna de trás
+		pitch = 1, yaw = -14, chestX = 7, chestY = -20, headX = -5, headY = 31, crouch = 0.08,
+		legXL = 25, legXR = -22,
+		armXR = 150, armYR = -6, armZR = 8, armXL = 62, armYL = -12, armZL = 8,
+		laminaX = 114, laminaY = -16,
+	}),
+	q(0.31, { -- segura um instante: é o golpe que fecha
+		pitch = 3, yaw = -16, chestX = 9, chestY = -24, headX = -8, headY = 36, crouch = 0.1,
+		legXL = 27, legXR = -22,
+		armXR = 158, armYR = -6, armZR = 9, armXL = 68, armYL = -12, armZL = 8,
+		laminaX = 132, laminaY = -16,
+	}),
+	q(0.41, { -- perna direita entra e o braço desce inteiro
+		pitch = -10, yaw = -4, chestX = -8, chestY = -2, headX = 16, headY = 5, crouch = 0.08,
+		legXL = 2, legXR = 16, liftR = 0.18,
+		armXR = 100, armYR = 6, armZR = 4, armXL = 20, armYL = 0, armZL = 24,
+		laminaX = 42, laminaY = 0,
+	}),
+	q(0.5, {
+		pitch = -18, yaw = 4, chestX = -13, chestY = 14, headX = 26, headY = -15, crouch = 0.21,
+		legXL = -38, legXR = 38,
+		armXR = 62, armYR = 14, armZR = 2, armXL = -20, armYL = 0, armZL = 26,
+		laminaX = -9, laminaY = 12,
+	}),
+	q(0.69, {
+		pitch = -16, yaw = 5, chestX = -12, chestY = 15, headX = 24, headY = -17, crouch = 0.2,
+		legXL = -36, legXR = 36,
+		armXR = 58, armYR = 16, armZR = 2, armXL = -18, armYL = 0, armZL = 24,
+		laminaX = -11, laminaY = 15,
+	}),
+	q(1, {}),
+}
+
+PosesGolpe.Estocada = {
+	q(0.12, { -- já no embalo do passo: a mão recua até a cintura, a ponta fica no alvo
+		pitch = -13, yaw = -8, chestX = -4, chestY = -16, headX = 16, headY = 22, crouch = 0.14,
+		legXL = 34, legXR = -32,
+		armXR = 12, armYR = 0, armZR = 38, armXL = 66, armYL = -8, armZL = 8,
+		laminaX = 5, laminaY = -13, laminaZ = -90,
+	}),
+	q(0.25, { -- braço, ombro e perna direita vão juntos
+		pitch = -19, yaw = 7, chestX = -8, chestY = 25, headX = 24, headY = -26, crouch = 0.12,
+		legXL = -42, legXR = 42, liftR = 0.06,
+		armXR = 95, armYR = -20, armZR = 0, armXL = -26, armYL = 0, armZL = 24,
+		laminaX = 2, laminaY = 2, laminaZ = -90,
+	}),
+	q(0.42, { -- esticado, deslizando no fundo do passo
+		pitch = -21, yaw = 9, chestX = -9, chestY = 29, headX = 26, headY = -32, crouch = 0.2,
+		legXL = -46, legXR = 44,
+		armXR = 96, armYR = -24, armZR = 0, armXL = -36, armYL = 0, armZL = 22,
+		laminaX = 0, laminaY = 1, laminaZ = -90,
+	}),
+	q(0.62, { -- puxa a lâmina de volta
+		pitch = -12, yaw = 0, chestX = -5, chestY = 6, headX = 15, headY = -4, crouch = 0.15,
+		legXL = -20, legXR = 22,
+		armXR = 52, armYR = -4, armZR = 10, armXL = 6, armYL = -8, armZL = 18,
+		laminaX = 12, laminaY = 4, laminaZ = -60,
+	}),
+	q(1, {}),
+}
+
+PosesGolpe.Recuo = {
+	q(0.09, { -- o pé da frente empurra e o braço abre para a direita
+		pitch = 1, yaw = -10, chestX = -5, chestY = -22, headX = 5, headY = 30, crouch = 0.04, hop = 0.14,
+		legXL = 34, legXR = -36, liftR = 0.1,
+		armXR = 82, armYR = -34, armZR = 6, armXL = 44, armYL = -10, armZL = 16,
+		laminaX = 6, laminaY = -72, laminaZ = -80,
+	}),
+	q(0.22, { -- corta de fora para dentro com o corpo já indo embora
+		pitch = 4, yaw = 0, chestX = -9, chestY = 4, headX = 6, headY = -3, crouch = 0.02, hop = 0.24,
+		legXL = 28, legXR = -34, liftL = 0.16,
+		armXR = 90, armYR = 2, armZR = 2, armXL = 26, armYL = 0, armZL = 30,
+		laminaX = 0, laminaY = 6, laminaZ = -84,
+	}),
+	q(0.36, { -- fim do corte, ainda no recuo
+		pitch = 0, yaw = 5, chestX = -9, chestY = 22, headX = 9, headY = -24, crouch = 0.05, hop = 0.14,
+		legXL = 14, legXR = -28, liftL = 0.24,
+		armXR = 76, armYR = 38, armZR = 0, armXL = 6, armYL = 0, armZL = 36,
+		laminaX = -4, laminaY = 74, laminaZ = -84,
+	}),
+	q(0.54, { -- pousa na perna de trás e afunda
+		pitch = -14, yaw = 4, chestX = -7, chestY = 22, headX = 18, headY = -24, crouch = 0.2,
+		legXL = 24, legXR = -33, legZR = 9,
+		armXR = 62, armYR = 40, armZR = 0, armXL = 14, armYL = 0, armZL = 34,
+		laminaX = -6, laminaY = 84, laminaZ = -76,
+	}),
+	q(1, {}),
+}
+
+-- Golpe reservado para uma habilidade futura.
+-- A volta em si é o "giro" do Golpe: aqui o corpo está sempre visto de frente para si mesmo
+PosesGolpe.Giro = {
 	q(0.14, { -- abre a espada para a direita e agacha
 		pitch = -6, yaw = -10, chestX = -4, chestY = -30, headX = 8, headY = 20, crouch = 0.17,
 		legXL = 18, legXR = -20,
@@ -125,40 +252,6 @@ PosesGolpe.Leve4 = {
 		legXL = -30, legXR = 32,
 		armXR = 74, armYR = 30, armZR = 0, armXL = -18, armYL = 0, armZL = 28,
 		laminaX = -10, laminaY = 62, laminaZ = -80,
-	}),
-	q(1, {}),
-}
-
-PosesGolpe.Leve5 = {
-	q(0.17, { -- agacha e junta as duas mãos
-		pitch = -8, yaw = -6, chestX = -8, chestY = -8, headX = 14, headY = 13, crouch = 0.24,
-		legXL = 20, legXR = -22,
-		armXR = 74, armYR = 14, armZR = 0, armXL = 74, armYL = -24, armZL = 0,
-		laminaX = 62, laminaY = 6,
-	}),
-	q(0.32, { -- no alto, corpo arqueado para trás
-		pitch = 5, yaw = -6, chestX = 11, chestY = -6, headX = -8, headY = 10, crouch = 0, hop = 1,
-		legXL = 34, legXR = -36, liftL = 0.3, liftR = 0.1,
-		armXR = 166, armYR = 14, armZR = 0, armXL = 160, armYL = -22, armZL = 0,
-		laminaX = 142, laminaY = 2,
-	}),
-	q(0.42, { -- desce inteiro
-		pitch = -13, yaw = -2, chestX = -12, chestY = 0, headX = 20, headY = 2, crouch = 0.04, hop = 0.42,
-		legXL = 36, legXR = -34, liftL = 0.14,
-		armXR = 98, armYR = 18, armZR = 0, armXL = 96, armYL = -22, armZL = 0,
-		laminaX = 34, laminaY = 2,
-	}),
-	q(0.5, { -- crava
-		pitch = -20, yaw = 0, chestX = -16, chestY = 2, headX = 30, headY = 0, crouch = 0.23, hop = 0.05,
-		legXL = 42, legXR = -40,
-		armXR = 64, armYR = 20, armZR = 0, armXL = 62, armYL = -24, armZL = 0,
-		laminaX = -9, laminaY = 2,
-	}),
-	q(0.7, {
-		pitch = -18, yaw = 0, chestX = -14, chestY = 0, headX = 28, headY = 0, crouch = 0.22, hop = 0.05,
-		legXL = 40, legXR = -38,
-		armXR = 60, armYR = 20, armZR = 0, armXL = 57, armYL = -22, armZL = 2,
-		laminaX = -9, laminaY = 3,
 	}),
 	q(1, {}),
 }
@@ -192,69 +285,69 @@ PosesGolpe.Corrida = {
 }
 
 PosesGolpe.Pesado = {
-	q(0.2, { -- torce para a direita, mão esquerda vem junto no cabo
-		pitch = -5, yaw = -22, chestX = -2, chestY = -40, headX = 7, headY = 54, crouch = 0.16,
+	q(0.2, { -- torce para a direita; a mão esquerda aponta para o alvo
+		pitch = -5, yaw = -20, chestX = -2, chestY = -34, headX = 7, headY = 47, crouch = 0.16,
 		legXL = 30, legXR = -26,
-		armXR = 92, armYR = -24, armZR = 4, armXL = 86, armYL = -50, armZL = 0,
-		laminaX = 46, laminaY = -112, laminaZ = -70,
+		armXR = 96, armYR = -34, armZR = 6, armXL = 74, armYL = -4, armZL = 4,
+		laminaX = 44, laminaY = -112, laminaZ = -70,
 	}),
 	q(0.37, { -- segura o peso um instante, ainda carregando
-		pitch = -3, yaw = -25, chestX = 1, chestY = -48, headX = 3, headY = 64, crouch = 0.2,
+		pitch = -3, yaw = -23, chestX = 1, chestY = -40, headX = 3, headY = 55, crouch = 0.2,
 		legXL = 32, legXR = -28,
-		armXR = 96, armYR = -30, armZR = 6, armXL = 90, armYL = -54, armZL = 0,
-		laminaX = 40, laminaY = -142, laminaZ = -78,
+		armXR = 102, armYR = -40, armZR = 8, armXL = 80, armYL = -4, armZL = 4,
+		laminaX = 38, laminaY = -140, laminaZ = -78,
 	}),
-	q(0.46, { -- o quadril puxa, a espada vem inteira
+	q(0.46, { -- o quadril puxa, o braço esquerdo abre e a espada vem inteira
 		pitch = -14, yaw = -2, chestX = -7, chestY = -4, headX = 18, headY = 6, crouch = 0.1,
-		legXL = 6, legXR = 14, liftR = 0.24,
-		armXR = 88, armYR = 2, armZR = 2, armXL = 86, armYL = -34, armZL = 0,
+		legXL = 6, legXR = 14, liftR = 0.2,
+		armXR = 88, armYR = 2, armZR = 2, armXL = 34, armYL = 14, armZL = 26,
 		laminaX = 6, laminaY = -16, laminaZ = -86,
 	}),
 	q(0.55, { -- fim do arco, bem aberto
-		pitch = -16, yaw = 14, chestX = -9, chestY = 38, headX = 21, headY = -46, crouch = 0.22,
-		legXL = -42, legXR = 42,
-		armXR = 76, armYR = 44, armZR = 0, armXL = 66, armYL = 8, armZL = 4,
-		laminaX = -10, laminaY = 92, laminaZ = -90,
+		pitch = -16, yaw = 13, chestX = -9, chestY = 34, headX = 21, headY = -41, crouch = 0.21,
+		legXL = -40, legXR = 40,
+		armXR = 76, armYR = 46, armZR = 0, armXL = -22, armYL = 0, armZL = 34,
+		laminaX = -8, laminaY = 92, laminaZ = -90,
 	}),
 	q(0.74, {
-		pitch = -14, yaw = 15, chestX = -8, chestY = 42, headX = 19, headY = -50, crouch = 0.21,
-		legXL = -40, legXR = 40,
-		armXR = 72, armYR = 50, armZR = 0, armXL = 50, armYL = 12, armZL = 8,
-		laminaX = -14, laminaY = 110, laminaZ = -90,
+		pitch = -14, yaw = 14, chestX = -8, chestY = 37, headX = 19, headY = -44, crouch = 0.2,
+		legXL = -38, legXR = 38,
+		armXR = 72, armYR = 51, armZR = 0, armXL = -20, armYL = 0, armZL = 30,
+		laminaX = -12, laminaY = 108, laminaZ = -90,
 	}),
 	q(1, {}),
 }
 
 PosesGolpe.PesadoCorrida = {
-	q(0.1, { -- impulso; a espada que vinha atrás sobe por cima do ombro
-		pitch = -14, yaw = -8, chestX = -8, chestY = -12, headX = 20, headY = 18, crouch = 0.2,
+	q(0.1, { -- a espada que vinha atrás sobe por cima do ombro, sem parar de correr
+		pitch = -12, yaw = -12, chestX = -4, chestY = -18, headX = 15, headY = 28, crouch = 0.08,
 		legXL = 36, legXR = -36,
-		armXR = 72, armYR = -14, armZR = 26, armXL = 66, armYL = -14, armZL = 4,
+		armXR = 76, armYR = -14, armZR = 28, armXL = 56, armYL = -10, armZL = 10,
 		laminaX = 168, laminaY = 4,
 	}),
-	q(0.29, { -- topo do salto, joelhos recolhidos e espada atrás da cabeça
-		pitch = 4, yaw = -8, chestX = 14, chestY = -8, headX = -8, headY = 13, crouch = 0, hop = 2,
-		legXL = 52, legXR = -30, liftL = 0.4, liftR = 0.2,
-		armXR = 170, armYR = 14, armZR = 0, armXL = 164, armYL = -22, armZL = 0,
-		laminaX = 156, laminaY = 2,
+	q(0.27, { -- última passada: rente ao chão, braço no alto
+		pitch = -2, yaw = -14, chestX = 8, chestY = -22, headX = -4, headY = 33, crouch = 0.02, hop = 0.26,
+		legXL = 40, legXR = -36, liftL = 0.16, liftR = 0.1,
+		armXR = 160, armYR = -4, armZR = 9, armXL = 72, armYL = -8, armZL = 8,
+		laminaX = 142, laminaY = -8,
 	}),
-	q(0.42, { -- descendo
-		pitch = -15, yaw = -2, chestX = -12, chestY = 0, headX = 21, headY = 2, crouch = 0.02, hop = 0.85,
-		legXL = 46, legXR = -40, liftL = 0.2,
-		armXR = 104, armYR = 18, armZR = 0, armXL = 102, armYL = -22, armZL = 0,
-		laminaX = 40, laminaY = 2,
+	q(0.42, { -- perna direita entra e a lâmina desce
+		pitch = -13, yaw = -2, chestX = -9, chestY = 0, headX = 20, headY = 2, crouch = 0.08, hop = 0.08,
+		legXL = 0, legXR = 22, liftR = 0.18,
+		armXR = 104, armYR = 8, armZR = 3, armXL = 18, armYL = 0, armZL = 28,
+		laminaX = 42, laminaY = 2,
 	}),
-	q(0.51, { -- crava com o peso todo
-		pitch = -23, yaw = 0, chestX = -17, chestY = 2, headX = 33, headY = 0, crouch = 0.24, hop = 0.05,
-		legXL = 46, legXR = -44,
-		armXR = 70, armYR = 20, armZR = 0, armXL = 68, armYL = -24, armZL = 0,
-		laminaX = 2, laminaY = 2,
+	q(0.52, { -- afunda no golpe, braço esquerdo jogado para trás
+		pitch = -21, yaw = 5, chestX = -14, chestY = 16, headX = 30, headY = -18, crouch = 0.23, hop = 0.04,
+		legXL = -44, legXR = 44,
+		armXR = 66, armYR = 14, armZR = 2, armXL = -32, armYL = 0, armZL = 30,
+		laminaX = -4, laminaY = 12,
 	}),
 	q(0.74, {
-		pitch = -20, yaw = 0, chestX = -15, chestY = 0, headX = 30, headY = 0, crouch = 0.23, hop = 0.05,
-		legXL = 44, legXR = -42,
-		armXR = 64, armYR = 20, armZR = 0, armXL = 60, armYL = -22, armZL = 2,
-		laminaX = 0, laminaY = 3,
+		pitch = -18, yaw = 6, chestX = -13, chestY = 18, headX = 28, headY = -20, crouch = 0.22, hop = 0.04,
+		legXL = -42, legXR = 42,
+		armXR = 60, armYR = 16, armZR = 2, armXL = -28, armYL = 0, armZL = 28,
+		laminaX = -7, laminaY = 15,
 	}),
 	q(1, {}),
 }

@@ -72,6 +72,24 @@ function Passo.instante(personagem: Model): number?
 	return k
 end
 
+-- Chamada quando um golpe corta o passo no meio; o Dash devolve a velocidade
+Passo.aoEncerrar = nil :: ((personagem: Model) -> ())?
+
+function Passo.encerrar(personagem: Model)
+	if passos[personagem] then
+		passos[personagem] = nil
+		if Passo.aoEncerrar then
+			Passo.aoEncerrar(personagem)
+		end
+	end
+end
+
+-- Direção do passo em andamento (frente 1 = para a frente, -1 = para trás)
+function Passo.frente(personagem: Model): number
+	local dados = passos[personagem]
+	return if dados then dados.frente else 0
+end
+
 -- Quanto o passo manda no corpo
 function Passo.peso(k: number): number
 	return Quadros.suave(0, 0.12, k) * (1 - Quadros.suave(0.78, 1, k))

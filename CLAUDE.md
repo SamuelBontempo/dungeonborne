@@ -60,7 +60,9 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 - Todo dano de golpe passa por `src/server/Combate.luau` (`Combate.causarDano(alvo, dano, origem, pesado)`): o bloqueio segura 80% do que vem de ate 75 graus de cada lado da frente. Um golpe pesado quebra a defesa: dano inteiro e `Atordoado` por 0.85 s. Bloquear e atacar nao gastam SP (o SP ainda nao regenera).
 
 ### Ataques (cliques)
-- Clique esquerdo: combo `Leve1` a `Leve5`. Direito: `Pesado`. Correndo: `Corrida` e `PesadoCorrida`. Sem a trava de mira, o pesado sai ao soltar um clique rapido, porque segurar o direito gira a camera.
+- Clique esquerdo: combo `Leve1` a `Leve5`. Direito: `Pesado`. Correndo: `Corrida` e `PesadoCorrida`. Esquerdo durante o passo (Q): `Estocada` para a frente, `Recuo` (corta enquanto sai) para tras.
+- Estilo pedido pelo Samuel: espada de UMA mao, golpes simples e pe no chao, referencia souls like. Nada de segurar com as duas maos, saltar alto ou girar no clique. O `Giro` esta pronto em Golpes, marcado `reservado`, para virar habilidade.
+- Sem a trava de mira, o pesado sai ao soltar um clique rapido, porque segurar o direito gira a camera.
 - `src/shared/Golpes.luau`: tempos, dano e impulso de cada golpe (cliente e servidor leem daqui). `src/client/PosesGolpe.luau`: quadros. `src/client/Golpe.luau`: golpe e instante de cada personagem. `src/client/Ataque.client.luau`: cliques, ordem do combo, impulso e acerto (varre o caminho da lamina de verdade). `src/server/AtaqueHandler.server.luau`: confere e da o dano.
 - Golpe nao tem quadro em t = 0: ele parte da pose do quadro anterior, por isso emenda em qualquer coisa. Golpe novo = uma entrada em Golpes e outra em PosesGolpe.
 - O clique fica guardado por 0.35 s. Depois do `impacto` o dash corta o golpe; depois de `solta`, andar e bloquear tambem.
