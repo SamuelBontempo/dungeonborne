@@ -46,6 +46,13 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 - Ainda nao gasta SP, nao da invencibilidade e a tecla e fixa (o Samuel quer keybinds configuraveis depois).
 - `humanoid:Move` precisa rodar logo depois dos controles (BindToRenderStep); no PreSimulation e ignorado.
 
+### Espada (R)
+- R saca e guarda a espada, por enquanto o unico item equipavel. Guardada ela nao aparece no corpo. Todo jogador ja comeca com ela; nao existe inventario.
+- Modelo: `src/shared/Equipamentos/EspadaMedieval.model.json` (origem no meio do cabo, +Y = ponta). E a versao em blocos da `EspadaMedieval` que esta no Workspace, que continua la como estava.
+- `src/client/Espada.client.luau`: tecla. `src/client/Saque.luau`: tempos, poses, modelo na mao (Motor6D `PunhoEspada` no Right Arm). `Animacoes` chama `Saque.aplicar` e `Saque.posicionar`. `src/server/EspadaHandler.server.luau` guarda o Attribute `EspadaSacada` no personagem.
+- A espada so existe nos clientes: o servidor sabe se esta em punho pelo atributo, nao pela peca. Ainda nao ataca nem da dano.
+- A direcao da lamina e definida no espaco do personagem, nao do braco, por isso ela fica firme enquanto o braco balanca. Some ao sentar ou escalar.
+
 ### Menu inicial e logo
 - `src/gui/MainMenuGui/` (texto, nao e mais .rbxm). `Letras.luau`: alfabeto em cubos da logo e do PLAY. `Cenario.luau`: cenario 3D (portao da masmorra, fogo, logo, heroi). `MenuController.client.luau`: camera, botoes e passagem para o jogo.
 - O cenario so existe no cliente, em (0, 2000, 0), e e destruido no PLAY. A noite tambem e so no cliente: `ajustar()` guarda cada valor do Lighting e devolve no fim.
