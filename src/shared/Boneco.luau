@@ -1,0 +1,89 @@
+--!strict
+-- Boneco: corpo em blocos para mostrar roupas dentro de um ViewportFrame. Torso na origem, de
+-- frente para -Z. Vista com CharacterAppearanceModule.ApplyAppearance.
+
+local MEMBROS: { [string]: { tamanho: Vector3, lugar: Vector3 } } = {
+	Torso = { tamanho = Vector3.new(2, 2, 1), lugar = Vector3.zero },
+	Head = { tamanho = Vector3.one * 1.25, lugar = Vector3.new(0, 1.5, 0) },
+	["Left Arm"] = { tamanho = Vector3.new(1, 2, 1), lugar = Vector3.new(-1.5, 0, 0) },
+	["Right Arm"] = { tamanho = Vector3.new(1, 2, 1), lugar = Vector3.new(1.5, 0, 0) },
+	["Left Leg"] = { tamanho = Vector3.new(1, 2, 1), lugar = Vector3.new(-0.5, -2, 0) },
+	["Right Leg"] = { tamanho = Vector3.new(1, 2, 1), lugar = Vector3.new(0.5, -2, 0) },
+}
+local RELEVO_ROSTO = 0.012 -- quanto os traços do rosto saem da cabeça
+
+local Boneco = {}
+
+-- visiveis nil = corpo inteiro. Os membros escondidos continuam lá para prender as peças
+function Boneco.novo(visiveis: { string }?): Model
+	local boneco = Instance.new("Model")
+	for nome, membro in MEMBROS do
+		local parte = Instance.new("Part")
+		parte.Name = nome
+		parte.Size = membro.tamanho
+		parte.Position = membro.lugar
+		parte.Anchored = true
+		parte.TopSurface = Enum.SurfaceType.Smooth
+		parte.BottomSurface = Enum.SurfaceType.Smooth
+		parte.Transparency = if visiveis and not table.find(visiveis, nome) then 1 else 0
+		parte.Parent = boneco
+	end
+	return boneco
+end
+
+-- ViewportFrame não desenha SurfaceGui: troca o rosto por bloquinhos finos na frente da cabeça.
+-- Chamar depois de vestir. Só entende traços posicionados em pixels, como são todos os rostos.
+function Boneco.esculpirRosto(boneco: Model)
+	local cabeca = boneco:FindFirstChild("Head") :: Part?
+	local rosto = cabeca and cabeca:FindFirstChildWhichIsA("SurfaceGui")
+	if not cabeca or not rosto then
+		return
+	end
+	local tela = rosto.CanvasSize
+	local escala = cabeca.Size.X / tela.X
+	local ordem = 0
+
+	local function bloco(centro: Vector2, tamanho: Vector2, giro: number, cor: Color3)
+		local parte = Instance.new("Part")
+		parte.Name = "TracoRosto"
+		parte.Anchored = true
+		parte.Color = cor
+		parte.Material = Enum.Material.SmoothPlastic
+		parte.Size = Vector3.new(tamanho.X * escala, tamanho.Y * escala, 0.05)
+		-- Quem vem depois fica um fio à frente, para as cores não piscarem uma sobre a outra
+		local saida = RELEVO_ROSTO + ordem * 0.0015
+		parte.CFrame = cabeca.CFrame * CFrame.new(
+			(tela.X / 2 - centro.X) * escala,
+			(tela.Y / 2 - centro.Y) * escala,
+			-cabeca.Size.Z / 2 - saida + 0.025
+		) * CFrame.Angles(0, 0, math.rad(giro))
+		parte.Parent = boneco
+	end
+
+	local function percorrer(pai: Instance, canto: Vector2)
+		for _, traco in pai:GetChildren() do
+			if not traco:IsA("Frame") then
+				continue
+			end
+			local tamanho = Vector2.new(traco.Size.X.Offset, traco.Size.Y.Offset)
+			local inicio = canto + Vector2.new(traco.Position.X.Offset, traco.Position.Y.Offset) - tamanho * traco.AnchorPoint
+			if traco.BackgroundTransparency < 1 and tamanho.X > 0 and tamanho.Y > 0 then
+				ordem += 1
+				local cor = traco.BackgroundColor3:Lerp(cabeca.Color, traco.BackgroundTransparency)
+				local centro = inicio + tamanho / 2
+				local quina = math.min(tamanho.X, tamanho.Y) * 0.25
+				if quina >= 3 then
+					-- Dois blocos em cruz: cantos cortados, como os arredondados do original
+					bloco(centro, tamanho - Vector2.new(quina * 2, 0), traco.Rotation, cor)
+					bloco(centro, tamanho - Vector2.new(0, quina * 2), traco.Rotation, cor)
+				else
+					bloco(centro, tamanho, traco.Rotation, cor)
+				end
+			end
+			percorrer(traco, inicio)
+		end
+	end
+	percorrer(rosto, Vector2.zero)
+end
+
+return Boneco

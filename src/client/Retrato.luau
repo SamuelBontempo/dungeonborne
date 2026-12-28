@@ -1,0 +1,103 @@
+--!strict
+-- Retrato: o personagem do jogador em 3D dentro do menu, com o visual atual. Arrastar gira.
+
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Aparencia = require(ReplicatedStorage:WaitForChild("CharacterAppearanceModule")) :: any
+local Boneco = require(ReplicatedStorage:WaitForChild("Boneco")) :: any
+local Catalogo = require(ReplicatedStorage:WaitForChild("CatalogoAparencia")) :: any
+
+local CENTRO = Vector3.new(0, -0.35, 0)
+local DISTANCIA = 13.2
+local ALTURA_CAMERA = 1.6
+local GIRO_INICIAL = 0.4
+
+local jogador = Players.LocalPlayer
+
+local Retrato = {}
+Retrato.__index = Retrato
+
+function Retrato.novo(pai: GuiObject): any
+	local self = setmetatable({}, Retrato) :: any
+	self.giro = GIRO_INICIAL
+	self.relogio = 0
+	self.arrasto = nil :: InputObject?
+	self.ultimoX = 0
+
+	local vitrine = Instance.new("ViewportFrame")
+	vitrine.Name = "Retrato"
+	vitrine.Size = UDim2.fromScale(1, 1)
+	vitrine.BackgroundTransparency = 1
+	vitrine.Ambient = Color3.fromRGB(165, 155, 150)
+	vitrine.LightColor = Color3.fromRGB(255, 232, 200)
+	vitrine.Active = true -- arrastar aqui não gira a câmera do jogo
+	vitrine.Parent = pai
+	self.vitrine = vitrine
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 30
+	camera.Parent = vitrine
+	vitrine.CurrentCamera = camera
+	self.camera = camera
+
+	vitrine.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			self.arrasto = input
+			self.ultimoX = input.Position.X
+		end
+	end)
+	return self
+end
+
+-- Repassados pelo menu: o arrasto continua valendo com o mouse fora do retrato
+function Retrato.moveu(self: any, input: InputObject)
+	local arrasto = self.arrasto
+	if arrasto and (input == arrasto or input.UserInputType == Enum.UserInputType.MouseMovement) then
+		self.giro += (input.Position.X - self.ultimoX) / math.max(self.vitrine.AbsoluteSize.X, 1) * 4
+		self.ultimoX = input.Position.X
+	end
+end
+
+function Retrato.soltou(self: any, input: InputObject)
+	if input == self.arrasto or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		self.arrasto = nil
+	end
+end
+
+-- O servidor publica o visual no Attribute "Visual"; só remonta se ele mudou
+function Retrato.vestir(self: any)
+	local salvo = jogador:GetAttribute("Visual")
+	if self.boneco and self.salvo == salvo then
+		return
+	end
+	self.salvo = salvo
+	if self.boneco then
+		self.boneco:Destroy()
+	end
+	local ok, visual = pcall(function()
+		return HttpService:JSONDecode(salvo :: any)
+	end)
+	local boneco = Boneco.novo()
+	Aparencia.ApplyAppearance(boneco, Catalogo.paraAparencia(Catalogo.sanear(if ok then visual else nil)))
+	Boneco.esculpirRosto(boneco)
+	boneco.Parent = self.vitrine
+	self.boneco = boneco
+end
+
+function Retrato.recomecar(self: any)
+	self.giro = GIRO_INICIAL
+	self.arrasto = nil
+end
+
+function Retrato.atualizar(self: any, dt: number)
+	self.relogio += dt
+	-- Balança de leve, para não parecer uma foto
+	local angulo = self.giro + math.sin(self.relogio * 0.8) * 0.06
+	local lado = Vector3.new(-math.sin(angulo), 0, -math.cos(angulo)) * DISTANCIA
+	local cf = CFrame.lookAt(CENTRO + lado + Vector3.new(0, ALTURA_CAMERA, 0), CENTRO)
+	self.camera.CFrame = cf
+	self.vitrine.LightDirection = cf:VectorToWorldSpace(Vector3.new(0.7, -1, -1))
+end
+
+return Retrato

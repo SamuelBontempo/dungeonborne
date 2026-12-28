@@ -5,7 +5,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local Blocos = require(script.Parent:WaitForChild("Blocos")) :: any
+local Blocos = require(ReplicatedStorage:WaitForChild("Blocos")) :: any
+local Boneco = require(ReplicatedStorage:WaitForChild("Boneco")) :: any
 local Aparencia = require(ReplicatedStorage:WaitForChild("CharacterAppearanceModule")) :: any
 local Catalogo = require(ReplicatedStorage:WaitForChild("CatalogoAparencia")) :: any
 
@@ -25,15 +26,6 @@ local MINIATURAS: { [string]: { olhar: Vector3, de: Vector3, membros: { string }
 	Boots = { olhar = Vector3.new(0, -2.55, 0), de = Vector3.new(-1.8, 1, -2.6), membros = { "Left Leg", "Right Leg" } },
 	Cape = { olhar = Vector3.new(0, -0.35, 0), de = Vector3.new(2.2, 0.7, 5.6), membros = { "Torso", "Left Arm", "Right Arm" } },
 	Belt = { olhar = Vector3.new(0, -0.7, 0), de = Vector3.new(-1.2, 0.6, -3.3), membros = { "Torso" } },
-}
-
-local MEMBROS: { [string]: { tamanho: Vector3, lugar: Vector3 } } = {
-	Torso = { tamanho = Vector3.new(2, 2, 1), lugar = Vector3.zero },
-	Head = { tamanho = Vector3.one * 1.25, lugar = Vector3.new(0, 1.5, 0) },
-	["Left Arm"] = { tamanho = Vector3.new(1, 2, 1), lugar = Vector3.new(-1.5, 0, 0) },
-	["Right Arm"] = { tamanho = Vector3.new(1, 2, 1), lugar = Vector3.new(1.5, 0, 0) },
-	["Left Leg"] = { tamanho = Vector3.new(1, 2, 1), lugar = Vector3.new(-0.5, -2, 0) },
-	["Right Leg"] = { tamanho = Vector3.new(1, 2, 1), lugar = Vector3.new(0.5, -2, 0) },
 }
 
 type Acoes = {
@@ -214,18 +206,7 @@ function Customizar:_miniatura(pai: Frame, categoria: any, id: string)
 	olho.Parent = vitrine
 	vitrine.CurrentCamera = olho
 
-	local boneco = Instance.new("Model")
-	for nome, membro in MEMBROS do
-		local parte = Instance.new("Part")
-		parte.Name = nome
-		parte.Size = membro.tamanho
-		parte.Position = membro.lugar
-		parte.Anchored = true
-		parte.TopSurface = Enum.SurfaceType.Smooth
-		parte.BottomSurface = Enum.SurfaceType.Smooth
-		parte.Transparency = if table.find(receita.membros, nome) then 0 else 1
-		parte.Parent = boneco
-	end
+	local boneco = Boneco.novo(receita.membros)
 	-- Só a peça do cartão, sobre a pele (a capa e o cinto ficam sobre a camisa escolhida)
 	local visual = Catalogo.paraAparencia(self.visual)
 	local roupa: { [string]: any } = { SkinColor = visual.SkinColor }

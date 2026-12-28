@@ -1,5 +1,5 @@
 --!strict
--- Peças de interface do menu, no estilo de blocos: quadros, textos e botões.
+-- Peças de interface dos menus (inicial e do jogo), no estilo de blocos: quadros, textos e botões.
 
 local TweenService = game:GetService("TweenService")
 

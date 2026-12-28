@@ -15,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Giro = require(script.Parent:WaitForChild("Giro")) :: any
 local IconeMira = require(script.Parent:WaitForChild("IconeMira")) :: any
+local MenuJogo = require(script.Parent:WaitForChild("MenuJogo")) :: any
 local jogador = Players.LocalPlayer
 local playerGui = jogador:WaitForChild("PlayerGui")
 
@@ -64,8 +65,8 @@ RunService:BindToRenderStep("Trava", Enum.RenderPriority.Camera.Value + 1, funct
 	local vale = ligada and not menuAberto() and camera.CameraType == Enum.CameraType.Custom
 		and humanoid ~= nil and humanoid.Health > 0
 
-	-- Com o chat ou o menu do Roblox abertos o mouse fica livre, mas a trava continua ligada
-	prenderMouse(vale and not UserInputService:GetFocusedTextBox() and not GuiService.MenuIsOpen)
+	-- Com o chat, o menu do jogo ou o do Roblox abertos o mouse fica livre, mas a trava continua ligada
+	prenderMouse(vale and not UserInputService:GetFocusedTextBox() and not GuiService.MenuIsOpen and not MenuJogo.aberto())
 	Giro.pedir("Trava", if vale then Giro.daCamera() else nil, 1, RAPIDEZ_GIRO)
 
 	-- Em primeira pessoa não há ombro
