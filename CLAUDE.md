@@ -20,7 +20,7 @@ O Samuel autorizou mexer em tudo que envolva este projeto sem pedir permissao a 
 - Cor de pele e de cabelo: `SkinColor` e `HairColor` no ApplyAppearance. O cabelo tinge so as pecas em SmoothPlastic; presilhas em Metal/Fabric ficam como estao.
 - As pecas (menos rostos, DefaultHair, cinto e bolsa) sao texto: `<Item>.model.json`, com `RelativeCFrame` em relacao ao membro. O modulo prende tudo com `Weld` e C0. Nao usar WeldConstraint: em copia do personagem no meio da animacao a peca fica torta (era o cabelo torto no menu).
 - Pecas que envolvem braco ou perna: cada camada um pouco maior que a de baixo tambem na face de dentro (0.005), senao as cores piscam uma sobre a outra.
-- `Capa` (atributo do item) e `SomeComCapa` (atributo da mecha): o cabelo comprido some por dentro da capa.
+- `Capa` (atributo do item) e `SomeComCapa` (atributo da mecha): o cabelo comprido some por dentro da capa. Na corrida a cabeca gira ate 28 graus: atras do pescoco, capa e gola nao podem passar de Y 1.12 (no Torso), senao a cabeca atravessa.
 
 ### Pecas disponiveis
 - Shirts: DefaultShirt, BlueTraveler, CrimsonLaced, LinenSuspenders, ForestVest, DuskTunic
