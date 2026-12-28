@@ -2,28 +2,36 @@
 -- Hud: no canto de cima, à esquerda, o losango com o nível e, saindo dele, as barras de vida, mana e
 -- vigor, cada uma menor que a de cima. O EXP é uma linha que contorna o losango a partir da ponta de
 -- cima; quando ela se fecha, o nível sobe. Os números vêm dos Attributes do Player (StatusService).
--- Some no menu inicial e com o menu do M aberto.
+-- Os enfeites são o losango da trava de mira (IconeMira): um em cada ponta, que acende quando o EXP
+-- passa por ela, e um no fim de cada barra. Some no menu inicial e com o menu do M aberto.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local TextChatService = game:GetService("TextChatService")
+local TweenService = game:GetService("TweenService")
 
 local Blocos = require(ReplicatedStorage:WaitForChild("Blocos")) :: any
 local RPGConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RPGConfig")) :: any
 local EstiloMenu = require(script.Parent:WaitForChild("EstiloMenu")) :: any
+local IconeMira = require(script.Parent:WaitForChild("IconeMira")) :: any
 local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
 local MenuJogo = require(script.Parent:WaitForChild("MenuJogo")) :: any
 
-local RAIO = 60 -- do centro do losango até a ponta, em 1080p
-local CENTRO = Vector2.new(RAIO + 26, RAIO + 14)
+local RAIO = 60 -- do centro do losango até a linha do EXP, em 1080p
+local FORA, DENTRO = RAIO + 7, RAIO - 8 -- as duas molduras: a linha do EXP corre entre elas
+local CENTRO = Vector2.new(FORA + 24, FORA + 14)
 -- De cima para baixo. "y" conta do centro do losango até o meio da barra
 local BARRAS = {
-	{ nome = "HP", y = -21, largura = 340, altura = 18 },
-	{ nome = "MP", y = 0, largura = 270, altura = 13 },
-	{ nome = "SP", y = 18, largura = 210, altura = 10 },
+	{ nome = "HP", y = -23, largura = 350, altura = 20 },
+	{ nome = "MP", y = 2, largura = 270, altura = 14 },
+	{ nome = "SP", y = 22, largura = 205, altura = 10 },
 }
+local BRONZE = Color3.fromHex("7A5A2A") -- moldura e enfeites apagados
+local ENCHER = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+-- O que foi perdido fica claro por um instante antes de escorrer
+local ESCORRER = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.4)
 local RAPIDEZ = 5 -- a linha do EXP alcança o valor certo nesse ritmo
 local MINIMO = 0.12 -- voltas por segundo, para o fim do caminho não se arrastar
 local PULO = 3 -- diferença de níveis a partir da qual não vale animar
@@ -39,19 +47,86 @@ gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.DisplayOrder = 1
 gui.Enabled = false
 
-local corpo = quadro(gui, "Corpo", UDim2.new(), UDim2.fromOffset(460, 160), EstiloMenu.FUNDO)
+local corpo = quadro(gui, "Corpo", UDim2.new(), UDim2.fromOffset(520, 170), EstiloMenu.FUNDO)
 corpo.BackgroundTransparency = 1
 local escala = Instance.new("UIScale")
 escala.Parent = corpo
 
 --------------------------------------------------------------------------------
+-- PEÇAS
+--------------------------------------------------------------------------------
+
+local function losango(nome: string, centro: Vector2, raio: number, cor: Color3, camada: number): Frame
+	local f = EstiloMenu.losango(corpo, nome, UDim2.fromOffset(centro.X, centro.Y), raio * math.sqrt(2), cor)
+	f.ZIndex = camada
+	return f
+end
+
+-- Cor de cima e de baixo, para a peça parecer metal ou pedra e não um quadro liso
+local function sombrear(pai: Instance, giro: number, cima: Color3, baixo: Color3)
+	local g = Instance.new("UIGradient")
+	g.Rotation = giro
+	g.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, cima), ColorSequenceKeypoint.new(1, baixo) })
+	g.Parent = pai
+end
+
+-- O losango da mira: contorno escuro, aro dourado e um ponto no meio. Devolve a função que acende
+local function enfeite(centro: Vector2, raio: number, camada: number): (boolean) -> ()
+	losango("Borda", centro, raio + 3, IconeMira.ESCURO, camada)
+	local aro = losango("Aro", centro, raio, IconeMira.OURO, camada)
+	losango("Furo", centro, raio * 0.6, IconeMira.ESCURO, camada)
+	local ponto = losango("Ponto", centro, raio * 0.32, IconeMira.PONTO, camada)
+	return function(aceso: boolean)
+		aro.BackgroundColor3 = if aceso then IconeMira.OURO else BRONZE
+		ponto.Visible = aceso
+	end
+end
+
+--------------------------------------------------------------------------------
 -- BARRAS
 --------------------------------------------------------------------------------
 
-for _, info in BARRAS do
+local CLARO = Color3.new(1, 1, 1)
+
+local function novaBarra(info: any): (number) -> ()
+	local cor = EstiloMenu.VITAIS[info.nome]
 	-- Começa na beirada do losango, que fica por cima e esconde a quina
-	local inicio = CENTRO.X + RAIO - math.abs(info.y) - info.altura / 2
-	local encher = EstiloMenu.barra(corpo, info.nome, UDim2.fromOffset(inicio, CENTRO.Y + info.y - info.altura / 2), UDim2.fromOffset(info.largura, info.altura), EstiloMenu.VITAIS[info.nome])
+	local inicio = CENTRO.X + FORA - math.abs(info.y) - info.altura / 2
+	local meio = CENTRO.Y + info.y
+	local moldura = quadro(corpo, info.nome, UDim2.fromOffset(inicio, meio - info.altura / 2), UDim2.fromOffset(info.largura, info.altura), IconeMira.ESCURO)
+	EstiloMenu.contorno(moldura, IconeMira.ESCURO, 3)
+	local aro = quadro(moldura, "Aro", UDim2.new(), UDim2.fromScale(1, 1), CLARO)
+	sombrear(aro, 90, IconeMira.OURO, BRONZE)
+	local fundo = quadro(aro, "Fundo", UDim2.fromOffset(0, 2), UDim2.new(1, 0, 1, -4), CLARO)
+	sombrear(fundo, 90, Color3.fromHex("0B0908"), Color3.fromHex("2A251D"))
+
+	local perdido = quadro(fundo, "Perdido", UDim2.new(), UDim2.fromScale(0, 1), cor:Lerp(EstiloMenu.LUZ, 0.7))
+	local cheia = quadro(fundo, "Cheia", UDim2.new(), UDim2.fromScale(0, 1), CLARO)
+	sombrear(cheia, 90, cor:Lerp(CLARO, 0.12), cor:Lerp(Color3.new(), 0.45))
+	local reflexo = quadro(cheia, "Reflexo", UDim2.fromScale(0, 0.12), UDim2.fromScale(1, 0.24), CLARO)
+	reflexo.BackgroundTransparency = 0.68
+	-- Fio de luz onde a barra termina
+	local ponta = quadro(cheia, "Ponta", UDim2.fromScale(1, 0), UDim2.new(0, 2, 1, 0), cor:Lerp(CLARO, 0.7))
+	ponta.AnchorPoint = Vector2.new(1, 0)
+	for quarto = 1, 3 do
+		local marca = quadro(fundo, "Marca", UDim2.fromScale(quarto / 4, 0), UDim2.new(0, 2, 1, 0), IconeMira.ESCURO)
+		marca.BackgroundTransparency = 0.55
+	end
+	enfeite(Vector2.new(inicio + info.largura, meio), info.altura / 2 + 3, 2)
+
+	return function(fracao: number)
+		local tamanho = UDim2.fromScale(math.clamp(fracao, 0, 1), 1)
+		ponta.Visible = fracao > 0
+		if tamanho.X.Scale > perdido.Size.X.Scale then
+			perdido.Size = tamanho
+		end
+		TweenService:Create(cheia, ENCHER, { Size = tamanho }):Play()
+		TweenService:Create(perdido, ESCORRER, { Size = tamanho }):Play()
+	end
+end
+
+for _, info in BARRAS do
+	local encher = novaBarra(info)
 	local maximo = "Max" .. info.nome
 	local function mostrar()
 		local atual, total = jogador:GetAttribute(info.nome), jogador:GetAttribute(maximo)
@@ -68,21 +143,24 @@ end
 -- LOSANGO
 --------------------------------------------------------------------------------
 
-local pedra = EstiloMenu.losango(corpo, "Losango", UDim2.fromOffset(CENTRO.X, CENTRO.Y), RAIO * math.sqrt(2), EstiloMenu.FUNDO)
-pedra.ZIndex = 2
-local clarao = EstiloMenu.losango(corpo, "Clarao", UDim2.fromOffset(CENTRO.X, CENTRO.Y), RAIO * math.sqrt(2), EstiloMenu.OURO)
-clarao.ZIndex = 3
+-- De fora para dentro: contorno escuro, moldura dourada, o sulco do EXP, outra moldura e a pedra.
+-- O degradê gira junto com o losango: 45 graus fica de cima para baixo na tela
+losango("Contorno", CENTRO, FORA + 4, IconeMira.ESCURO, 3)
+sombrear(losango("MolduraDeFora", CENTRO, FORA, CLARO, 3), 45, IconeMira.OURO, BRONZE)
+losango("Sulco", CENTRO, FORA - 3, IconeMira.ESCURO, 3)
+sombrear(losango("MolduraDeDentro", CENTRO, DENTRO, CLARO, 3), 45, BRONZE, IconeMira.OURO)
+sombrear(losango("Pedra", CENTRO, DENTRO - 2.5, CLARO, 3), 45, Color3.fromHex("3A3226"), Color3.fromHex("100D0A"))
+local clarao = losango("Clarao", CENTRO, FORA, EstiloMenu.OURO, 3)
 clarao.BackgroundTransparency = 1
--- Um losango menor por dentro, como moldura do número
-local dentro = EstiloMenu.losango(corpo, "Dentro", UDim2.fromOffset(CENTRO.X, CENTRO.Y), (RAIO - 9) * math.sqrt(2), EstiloMenu.CASA)
-dentro.ZIndex = 3
-EstiloMenu.contorno(dentro, Color3.fromHex("4A4232"), 1)
 
-local numero = EstiloMenu.escrever(corpo, "Nivel", "", 50, UDim2.fromOffset(CENTRO.X - 50, CENTRO.Y - 33), UDim2.fromOffset(100, 50), Enum.TextXAlignment.Center)
-numero.ZIndex = 5
-local sigla = EstiloMenu.escrever(corpo, "Sigla", "LVL", 18, UDim2.fromOffset(CENTRO.X - 30, CENTRO.Y + 15), UDim2.fromOffset(60, 18), Enum.TextXAlignment.Center)
-sigla.TextColor3 = EstiloMenu.APAGADO
-sigla.ZIndex = 5
+local numero = EstiloMenu.escrever(corpo, "Nivel", "", 46, UDim2.fromOffset(CENTRO.X - 50, CENTRO.Y - 34), UDim2.fromOffset(100, 46), Enum.TextXAlignment.Center)
+numero.ZIndex = 6
+local divisa = quadro(corpo, "Divisa", UDim2.fromOffset(CENTRO.X - 28, CENTRO.Y + 12), UDim2.fromOffset(56, 2), IconeMira.OURO)
+divisa.ZIndex = 6
+EstiloMenu.degrade(divisa, 0, { 1, 0.2, 1 })
+local sigla = EstiloMenu.escrever(corpo, "Sigla", "LVL", 17, UDim2.fromOffset(CENTRO.X - 30, CENTRO.Y + 16), UDim2.fromOffset(60, 17), Enum.TextXAlignment.Center)
+sigla.TextColor3 = IconeMira.OURO
+sigla.ZIndex = 6
 
 -- Os traços ficam em um quadro do tamanho exato do losango, com pontos de 0 a 1
 local volta = quadro(corpo, "Volta", UDim2.fromOffset(CENTRO.X - RAIO, CENTRO.Y - RAIO), UDim2.fromOffset(RAIO * 2, RAIO * 2), EstiloMenu.OURO)
@@ -120,10 +198,16 @@ local function contornar(path: Path2D, fracao: number)
 	path:SetControlPoints(pontos)
 end
 
-contornar(novoTraco("Trilho", Color3.fromHex("5A4C32"), 2, 1), 1)
+contornar(novoTraco("Trilho", Color3.fromHex("3D3222"), 3, 1), 1)
 -- Script não pode mudar a transparência de um Path2D: o halo já vem na cor apagada
-local halo = novoTraco("Halo", Color3.fromHex("5E4A26"), 8, 2)
+local halo = novoTraco("Halo", Color3.fromHex("6E5222"), 7, 2)
 local linha = novoTraco("Linha", EstiloMenu.LUZ, 3, 3)
+
+-- Um enfeite por ponta, na ordem em que a linha passa: cima, direita, baixo e esquerda
+local pontas: { (boolean) -> () } = {}
+for i = 1, 4 do
+	pontas[i] = enfeite(CENTRO + (PONTAS[i] - Vector2.new(0.5, 0.5)) * RAIO * 2, 9, 5)
+end
 
 --------------------------------------------------------------------------------
 -- NÍVEL E EXP
@@ -146,9 +230,12 @@ end
 local function desenharNivel(valor: number)
 	local nivel = math.floor(valor)
 	numero.Text = tostring(nivel)
-	numero.TextSize = if nivel < 100 then 50 elseif nivel < 1000 then 38 else 28
+	numero.TextSize = if nivel < 100 then 46 elseif nivel < 1000 then 36 else 27
 	contornar(halo, valor - nivel)
 	contornar(linha, valor - nivel)
+	for i, acender in pontas do
+		acender(i == 1 or valor - nivel >= (i - 1) / 4)
+	end
 end
 
 local function animarNivel(dt: number)
@@ -171,7 +258,8 @@ local function animarNivel(dt: number)
 	if brilho > 0 then
 		brilho = math.max(brilho - dt / APAGAR, 0)
 		local forca = brilho * brilho
-		clarao.Size = UDim2.fromOffset(RAIO * math.sqrt(2) + 30 * (1 - brilho), RAIO * math.sqrt(2) + 30 * (1 - brilho))
+		local lado = FORA * math.sqrt(2) + 30 * (1 - brilho)
+		clarao.Size = UDim2.fromOffset(lado, lado)
 		clarao.BackgroundTransparency = 1 - 0.6 * forca
 		numero.TextColor3 = EstiloMenu.TEXTO:Lerp(EstiloMenu.OURO, forca)
 	end

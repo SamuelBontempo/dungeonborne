@@ -13,6 +13,10 @@ local SURGIR = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.O
 
 local IconeMira = {}
 IconeMira.__index = IconeMira
+-- O HUD usa as mesmas cores nos seus losangos
+IconeMira.OURO = OURO
+IconeMira.PONTO = PONTO
+IconeMira.ESCURO = ESCURO
 
 function IconeMira.novo(pai: Instance): any
 	local self = setmetatable({}, IconeMira) :: any
