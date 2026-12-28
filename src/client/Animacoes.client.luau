@@ -37,6 +37,8 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Rolamento = require(script.Parent:WaitForChild("Rolamento"))
+
 local localPlayer = Players.LocalPlayer
 local rad, sin, cos, abs, max, min, pi = math.rad, math.sin, math.cos, math.abs, math.max, math.min, math.pi
 local TAU = pi * 2
@@ -565,6 +567,28 @@ local function applyPose(rig, pose, height, actionWeight)
 	end
 end
 
+-- Rolamento: gira o corpo inteiro já posado e apoia o ponto mais baixo dele no chão
+local function applyRoll(rig, k, weight)
+	local turn = rotateAbout(Rolamento.Centro * rig.scale, Rolamento.giro(k))
+	-- Máximo suave entre as partes, para a troca de quem encosta no chão não dar tranco
+	local width, total = 0.1 * rig.scale, 0
+	for _, joint in rig.joints do
+		if joint.role then
+			local cf = turn * joint.delta * joint.rest
+			local depth = rig.ground - cf.Position.Y + halfExtents(cf, joint.part1.Size)
+			total += math.exp(depth / width)
+		end
+	end
+	local y = width * math.log(max(total, 1e-6)) + Rolamento.salto(k) * rig.scale
+	local body = CFrame.new(0, y * weight, 0) * turn
+	-- O resto do corpo vai junto: só a junta presa no root precisa mudar
+	for _, joint in rig.joints do
+		if not joint.parent then
+			joint.motor.Transform = joint.c0Inv * joint.rest0:Inverse() * body * joint.delta * joint.rest * joint.c1
+		end
+	end
+end
+
 --------------------------------------------------------------------------------
 -- ANIMADOR DE CADA PERSONAGEM
 --------------------------------------------------------------------------------
@@ -762,27 +786,39 @@ local function step(self, dt)
 		blendInto(pose, other, self.sit)
 	end
 
+	local rollTime = Rolamento.instante(character)
+	local roll = if rollTime then Rolamento.peso(rollTime) else 0
+	if rollTime then
+		Rolamento.pose(other, rollTime)
+		blendInto(pose, other, roll)
+	end
+
 	-- Camadas somadas por cima
-	local squash = self.squash * (1 - self.air)
+	local squash = self.squash * (1 - self.air) * (1 - roll)
+	local leanX, leanZ = self.leanX * (1 - roll), self.leanZ * (1 - roll)
 	pose.crouch += math.clamp(squash, 0, 0.32)
-	pose.chestX += self.leanX * 0.6 - max(squash, 0) * 45
-	pose.pitch += self.leanX * 0.4
-	pose.headX += -self.leanX * 0.6 + max(squash, 0) * 22
-	pose.roll += self.leanZ * 0.5
-	pose.chestZ += self.leanZ * 0.5
-	pose.headZ -= self.leanZ * 0.55
+	pose.chestX += leanX * 0.6 - max(squash, 0) * 45
+	pose.pitch += leanX * 0.4
+	pose.headX += -leanX * 0.6 + max(squash, 0) * 22
+	pose.roll += leanZ * 0.5
+	pose.chestZ += leanZ * 0.5
+	pose.headZ -= leanZ * 0.55
 	pose.armZR += max(squash, 0) * 90
 	pose.armZL += max(squash, 0) * 90
 
 	-- Segurando ferramenta: braço direito estendido
-	pose.armXR = lerp(pose.armXR, 90 + pose.armXR * 0.08, self.tool)
-	pose.armZR = lerp(pose.armZR, 0, self.tool)
-	pose.armYR = lerp(pose.armYR, 0, self.tool)
-	pose.elbowR = lerp(pose.elbowR, 0, self.tool)
+	local tool = self.tool * (1 - roll)
+	pose.armXR = lerp(pose.armXR, 90 + pose.armXR * 0.08, tool)
+	pose.armZR = lerp(pose.armZR, 0, tool)
+	pose.armYR = lerp(pose.armYR, 0, tool)
+	pose.elbowR = lerp(pose.elbowR, 0, tool)
 
 	local grounded = (1 - self.air) * (1 - self.sit) * (1 - self.climb)
 	self.action = actionWeightOf(humanoid)
 	applyPose(rig, pose, grounded, self.action)
+	if rollTime then
+		applyRoll(rig, rollTime, roll)
+	end
 end
 
 --------------------------------------------------------------------------------
@@ -829,7 +865,8 @@ end)
 local function updateSpeed(dt)
 	local character = localPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not changingSpeed or not humanoid or menuOpen() then
+	-- Durante o rolamento quem manda na velocidade é o Dash
+	if not changingSpeed or not humanoid or menuOpen() or Rolamento.instante(character) then
 		return
 	end
 	local target = if running then CONFIG.VelocidadeCorrer else CONFIG.VelocidadeAndar
