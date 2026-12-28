@@ -571,15 +571,15 @@ end
 local function applyRoll(rig, k, weight)
 	local turn = rotateAbout(Rolamento.Centro * rig.scale, Rolamento.giro(k))
 	-- Máximo suave entre as partes, para a troca de quem encosta no chão não dar tranco
-	local width, total = 0.1 * rig.scale, 0
+	local width, y = 0.1 * rig.scale, nil
 	for _, joint in rig.joints do
 		if joint.role then
 			local cf = turn * joint.delta * joint.rest
 			local depth = rig.ground - cf.Position.Y + halfExtents(cf, joint.part1.Size)
-			total += math.exp(depth / width)
+			y = if y then max(y, depth) + width * math.log(1 + math.exp(-abs(y - depth) / width)) else depth
 		end
 	end
-	local y = width * math.log(max(total, 1e-6)) + Rolamento.salto(k) * rig.scale
+	y = (y or 0) + Rolamento.salto(k) * rig.scale
 	local body = CFrame.new(0, y * weight, 0) * turn
 	-- O resto do corpo vai junto: só a junta presa no root precisa mudar
 	for _, joint in rig.joints do
@@ -815,7 +815,8 @@ local function step(self, dt)
 
 	local grounded = (1 - self.air) * (1 - self.sit) * (1 - self.climb)
 	self.action = actionWeightOf(humanoid)
-	applyPose(rig, pose, grounded, self.action)
+	-- Rolando, a altura vem do applyRoll: a conta pelas pernas não vale de cabeça para baixo
+	applyPose(rig, pose, grounded * (1 - roll), self.action)
 	if rollTime then
 		applyRoll(rig, rollTime, roll)
 	end
