@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PosesEspada = require(script.Parent:WaitForChild("PosesEspada")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
+local Rastro = require(script.Parent:WaitForChild("Rastro"))
 local BrilhoEspada = require(script.Parent:WaitForChild("BrilhoEspada")) :: any
 local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 
@@ -31,9 +32,6 @@ local SOLTA_LEVA = 0.3 -- segundos que a espada ainda fica para trás depois do 
 local RASTRO = 0.13 -- segundos que o rastro do corte dura
 local PONTA = 3.5 -- altura da ponta da lâmina, a partir do cabo
 local RASTRO_LEVE = ColorSequence.new(Color3.fromHex("FFF3D6"), Color3.fromHex("C9D3E6"))
-local RASTRO_PESADO = ColorSequence.new(Color3.fromHex("C8281E"), Color3.fromHex("5A0E12"))
-local FIO_PESADO = ColorSequence.new(Color3.fromHex("FF6A50"), Color3.fromHex("B01E18"))
-local LARGURA_FIO = 0.16
 local MAO = CFrame.new(0, -0.72, 0)
 local ENCAIXE = CFrame.fromMatrix(Vector3.zero, Vector3.yAxis, -Vector3.zAxis, -Vector3.xAxis)
 
@@ -71,8 +69,6 @@ type Estado = {
 	ultimo: Pose?, -- corpo do quadro anterior, de onde o próximo golpe parte
 	espada: Model?,
 	rastro: Trail?,
-	fio: Trail?, -- risco fino na ponta, só nos pesados
-	rastroPesado: boolean?, -- cor que o rastro está usando
 	brilho: any?,
 }
 
@@ -153,7 +149,7 @@ function Saque.cabo(personagem: Model): BasePart?
 	return if espada and espada.Parent then espada:FindFirstChild("Cabo") :: BasePart? else nil
 end
 
--- Rastro claro que a lâmina deixa durante o corte
+-- Rastro claro que a lâmina deixa nos golpes leves
 local function criarRastro(cabo: BasePart): Trail
 	local base, ponta = Instance.new("Attachment"), Instance.new("Attachment")
 	base.Position = Vector3.new(0, 1.5, 0)
@@ -172,27 +168,6 @@ local function criarRastro(cabo: BasePart): Trail
 	rastro.Enabled = false
 	rastro.Parent = cabo
 	return rastro
-end
-
--- Risco fino na ponta da lâmina, que afina até sumir. Só nos golpes pesados
-local function criarFio(cabo: BasePart, ponta: Attachment): Trail
-	local base = Instance.new("Attachment")
-	base.Position = Vector3.new(0, PONTA - LARGURA_FIO, 0)
-	base.Parent = cabo
-	local fio = Instance.new("Trail")
-	fio.Name = "Fio"
-	fio.Attachment0 = base
-	fio.Attachment1 = ponta
-	fio.Lifetime = RASTRO * 1.6
-	fio.MinLength = 0
-	fio.LightEmission = 0.3
-	fio.LightInfluence = 0.2
-	fio.Color = FIO_PESADO
-	fio.Transparency = NumberSequence.new(0.2, 1)
-	fio.WidthScale = NumberSequence.new(1, 0.1)
-	fio.Enabled = false
-	fio.Parent = cabo
-	return fio
 end
 
 local function montar(personagem: Model): Model?
@@ -232,8 +207,6 @@ local function mostrar(personagem: Model, estado: Estado, visivel: boolean)
 		estado.espada = nova
 		local cabo = nova and nova:FindFirstChild("Cabo")
 		estado.rastro = if cabo then criarRastro(cabo :: BasePart) else nil
-		local rastro = estado.rastro
-		estado.fio = if cabo and rastro then criarFio(cabo :: BasePart, rastro.Attachment1 :: Attachment) else nil
 		estado.brilho = if cabo then BrilhoEspada.novo(cabo :: BasePart) else nil
 	end
 	local espada = estado.espada
@@ -457,24 +430,15 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 	end
 	local rastro = estado.rastro
 	if rastro then
-		if Golpe.cortando(personagem) and estado.rastroPesado ~= pesado then
-			estado.rastroPesado = pesado
-			rastro.Color = if pesado then RASTRO_PESADO else RASTRO_LEVE
-			rastro.Transparency = NumberSequence.new(if pesado then 0.68 else 0.55, 1)
-			rastro.WidthScale = NumberSequence.new(1, if pesado then 0.35 else 1)
-			rastro.LightEmission = if pesado then 0.2 else 0.5 -- claro demais o vermelho vira rosa
-			rastro.Lifetime = if pesado then RASTRO * 1.3 else RASTRO
-		end
-		rastro.Enabled = visivel and Golpe.cortando(personagem)
-		local ponta, fio = rastro.Attachment1, estado.fio
+		-- O pesado tem um arco próprio, vermelho
+		local cortando, ponta = visivel and Golpe.cortando(personagem), rastro.Attachment1
+		local altura = PONTA + Golpe.alcance(personagem)
+		rastro.Enabled = cortando and not pesado
 		if ponta then
-			ponta.Position = Vector3.new(0, PONTA + Golpe.alcance(personagem), 0)
+			ponta.Position = Vector3.new(0, altura, 0)
 		end
-		if fio then
-			fio.Enabled = rastro.Enabled and pesado
-			if ponta and fio.Attachment0 then
-				fio.Attachment0.Position = ponta.Position - Vector3.yAxis * LARGURA_FIO
-			end
+		if cortando and pesado then
+			Rastro.cortar(rastro.Parent :: BasePart, altura)
 		end
 	end
 
