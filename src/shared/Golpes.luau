@@ -14,6 +14,8 @@ export type Golpe = {
 	proximo: string?, -- golpe seguinte do combo
 	pesado: boolean?, -- quebra a defesa
 	giro: { number }?, -- começo e fim da volta completa do corpo
+	arranque: number?, -- parte da velocidade no começo do impulso (sem isto, sai cheia ou quase)
+	alcance: number?, -- studs a mais além da ponta da lâmina
 	dePasso: boolean?, -- sai de dentro do passo e mantém a direção dele
 	reservado: boolean?, -- pronto, mas nenhum comando usa ainda
 }
@@ -46,8 +48,9 @@ local Golpes: { [string]: Golpe } = {
 		avanco = { 0, 0.32, 27 }, abertura = 70, parada = 0.07, proximo = "Leve2", dePasso = true,
 	},
 	Recuo = { -- passo para trás: corta a frente enquanto sai do alcance
-		duracao = 0.68, impacto = { 0.07, 0.23 }, encadeia = 0.4, solta = 0.46, dano = 9,
-		avanco = { 0, 0.34, -25 }, abertura = 110, parada = 0.03, proximo = "Leve2", dePasso = true,
+		duracao = 0.68, impacto = { 0.05, 0.2 }, encadeia = 0.42, solta = 0.48, dano = 9,
+		-- O pé segura enquanto a lâmina passa e só então o corpo vai embora
+		avanco = { 0, 0.4, -27 }, arranque = 0.2, alcance = 1.2, abertura = 110, parada = 0.03, proximo = "Leve2", dePasso = true,
 	},
 	-- Clique esquerdo correndo: aproveita a espada que já vem atrás do corpo
 	Corrida = {

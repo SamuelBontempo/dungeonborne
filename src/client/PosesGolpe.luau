@@ -199,19 +199,19 @@ PosesGolpe.Estocada = {
 }
 
 PosesGolpe.Recuo = {
-	q(0.09, { -- o pé da frente empurra e o braço abre para a direita
+	q(0.08, { -- o pé da frente empurra e o braço abre para a direita
 		pitch = 1, yaw = -10, chestX = -5, chestY = -22, headX = 5, headY = 30, crouch = 0.04, hop = 0.14,
 		legXL = 34, legXR = -36, liftR = 0.1,
 		armXR = 82, armYR = -34, armZR = 6, armXL = 44, armYL = -10, armZL = 16,
 		laminaX = 6, laminaY = -72, laminaZ = -80,
 	}),
-	q(0.22, { -- corta de fora para dentro com o corpo já indo embora
-		pitch = 4, yaw = 0, chestX = -9, chestY = 4, headX = 6, headY = -3, crouch = 0.02, hop = 0.24,
+	q(0.18, { -- corta de fora para dentro, tronco esticado e quadril já indo embora
+		pitch = -5, yaw = 0, chestX = -13, chestY = 4, headX = 16, headY = -3, crouch = 0.02, hop = 0.24,
 		legXL = 28, legXR = -34, liftL = 0.16,
 		armXR = 90, armYR = 2, armZR = 2, armXL = 26, armYL = 0, armZL = 30,
 		laminaX = 0, laminaY = 6, laminaZ = -84,
 	}),
-	q(0.36, { -- fim do corte, ainda no recuo
+	q(0.31, { -- fim do corte, ainda no recuo
 		pitch = 0, yaw = 5, chestX = -9, chestY = 22, headX = 9, headY = -24, crouch = 0.05, hop = 0.14,
 		legXL = 14, legXR = -28, liftL = 0.24,
 		armXR = 76, armYR = 38, armZR = 0, armXL = 6, armYL = 0, armZL = 36,
