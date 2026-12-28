@@ -801,6 +801,11 @@ local function step(self, dt)
 		blendInto(pose, other, roll)
 	end
 
+	-- Com a espada na mão o Saque troca esta pose pela dele
+	if stepTime then
+		blendInto(pose, Passo.poseLivre(character, stepTime), Passo.peso(stepTime))
+	end
+
 	-- Espada na mão: guarda, bloqueio e passos trocam a pose do corpo inteiro
 	local blade = Saque.aplicar(character, pose, {
 		tempo = self.time, andando = self.moving, correndo = self.run, noAr = self.air,

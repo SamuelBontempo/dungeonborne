@@ -11,6 +11,7 @@ Rolamento.Duracao = 0.78 -- segundos
 Rolamento.Centro = Vector3.new(0, -0.35, -0.5) -- em torno de onde o corpo encolhido gira
 
 local GIRO_INICIO, GIRO_FIM = 0.06, 0.74
+Rolamento.GiroFim = GIRO_FIM -- daqui em diante o corpo já está em pé, só terminando de levantar
 -- Levemente torto: rola por cima do ombro, não de cabeça como uma cambalhota
 local EIXO = Vector3.new(1, 0.2, -0.14).Unit
 
