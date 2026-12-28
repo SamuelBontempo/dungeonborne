@@ -854,8 +854,8 @@ local function step(self, dt)
 	-- Rolando, a altura vem do applyRoll: a conta pelas pernas não vale de cabeça para baixo
 	applyPose(rig, pose, grounded * (1 - roll), self.action)
 	local swordArm = rig.arm[1]
-	if blade and swordArm then
-		Saque.posicionar(character, swordArm.upper.delta * swordArm.upper.rest, blade)
+	if swordArm and rig.torso then
+		Saque.posicionar(character, swordArm.upper.delta * swordArm.upper.rest, rig.torso.delta * rig.torso.rest, blade)
 	end
 	if rollTime then
 		applyRoll(rig, rollTime, roll)

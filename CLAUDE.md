@@ -49,8 +49,10 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `humanoid:Move` precisa rodar logo depois dos controles (BindToRenderStep); no PreSimulation e ignorado.
 
 ### Espada (R)
-- R saca e guarda a arma equipada na mao direita (sem arma, o R nao faz nada). Guardada ela nao aparece no corpo. Todo jogador ja comeca com a espada equipada.
-- O Attribute `Arma` do personagem (nome do modelo em Equipamentos) vem do InventarioService; o Saque monta o modelo por ele.
+- R saca e guarda a arma equipada na mao direita (sem arma, o R nao faz nada). Guardada ela fica na bainha, na cintura esquerda; sacada, a bainha fica vazia; desequipada, somem as duas. Todo jogador ja comeca com a espada equipada.
+- O Attribute `Arma` do personagem (id do item) vem do InventarioService; o Saque monta arma e bainha por ele.
+- Como a arma guardada aparece depende do tipo, no `porte` do item: `src/client/Porte.luau` (tabela `LUGARES`). `Cintura` = espadas de uma mao. Os outros tipos (duas maos, arco) o Samuel quer de jeitos diferentes: entrada nova em `LUGARES` e o `porte` no item. A bainha e o modelo do campo `bainha` (`BainhaFerro`), na mesma origem da arma.
+- A espada e uma so: guardada, o motor dela prende no Torso; em punho, no Right Arm. A troca desliza pela boca da bainha.
 - Modelo: `src/shared/Equipamentos/EspadaMedieval.model.json` (origem no meio do cabo, +Y = ponta). E a versao em blocos da `EspadaMedieval` que esta no Workspace, que continua la como estava.
 - `src/client/Espada.client.luau`: tecla. `src/client/Saque.luau`: tempos, poses, modelo na mao (Motor6D `PunhoEspada` no Right Arm). `Animacoes` chama `Saque.aplicar` e `Saque.posicionar`. `src/server/EspadaHandler.server.luau` guarda o Attribute `EspadaSacada` no personagem.
 - A espada so existe nos clientes: o servidor sabe se esta em punho pelo atributo, nao pela peca.

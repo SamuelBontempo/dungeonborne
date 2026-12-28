@@ -18,6 +18,8 @@ local GIRO_INICIAL = 0.4
 -- Mão direita do boneco, com a ponta da arma para a frente, para fora e para baixo
 local PUNHO = CFrame.new(1.5, -0.72, 0) * CFrame.Angles(0, 0.1, 0) * CFrame.Angles(math.rad(-135), 0, 0)
 
+local Porte = require(script.Parent:WaitForChild("Porte")) :: any
+
 local jogador = Players.LocalPlayer
 
 local Retrato = {}
@@ -70,6 +72,9 @@ function Retrato.soltou(self: any, input: InputObject)
 end
 
 local function porArma(boneco: Model, id: string?)
+	if Porte.vestirBoneco(boneco, id) then
+		return
+	end
 	local item = Itens.obter(id)
 	local pasta = ReplicatedStorage:FindFirstChild("Equipamentos")
 	local modelo = item and item.arma and pasta and pasta:FindFirstChild(item.modelo)
