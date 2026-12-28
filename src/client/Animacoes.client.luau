@@ -38,6 +38,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Rolamento = require(script.Parent:WaitForChild("Rolamento"))
+local Saque = require(script.Parent:WaitForChild("Saque"))
 
 local localPlayer = Players.LocalPlayer
 local rad, sin, cos, abs, max, min, pi = math.rad, math.sin, math.cos, math.abs, math.max, math.min, math.pi
@@ -123,7 +124,7 @@ local function buildRig(character, root)
 	for _, motor in character:GetDescendants() do
 		if motor:IsA("Motor6D") and motor.Part0 and motor.Part1 then
 			local inTool = motor.Part1:FindFirstAncestorOfClass("Tool") or motor.Part1:FindFirstAncestorOfClass("Accessory")
-			if not inTool then
+			if not inTool and motor.Name ~= Saque.Junta then
 				motorsByPart0[motor.Part0] = motorsByPart0[motor.Part0] or {}
 				table.insert(motorsByPart0[motor.Part0], motor)
 			end
@@ -813,10 +814,19 @@ local function step(self, dt)
 	pose.armYR = lerp(pose.armYR, 0, tool)
 	pose.elbowR = lerp(pose.elbowR, 0, tool)
 
+	local blade = Saque.aplicar(character, pose, {
+		tempo = self.time, andando = self.moving, correndo = self.run,
+		rolando = roll, ocupado = max(self.sit, self.climb),
+	}, dt)
+
 	local grounded = (1 - self.air) * (1 - self.sit) * (1 - self.climb)
 	self.action = actionWeightOf(humanoid)
 	-- Rolando, a altura vem do applyRoll: a conta pelas pernas não vale de cabeça para baixo
 	applyPose(rig, pose, grounded * (1 - roll), self.action)
+	local swordArm = rig.arm[1]
+	if blade and swordArm then
+		Saque.posicionar(character, swordArm.upper.delta * swordArm.upper.rest, blade)
+	end
 	if rollTime then
 		applyRoll(rig, rollTime, roll)
 	end
