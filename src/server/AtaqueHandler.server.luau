@@ -68,7 +68,7 @@ local function acertar(jogador: Player, personagem: Model, tocado: any, ponto: a
 	end
 	local ate = rootAlvo.Position - root.Position
 	local plano = ate * Vector3.new(1, 0, 1)
-	local limite = ALCANCE + FOLGA + (golpe.alcance or 0) + math.abs(golpe.avanco[3]) * DEFASAGEM
+	local limite = ALCANCE + FOLGA + math.abs(golpe.avanco[3]) * DEFASAGEM
 	if plano.Magnitude > limite or math.abs(ate.Y) > ALCANCE + FOLGA then
 		return
 	end
