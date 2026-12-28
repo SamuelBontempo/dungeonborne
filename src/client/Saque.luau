@@ -31,7 +31,7 @@ local SOLTA_LEVA = 0.3 -- segundos que a espada ainda fica para trás depois do 
 local RASTRO = 0.13 -- segundos que o rastro do corte dura
 local PONTA = 3.5 -- altura da ponta da lâmina, a partir do cabo
 local RASTRO_LEVE = ColorSequence.new(Color3.fromHex("FFF3D6"), Color3.fromHex("C9D3E6"))
-local RASTRO_PESADO = ColorSequence.new(Color3.fromHex("FF3B2A"), Color3.fromHex("8E0F0F"))
+local RASTRO_PESADO = ColorSequence.new(Color3.fromHex("FF1A10"), Color3.fromHex("8E0808"))
 local MAO = CFrame.new(0, -0.72, 0)
 local ENCAIXE = CFrame.fromMatrix(Vector3.zero, Vector3.yAxis, -Vector3.zAxis, -Vector3.xAxis)
 
@@ -435,6 +435,7 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 			estado.rastroPesado = pesado
 			rastro.Color = if pesado then RASTRO_PESADO else RASTRO_LEVE
 			rastro.Transparency = NumberSequence.new(if pesado then 0.25 else 0.55, 1)
+			rastro.LightEmission = if pesado then 0.15 else 0.5 -- claro demais o vermelho vira rosa
 			rastro.Lifetime = if pesado then RASTRO * 1.7 else RASTRO
 		end
 		rastro.Enabled = visivel and Golpe.cortando(personagem)

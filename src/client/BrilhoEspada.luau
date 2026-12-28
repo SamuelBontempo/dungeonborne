@@ -43,7 +43,7 @@ function BrilhoEspada.novo(cabo: BasePart)
 
 	local luz = Instance.new("PointLight")
 	luz.Color = VERMELHO
-	luz.Range = 9
+	luz.Range = 6
 	luz.Brightness = 0
 	luz.Parent = ponta
 	return setmetatable({ tela = tela, raios = raios, brasa = brasa, luz = luz }, BrilhoEspada)
@@ -68,7 +68,7 @@ function BrilhoEspada.atualizar(self: any, carga: number, desdeCheia: number?, d
 	end
 	local visivel = tamanho > 0
 	self.tela.Enabled = visivel
-	self.luz.Brightness = forca * 4
+	self.luz.Brightness = forca * 1.6
 	if visivel then
 		self.tela.Size = UDim2.fromScale(tamanho, tamanho)
 		for _, frame in self.raios do
