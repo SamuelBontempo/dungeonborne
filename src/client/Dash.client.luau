@@ -1,0 +1,137 @@
+--!strict
+-- Dash: apertar Q faz o personagem rolar na direção em que está andando
+-- (parado, rola para a frente). A animação fica no Rolamento + Animacoes.
+
+local TECLA = Enum.KeyCode.Q
+local RECARGA = 0.15 -- segundos entre o fim de um rolamento e o começo do próximo
+local MEMORIA = 0.25 -- apertar um pouco antes da hora ainda conta
+local VELOCIDADE_FINAL_PARADO = 4 -- fim do rolamento sem nenhuma tecla de andar
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Rolamento = require(script.Parent:WaitForChild("Rolamento")) :: any
+local jogador = Players.LocalPlayer
+local evento = ReplicatedStorage:WaitForChild("DashEvent") :: RemoteEvent
+
+type Dash = {
+	personagem: Model,
+	humanoid: Humanoid,
+	root: BasePart,
+	direcao: Vector3,
+	walkSpeed: number, -- velocidade de antes, devolvida no fim
+}
+
+local dash: Dash? = nil
+local pedidoAte = 0
+local liberadoEm = 0
+
+local function menuAberto(): boolean
+	local playerGui = jogador:FindFirstChildOfClass("PlayerGui")
+	return playerGui ~= nil and playerGui:FindFirstChild("MainMenuGui") ~= nil
+end
+
+local function comecar()
+	local personagem = jogador.Character
+	local humanoid = personagem and personagem:FindFirstChildOfClass("Humanoid")
+	local root = humanoid and humanoid.RootPart
+	if not personagem or not humanoid or not root or humanoid.Health <= 0 or root.Anchored then
+		return
+	end
+	-- WalkSpeed 0 = travado por outro script. Sentado, escalando ou no ar também não rola
+	local estado = humanoid:GetState()
+	local noChao = estado == Enum.HumanoidStateType.Running or estado == Enum.HumanoidStateType.RunningNoPhysics
+		or estado == Enum.HumanoidStateType.Landed
+	if not noChao or humanoid.FloorMaterial == Enum.Material.Air or humanoid.WalkSpeed <= 0 then
+		return
+	end
+
+	local direcao = humanoid.MoveDirection
+	if direcao.Magnitude < 0.05 then
+		direcao = root.CFrame.LookVector
+	end
+	direcao = Vector3.new(direcao.X, 0, direcao.Z)
+	if direcao.Magnitude < 0.01 then
+		return
+	end
+
+	pedidoAte = 0
+	dash = {
+		personagem = personagem, humanoid = humanoid, root = root,
+		direcao = direcao.Unit, walkSpeed = humanoid.WalkSpeed,
+	}
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+	Rolamento.iniciar(personagem)
+	evento:FireServer()
+end
+
+local function terminar(atual: Dash)
+	dash = nil
+	liberadoEm = os.clock() + RECARGA
+	atual.humanoid.WalkSpeed = atual.walkSpeed
+	atual.humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+	atual.root.CanCollide = false
+end
+
+local function continuar(atual: Dash)
+	local humanoid = atual.humanoid
+	local k = Rolamento.instante(atual.personagem)
+	if not k or humanoid.Health <= 0 or humanoid.Sit or not atual.root:IsDescendantOf(workspace) then
+		terminar(atual)
+		return
+	end
+
+	-- Os controles já escreveram a direção deste quadro; o rolamento passa por cima
+	local pedida = humanoid.MoveDirection
+	local andando = pedida.Magnitude > 0.05
+	humanoid.WalkSpeed = Rolamento.velocidade(k, if andando then atual.walkSpeed else VELOCIDADE_FINAL_PARADO)
+	if not andando or k < 0.85 then
+		humanoid:Move(atual.direcao)
+	end
+end
+
+-- De cabeça para baixo o tronco e a cabeça bateriam no chão e jogariam o personagem
+-- para cima. Durante o rolamento quem colide é o HumanoidRootPart, que fica em pé.
+local function trocarColisao(atual: Dash)
+	for _, nome in { "Torso", "Head" } do
+		local parte = atual.personagem:FindFirstChild(nome)
+		if parte and parte:IsA("BasePart") then
+			parte.CanCollide = false
+		end
+	end
+	atual.root.CanCollide = true
+end
+
+UserInputService.InputBegan:Connect(function(input)
+	if input.KeyCode == TECLA and not UserInputService:GetFocusedTextBox() and not menuAberto() then
+		pedidoAte = os.clock() + MEMORIA
+	end
+end)
+
+-- Rolamento dos outros jogadores (o próprio já começou na hora, sem esperar o servidor)
+evento.OnClientEvent:Connect(function(personagem: Model?)
+	if personagem then
+		Rolamento.iniciar(personagem)
+	end
+end)
+
+-- Logo depois dos controles (que rodam em Input): mais tarde que isso o Humanoid
+-- já leu a direção do quadro e ignora a do rolamento
+RunService:BindToRenderStep("Dash", Enum.RenderPriority.Input.Value + 1, function()
+	if dash then
+		continuar(dash)
+	end
+	local agora = os.clock()
+	if not dash and agora < pedidoAte and agora >= liberadoEm then
+		comecar()
+	end
+end)
+
+-- O Humanoid religa a colisão do tronco e da cabeça a cada passo da física
+RunService.PreSimulation:Connect(function()
+	if dash then
+		trocarColisao(dash)
+	end
+end)

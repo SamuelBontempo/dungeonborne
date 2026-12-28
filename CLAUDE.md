@@ -35,6 +35,12 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 - Velocidade, giro e contato com o chao sao filtrados para reduzir tremidas. No R6 a altura do tronco segue uma onda suave por passo e a perna desliza no quadril para o pe ficar no chao (conferido no Play em 28/12/2026).
 - O personagem comeca andando a 10. O `DEFAULT_WALK_SPEED` do MenuController (dentro de `src/gui/MainMenuGui.rbxm`) tem que ser igual ao `VelocidadeAndar` do Animacoes. Com o menu aberto o Shift nao conta.
 
+### Dash (rolamento no Q)
+- `src/client/Dash.client.luau`: tecla, direcao, velocidade e colisao. `src/client/Rolamento.luau`: duracao, curvas e quadros da pose. `Animacoes` aplica a pose e apoia o corpo no chao (`applyRoll`). `src/server/DashHandler.server.luau` avisa os outros jogadores.
+- Rola na direcao em que esta andando; parado, rola para a frente. Direcao travada e pulo desligado ate o fim.
+- Ainda nao gasta SP, nao da invencibilidade e a tecla e fixa (o Samuel quer keybinds configuraveis depois).
+- `humanoid:Move` precisa rodar logo depois dos controles (BindToRenderStep); no PreSimulation e ignorado.
+
 ### Observacoes
 - As calcas sao as pecas mais simples (camisa e bota cobrem boa parte das pernas); candidatas ao proximo polimento.
 - Na ultima mudanca o Rojo parecia desconectado; a alteracao foi feita tambem direto no Studio. Conferir a conexao (iniciar.bat + Connect no plugin) e salvar o jogo.
