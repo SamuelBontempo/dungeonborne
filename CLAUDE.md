@@ -51,4 +51,5 @@ Guardados para virar equipamento (`src/storage/Equipaveis`, em ServerStorage): I
 
 ### Observacoes
 - As calcas sao as pecas mais simples (camisa e bota cobrem boa parte das pernas); candidatas ao proximo polimento.
+- Se um merge troca o unico arquivo de uma pasta (como `src/gui`), o git apaga e recria a pasta e o Rojo aberto pode perder os arquivos novos no Studio. Mudar o `default.project.json` faz ele reler tudo; se nao bastar, reabrir o iniciar.bat e conectar de novo.
 - Na ultima mudanca o Rojo parecia desconectado; a alteracao foi feita tambem direto no Studio. Conferir a conexao (iniciar.bat + Connect no plugin) e salvar o jogo.
