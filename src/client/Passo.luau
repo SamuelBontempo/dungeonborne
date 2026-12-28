@@ -104,9 +104,12 @@ function Passo.peso(k: number): number
 	return Quadros.suave(0, 0.12, k) * (1 - Quadros.suave(0.78, 1, k))
 end
 
--- Arranca de uma vez e freia até "final" quando o pé pega o chão
-function Passo.velocidade(k: number, final: number): number
-	local impulso = VELOCIDADE * (0.6 + 0.4 * Quadros.suave(0, 0.12, k))
+-- Arranca de uma vez e freia até "final" quando o pé pega o chão. Para trás o corpo ganha
+-- velocidade um pouco mais devagar: é o que deixa o corte do Recuo alcançar quem está perto
+function Passo.velocidade(k: number, final: number, personagem: Model?): number
+	local paraTras = if personagem then math.clamp(-Passo.frente(personagem), 0, 1) else 0
+	local arranque = 0.6 - 0.2 * paraTras
+	local impulso = VELOCIDADE * (arranque + (1 - arranque) * Quadros.suave(0, 0.12 + 0.18 * paraTras, k))
 	return impulso + (final - impulso) * Quadros.suave(0.38, 0.85, k)
 end
 
