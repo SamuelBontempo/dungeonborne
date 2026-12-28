@@ -99,7 +99,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - Clique escolhe, dois cliques ou botao direito equipam, e da para arrastar.
 - Os numeros vem dos Attributes do Player (StatusService) e se atualizam sozinhos com o menu aberto. O nome em portugues de cada status e o `Nome` no RPGConfig.
 - EXP: conta dentro do nivel e recomeca do zero ao subir; `RPGConfig.ExpParaSubir(nivel)` da a meta (curva provisoria). Para dar EXP: `StatusService.AddExp(player, quanto)`, que ja sobe o nivel. Nada no jogo da EXP ainda.
-- HUD: `src/client/Hud.client.luau`. Losango com o nivel no canto de cima a esquerda; a linha que o contorna (Path2D) e o EXP e, ao fechar, sobe o nivel. Barras de vida (verde), mana (azul) e vigor (amarelo), cada uma menor que a de cima; cores em `EstiloMenu.VITAIS`. Some com o menu aberto e no menu inicial. A barra de vida do Roblox fica desligada e o chat vai para baixo.
+- HUD: `src/client/Hud.client.luau`. Losango com o nivel no canto de cima a esquerda; a linha que o contorna (Path2D) e o EXP e, ao fechar, sobe o nivel. Barras de vida (verde), mana (azul) e vigor (amarelo), cada uma menor que a de cima; cores em `EstiloMenu.VITAIS`. Os enfeites (`enfeite`) repetem o losango da trava de mira, com as cores do `IconeMira`: os das pontas acendem conforme o EXP passa. O que a barra perde fica claro um instante e escorre. Some com o menu aberto e no menu inicial. A barra de vida do Roblox fica desligada e o chat vai para baixo.
 - O jogo nao pausa: da para andar com o menu aberto. `MenuJogo.aberto()` solta o mouse da trava de mira.
 - `src/shared/Boneco.luau`: corpo para ViewportFrame (menu e miniaturas da taverna). ViewportFrame nao desenha SurfaceGui, entao `esculpirRosto` refaz o rosto em bloquinhos.
 
