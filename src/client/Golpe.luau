@@ -8,10 +8,10 @@ local Quadros = require(script.Parent:WaitForChild("Quadros")) :: any
 local PosesGolpe = require(script.Parent:WaitForChild("PosesGolpe")) :: any
 local PosesPunhos = require(script.Parent:WaitForChild("PosesPunhos")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
+local Impulso = require(ReplicatedStorage:WaitForChild("Impulso")) :: any
 
 local Golpe = {}
 
-local FREIO = 0.2 -- segundos em que o corpo gasta a velocidade que trazia ao começar o golpe
 local CEDE = 0.03 -- segundos de pose que ainda correm quando o golpe para para carregar
 local SAIDA = 0.17 -- segundos para o corpo voltar ao andar, à guarda ou ao bloqueio
 
@@ -198,18 +198,7 @@ function Golpe.alcance(personagem: Model): number
 	return if dados then dados.golpe.alcance or 0 else 0
 end
 
--- Velocidade do corpo no instante t. "entrada" é a que ele já trazia: vira parte do golpe em vez
--- de parar de uma vez. O impulso arranca e freia dentro do trecho
-function Golpe.velocidade(golpe: any, t: number, entrada: number, forca: number): number
-	local a, b, velocidade = golpe.avanco[1], golpe.avanco[2], golpe.avanco[3]
-	local impulso = 0
-	if t >= a and t < b then
-		local u = (t - a) / (b - a)
-		impulso = velocidade * forca * (if a <= 0 then 1 else math.min(1, u * 6 + 0.4)) * (1 - u * u * u)
-	end
-	local embalo = entrada * (1 - Quadros.suave(0, golpe.freio or FREIO, t))
-	return if embalo > math.abs(impulso) then embalo else impulso
-end
+Golpe.velocidade = Impulso.golpe
 
 -- Quanto o golpe manda no corpo, de 0 a 1
 function Golpe.peso(personagem: Model): number

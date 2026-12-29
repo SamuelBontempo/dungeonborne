@@ -4,6 +4,9 @@
 -- a frente, sem tirar os olhos do adversário. Mesmo papel do Rolamento: o Dash cuida do
 -- movimento, o Saque do corpo (sem espada, o Animacoes), e todos leem o instante (0 a 1) daqui.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Impulso = require(ReplicatedStorage:WaitForChild("Impulso")) :: any
 local Quadros = require(script.Parent:WaitForChild("Quadros")) :: any
 local PosesEspada = require(script.Parent:WaitForChild("PosesEspada")) :: any
 local PosesPunhos = require(script.Parent:WaitForChild("PosesPunhos")) :: any
@@ -11,8 +14,6 @@ local PosesPunhos = require(script.Parent:WaitForChild("PosesPunhos")) :: any
 local Passo = {}
 
 Passo.Duracao = 0.44 -- segundos
-
-local VELOCIDADE = 29 -- studs/s no impulso
 
 type Pose = { [string]: number }
 type Dados = { inicio: number, frente: number, lado: number }
@@ -106,13 +107,8 @@ function Passo.peso(k: number): number
 	return Quadros.suave(0, 0.24, k) * (1 - Quadros.suave(0.78, 1, k))
 end
 
--- Arranca de uma vez e freia até "final" quando o pé pega o chão. Para trás o corpo ganha
--- velocidade um pouco mais devagar: é o que deixa o corte do Recuo alcançar quem está perto
 function Passo.velocidade(k: number, final: number, personagem: Model?): number
-	local paraTras = if personagem then math.clamp(-Passo.frente(personagem), 0, 1) else 0
-	local arranque = 0.6 - 0.2 * paraTras
-	local impulso = VELOCIDADE * (arranque + (1 - arranque) * Quadros.suave(0, 0.12 + 0.18 * paraTras, k))
-	return impulso + (final - impulso) * Quadros.suave(0.38, 0.85, k)
+	return Impulso.passo(k, final, if personagem then math.clamp(-Passo.frente(personagem), 0, 1) else 0)
 end
 
 -- Pose do instante k. Na diagonal mistura o passo da frente (ou de trás) com o do lado

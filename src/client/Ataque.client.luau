@@ -17,8 +17,10 @@ local PERTO, PERTO_PUNHO = 3.1, 2.5 -- não empurra o alvo: para a esta distânc
 local AJUDA_ALCANCE, AJUDA_ANGULO = 9, 60 -- sem a trava, o golpe vira para um alvo próximo
 local TOQUE, ARRASTO = 0.22, 8 -- sem a trava, segurar o botão direito gira a câmera: só o toque ataca
 local RAIO_LAMINA = 0.75 -- folga em volta da lâmina
+local ACERTEI_ANTES = 0.3 -- segundos em que um golpe meu ainda pode estar interrompendo o do inimigo
 local PUNHO = Vector3.new(1.7, 2.2, 1.7) -- caixa do soco, em volta do punho
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -178,41 +180,79 @@ local function alvoPerto(eu: Model, root: BasePart, olhar: Vector3): BasePart?
 	return melhor
 end
 
--- Procura quem está no caminho da lâmina entre o quadro anterior e este
-local function cortar(atual: Controle, golpe: any)
+-- Procura quem está no caminho da lâmina entre o quadro anterior ("antes") e este. Devolve onde ela está agora
+local function varrer(personagem: Model, golpe: any, antes: CFrame?, aoTocar: (Model, Vector3) -> ()): CFrame?
 	local agora: CFrame, caixaTamanho: Vector3
 	if golpe.punho then
-		local braco = atual.personagem:FindFirstChild(golpe.punho) :: BasePart?
+		local braco = personagem:FindFirstChild(golpe.punho) :: BasePart?
 		if not braco then
-			return
+			return nil
 		end
 		agora, caixaTamanho = braco.CFrame * CFrame.new(0, -0.9, 0), PUNHO
 	else
-		local cabo = Saque.cabo(atual.personagem)
+		local cabo = Saque.cabo(personagem)
 		if not cabo then
-			return
+			return nil
 		end
 		local extra = golpe.alcance or 0
 		agora = cabo.CFrame * CFrame.new(0, 1.9 + extra / 2, 0)
 		caixaTamanho = Vector3.new(RAIO_LAMINA * 2, 4.4 + extra, RAIO_LAMINA * 2)
 	end
-	local antes = atual.lamina or agora
-	atual.lamina = agora
-	local volta = math.deg(math.acos(math.clamp(agora.UpVector:Dot(antes.UpVector), -1, 1)))
+	local de = antes or agora
+	local volta = math.deg(math.acos(math.clamp(agora.UpVector:Dot(de.UpVector), -1, 1)))
 	local partes = math.clamp(math.ceil(volta / 14), 1, 10)
 	for i = 1, partes do
-		local caixa = antes:Lerp(agora, i / partes)
+		local caixa = de:Lerp(agora, i / partes)
 		for _, peca in workspace:GetPartBoundsInBox(caixa, caixaTamanho) do
-			local modelo = donoDe(peca, atual.personagem)
-			if modelo and not atual.atingidos[modelo] then
-				atual.atingidos[modelo] = true
-				local ponto = peca.CFrame:PointToWorldSpace(peca.CFrame:PointToObjectSpace(caixa.Position):Max(-peca.Size / 2):Min(peca.Size / 2))
-				evento:FireServer("Acertou", modelo, ponto)
-				-- Tudo o que quem bateu sente é na hora, sem esperar o servidor
-				Golpe.congelar(atual.personagem, golpe.parada)
-				Impactos.acertar(atual.root, modelo, ponto, golpe.pesado == true)
+			local modelo = donoDe(peca, personagem)
+			if modelo then
+				aoTocar(modelo, peca.CFrame:PointToWorldSpace(peca.CFrame:PointToObjectSpace(caixa.Position):Max(-peca.Size / 2):Min(peca.Size / 2)))
 			end
 		end
+	end
+	return agora
+end
+
+local acertouEm: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+
+local function cortar(atual: Controle, golpe: any)
+	atual.lamina = varrer(atual.personagem, golpe, atual.lamina, function(modelo, ponto)
+		if atual.atingidos[modelo] then
+			return
+		end
+		atual.atingidos[modelo] = true
+		acertouEm[modelo] = os.clock()
+		evento:FireServer("Acertou", modelo, ponto)
+		-- Tudo o que quem bateu sente é na hora, sem esperar o servidor
+		Golpe.congelar(atual.personagem, golpe.parada)
+		Impactos.acertar(atual.root, modelo, ponto, golpe.pesado == true)
+	end) or atual.lamina
+end
+
+-- Golpes dos inimigos: quem confere se a lâmina encostou é o cliente de quem apanha, pelo que está na tela
+local laminas: { [Model]: { cf: CFrame?, tocou: boolean } } = {}
+
+CollectionService:GetInstanceRemovedSignal("Lutador"):Connect(function(inimigo)
+	laminas[inimigo :: any] = nil
+end)
+
+local function levar()
+	local eu = jogador.Character
+	for _, inimigo in CollectionService:GetTagged("Lutador") do
+		local t, golpe = Golpe.atual(inimigo)
+		if not eu or not t or golpe.dano <= 0 or t < golpe.impacto[1] or t > golpe.impacto[2] then
+			laminas[inimigo] = nil
+			continue
+		end
+		local lamina = laminas[inimigo] or { tocou = false }
+		laminas[inimigo] = lamina
+		lamina.cf = varrer(inimigo, golpe, lamina.cf, function(modelo, ponto)
+			-- Acertei antes: o golpe dele já foi interrompido, só falta a resposta do servidor chegar
+			if modelo == eu and not lamina.tocou and os.clock() - (acertouEm[inimigo] or 0) > ACERTEI_ANTES then
+				lamina.tocou = true
+				evento:FireServer("Levou", inimigo, ponto)
+			end
+		end)
 	end
 end
 
@@ -495,6 +535,7 @@ end)
 
 -- Depois da física a espada já está na posição que aparece na tela
 RunService.PostSimulation:Connect(function()
+	levar()
 	local atual = controle
 	if not atual then
 		return
