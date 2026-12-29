@@ -13,7 +13,11 @@ export type StatDefinition = {
 	Default: number,
 	-- Valor mínimo para variáveis simples (Attribute/Progress). Se nil, não há mínimo.
 	Min: number?,
+	Max: number?, -- valor máximo, do mesmo jeito
 }
+
+-- Nível máximo do jogador, por enquanto (Samuel). Chegando nele, o EXP para de contar.
+local NIVEL_MAXIMO = 100
 
 export type StatusData = { [string]: number }
 
@@ -36,7 +40,7 @@ local stats: { StatDefinition } = {
 		Funcao = "Mana, dano e requisito das armas mágicas." },
 	{ Name = "LCK", Label = "Luck",           Nome = "Sorte",        Kind = "Attribute", Default = 10 },
 	-- Progressão
-	{ Name = "LVL", Label = "Level",          Nome = "Nível",        Kind = "Progress",  Default = 1, Min = 1 },
+	{ Name = "LVL", Label = "Level",          Nome = "Nível",        Kind = "Progress",  Default = 1, Min = 1, Max = NIVEL_MAXIMO },
 	{ Name = "EXP", Label = "Experience",     Nome = "Experiência",  Kind = "Progress",  Default = 0, Min = 0 },
 }
 
@@ -61,6 +65,7 @@ local RPGConfig = table.freeze({
 	Atributos = table.freeze(atributos),
 	Stats = table.freeze(stats),
 	ExpParaSubir = expParaSubir,
+	NivelMaximo = NIVEL_MAXIMO,
 })
 
 return RPGConfig

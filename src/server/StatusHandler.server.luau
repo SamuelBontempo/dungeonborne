@@ -49,7 +49,7 @@ if RunService:IsStudio() then
 		local nivel = tonumber(string.match(texto, "%d+"))
 		if jogador and nivel then
 			StatusService.Set(jogador, "EXP", 0)
-			StatusService.Set(jogador, "LVL", math.clamp(nivel, 1, 100))
+			StatusService.Set(jogador, "LVL", nivel)
 			StatusService.Redistribuir(jogador)
 		end
 	end)

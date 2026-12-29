@@ -35,12 +35,9 @@ local function maxNameFor(statName: string): string
 	return "Max" .. statName
 end
 
--- Aplica o limite mínimo (quando definido) de uma variável simples.
+-- Aplica os limites mínimo e máximo (quando definidos) de uma variável simples.
 local function clampPlainValue(definition: StatDefinition, value: number): number
-	if definition.Min then
-		return math.max(definition.Min, value)
-	end
-	return value
+	return math.clamp(value, definition.Min or -math.huge, definition.Max or math.huge)
 end
 
 -- Descobre qual variável "statName" representa.
@@ -310,6 +307,7 @@ function StatusService.Add(player: Player, statName: string, amount: number): bo
 end
 
 -- Dá EXP ao player. Ao completar a meta do nível ele sobe, e o que sobrar conta para o próximo.
+-- No nível máximo o EXP fica em zero.
 function StatusService.AddExp(player: Player, amount: number): boolean
 	local status = statusByPlayer[player]
 	if not status or not isValidNumber(amount) or amount <= 0 then
@@ -317,10 +315,13 @@ function StatusService.AddExp(player: Player, amount: number): boolean
 	end
 	local level, exp = status.LVL, status.EXP + amount
 	local goal = RPGConfig.ExpParaSubir(level)
-	while exp >= goal do
+	while level < RPGConfig.NivelMaximo and exp >= goal do
 		exp -= goal
 		level += 1
 		goal = RPGConfig.ExpParaSubir(level)
+	end
+	if level >= RPGConfig.NivelMaximo then
+		exp = 0
 	end
 	StatusService.Set(player, "EXP", exp)
 	return StatusService.Set(player, "LVL", level)

@@ -354,7 +354,9 @@ local function lerNivel()
 	local lvl, exp = jogador:GetAttribute("LVL"), jogador:GetAttribute("EXP")
 	if type(lvl) == "number" and type(exp) == "number" then
 		local nivel = math.floor(lvl)
-		alvo = nivel + math.clamp(exp / RPGConfig.ExpParaSubir(nivel), 0, 0.999)
+		-- No nível máximo o losango fica fechado
+		local parte = if nivel >= RPGConfig.NivelMaximo then 1 else exp / RPGConfig.ExpParaSubir(nivel)
+		alvo = nivel + math.clamp(parte, 0, 0.999)
 	end
 end
 
@@ -370,7 +372,7 @@ local function desenharNivel(valor: number)
 			return if linha < 0.6 then PONTO else Color3.fromHex("CDB88C")
 		end)
 	end
-	local acesos = math.floor((valor - nivel) * #passos)
+	local acesos = if nivel >= RPGConfig.NivelMaximo then #passos else math.floor((valor - nivel) * #passos)
 	for i, passo in passos do
 		for _, f in passo do
 			f.Visible = i <= acesos
