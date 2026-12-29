@@ -9,6 +9,7 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Aparencia = require(ReplicatedStorage:WaitForChild("CharacterAppearanceModule")) :: any
+local Armadura = require(ReplicatedStorage:WaitForChild("Armadura")) :: any
 local Inventario = require(ReplicatedStorage:WaitForChild("Inventario")) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local JogadorStore = require(script.Parent:WaitForChild("JogadorStore")) :: any
@@ -87,7 +88,12 @@ local function publicar(player: Player, sessao: Sessao)
 end
 
 local function publicarEquipados(player: Player, sessao: Sessao)
-	StatusService.SetBonus(player, Itens.somarBonus(sessao.dados.equipados))
+	local vestidos = {}
+	for _, id in sessao.dados.equipados do
+		table.insert(vestidos, Itens.obter(id))
+	end
+	Armadura.publicar(player, vestidos)
+	StatusService.SetBonus(player, Itens.somarBonus(sessao.dados.equipados), Itens.somarVida(sessao.dados.equipados))
 	if player.Character then
 		task.spawn(vestir, player, player.Character)
 	end

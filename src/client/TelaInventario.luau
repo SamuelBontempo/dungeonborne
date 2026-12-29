@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Armadura = require(ReplicatedStorage:WaitForChild("Armadura")) :: any
 local Blocos = require(ReplicatedStorage:WaitForChild("Blocos")) :: any
 local Inventario = require(ReplicatedStorage:WaitForChild("Inventario")) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
@@ -22,6 +23,8 @@ local Miniatura = require(script.Parent:WaitForChild("Miniatura")) :: any
 local COLUNAS = 4
 local LARGURA_MOCHILA = 330
 local VAO = 40 -- entre a mochila e o detalhe
+local VITRINE = 196 -- altura do desenho do item no detalhe
+local LINHAS, LINHAS_COMUNS, ALTURA_LINHA = 9, 5, 23 -- da ficha; as comuns cabem sem encolher a vitrine
 local ARRASTAR = 8 -- pixels até o clique virar arrasto
 local DOIS_CLIQUES = 0.35
 local TEMPO_AVISO = 1.6
@@ -168,6 +171,21 @@ local function ficha(item: any): { { nome: string, valor: string, bom: boolean? 
 		end
 		table.insert(lista, { nome = "Aproveita", valor = table.concat(notas, ", ") })
 	end
+	if item.vida then
+		table.insert(lista, { nome = "Vida máxima", valor = `+{item.vida}`, bom = true })
+	end
+	local peca = Armadura.daPeca(item)
+	for _, efeito in Armadura.EFEITOS do
+		local valor = peca[efeito.id]
+		if valor then
+			local mostra = if efeito.menos then -valor else valor
+			table.insert(lista, {
+				nome = efeito.nome,
+				valor = `{if mostra > 0 then "+" else "-"}{(string.gsub(EstiloMenu.decimal(math.abs(mostra) * 100), ",0$", ""))}%`,
+				bom = if efeito.ruim then valor < 0 else valor > 0,
+			})
+		end
+	end
 	for _, atributo in RPGConfig.Atributos do
 		local valor = item.bonus and item.bonus[atributo] or 0
 		if valor ~= 0 then
@@ -208,6 +226,7 @@ local function mostrarDetalhe()
 	detalhe.nome.Text = item.nome
 	detalhe.tipo.Text = raridade.nome
 		.. (if item.espaco then "  ·  " .. Itens.nomeDoEspaco(item.espaco) else "")
+		.. (if item.classe then "  ·  " .. Armadura.CLASSES[item.classe].nome else "")
 	detalhe.tipo.TextColor3 = cor:Lerp(EstiloMenu.TEXTO, 0.3)
 	detalhe.descricao.Text = item.descricao
 	detalhe.vitrine.BackgroundColor3 = cor
@@ -215,8 +234,13 @@ local function mostrarDetalhe()
 	detalhe.botao.Text = if escolhida and escolhida.espaco then "Guardar" else "Equipar"
 
 	local lista = ficha(item)
+	-- Ficha comprida, como a da armadura: a vitrine cede o lugar das linhas a mais
+	local vitrine = VITRINE - math.max(#lista - LINHAS_COMUNS, 0) * ALTURA_LINHA
+	detalhe.vitrine.Size = UDim2.new(1, 0, 0, vitrine)
+	detalhe.risco.Position = UDim2.fromOffset(0, 62 + vitrine)
 	for i, linha in detalhe.linhas do
 		local info = lista[i]
+		linha.quadro.Position = UDim2.fromOffset(0, 69 + vitrine + (i - 1) * ALTURA_LINHA)
 		linha.quadro.Visible = info ~= nil
 		if info then
 			linha.nome.Text = info.nome
@@ -471,13 +495,13 @@ local function montarDetalhe(pagina: Instance, x: number, largura: number, altur
 	local nome = escrever(conteudo, "Nome", "", 30, UDim2.new(), UDim2.new(1, 0, 0, 30))
 	local tipo = escrever(conteudo, "Tipo", "", 18, UDim2.fromOffset(0, 32), UDim2.new(1, 0, 0, 20))
 	EstiloMenu.linha(conteudo, UDim2.fromOffset(0, 60), largura)
-	local vitrine = quadro(conteudo, "Vitrine", UDim2.fromOffset(0, 62), UDim2.new(1, 0, 0, 196), EstiloMenu.CASA)
+	local vitrine = quadro(conteudo, "Vitrine", UDim2.fromOffset(0, 62), UDim2.new(1, 0, 0, VITRINE), EstiloMenu.CASA)
 	EstiloMenu.degrade(vitrine, 90, { 1, 0.95, 0.78 })
-	EstiloMenu.linha(conteudo, UDim2.fromOffset(0, 258), largura)
+	local risco = EstiloMenu.linha(conteudo, UDim2.fromOffset(0, 62 + VITRINE), largura)
 
 	local linhas = {}
-	for i = 1, 5 do
-		local linha = quadro(conteudo, "Linha" .. i, UDim2.fromOffset(0, 265 + (i - 1) * 23), UDim2.new(1, 0, 0, 23), EstiloMenu.CASA)
+	for i = 1, LINHAS do
+		local linha = quadro(conteudo, "Linha" .. i, UDim2.fromOffset(0, 69 + VITRINE + (i - 1) * ALTURA_LINHA), UDim2.new(1, 0, 0, ALTURA_LINHA), EstiloMenu.CASA)
 		linha.BackgroundTransparency = 1
 		table.insert(linhas, {
 			quadro = linha,
@@ -500,7 +524,7 @@ local function montarDetalhe(pagina: Instance, x: number, largura: number, altur
 	aviso.TextColor3 = EstiloMenu.RUIM
 
 	detalhe = {
-		vazio = vazio, conteudo = conteudo, vitrine = vitrine, nome = nome, tipo = tipo,
+		vazio = vazio, conteudo = conteudo, vitrine = vitrine, risco = risco, nome = nome, tipo = tipo,
 		descricao = descricao, linhas = linhas, botao = botao, aviso = aviso,
 	}
 end

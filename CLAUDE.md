@@ -137,8 +137,17 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `CharacterAppearanceModule.ApplyEquipment` veste por cima do visual; `cobre` no item esconde cabelo ou botas do visual. Na taverna o personagem fica sem equipamento.
 - `StatusService.SetBonus` soma o bonus aos atributos publicados, sem entrar no valor salvo. O escudo na mao esquerda barateia o bloqueio (`bloqueio` no item), mas a pose ainda e a da espada.
 - Item novo no kit de teste tambem entra no fim de `KIT_NOVOS`, para quem ja tem save receber uma vez.
-- Por enquanto so existem as quinze espadas (pedido do Samuel, para focar no combate). Elmo, armadura, botas, bracelete, tiara e escudo continuam no `Itens` com `fora = true`: tirar essa linha traz o item de volta, e quem ja tinha recebe de novo.
-- O kit inicial da as quinze espadas para testar, com a de madeira equipada; quando houver loot, deixar so ela.
+- Por enquanto so existem as quinze espadas e as armaduras de nivel 1 (ver Armaduras). Elmo de ferro e o conjunto dele, bracelete, tiara e escudo continuam no `Itens` com `fora = true`: tirar essa linha traz o item de volta, e quem ja tinha recebe de novo.
+- O kit inicial da as quinze espadas e os tres conjuntos de armadura para testar, com a de madeira equipada; quando houver loot, deixar so ela.
+
+### Armaduras (leve, media e pesada)
+- Pedido do Samuel (29/12/2026): como no Albion, com as TRES viaveis, inclusive o tank solo. Proposta com os numeros e o world-boss: https://claude.ai/artifact/7jveWnhzxdRvNgurDmYwam
+- `src/shared/Armadura.luau`: o que cada classe muda (`CLASSES`, conjunto completo) e quanto vale cada peca (`PARTES`: torso 60%, cabeca 20%, botas 20%). Misturar classes e permitido, sem bonus de conjunto.
+- O InventarioService publica o total nos Attributes `Armadura_<efeito>` do Player. Quem usa pergunta `Armadura.efeito(quem, id)` (0 sem armadura) ou `Armadura.vezes(quem, id)` (1 sem armadura). Um inimigo de armadura recebe os mesmos com `Armadura.publicar(modelo, itens)`.
+- O golpe nunca fica mais lento com o peso. Porcentagens iguais em todo nivel; o que cresce com o nivel da armadura e a `vida` do item (+5 no conjunto de nivel 1, uns +40 no 100). Forca so sera requisito da pesada: nao alivia o peso.
+- Item de armadura = entrada em Itens com `classe` ("Leve", "Media", "Pesada") e `vida`, mais o modelo em Equipamentos. Mudou numero: rodar as lutas simuladas de novo (nenhum confronto passava de 55%).
+- Nivel 1, com a cara da Espada de Madeira: linho de aprendiz (leve), couro cru (media), tabuas e corda (pesada).
+- Pecas vestem por cima das camisas (ate 0.62 na frente do Torso e 0.57 nos bracos). A cabeca gira na corrida: nada da cabeca abaixo de -0.38 atras, e gola do Torso ate Y 1.12.
 
 ### Menu do jogo (M)
 - `src/client/Menu.client.luau`: tecla. `src/client/MenuJogo.luau`: janela, coluna do personagem e abas INVENTÁRIO, STATUS e CONFIGURAÇÕES (aba nova = uma linha em `ABAS`). `src/client/TelaInventario.luau`: espacos de equipamento, mochila, arrastar e detalhe. `src/client/EstiloMenu.luau`: cores, letra (Garamond) e pecas. Estilo pedido pelo Samuel: Elden Ring com a nossa cara, em tela cheia, fundo escuro translucido, dourado fino que some nas pontas, sem moldura. `src/client/Retrato.luau`: personagem 3D. `src/client/Icones.luau`: icones em quadradinhos.

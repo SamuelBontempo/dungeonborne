@@ -3,14 +3,16 @@
 -- velocidade "de antes" para devolver: cada um põe o seu pedido e tira no fim.
 --   * correr(true/false): andar ou correr (Corrida);
 --   * limitar(nome, maximo): teto enquanto durar, como o bloqueio;
---   * multiplicar(nome, vezes): vale para andar, correr e bloquear. É onde entram o peso da
---     armadura e efeitos de lentidão; vezes 0 = preso no lugar;
+--   * multiplicar(nome, vezes): vale para andar, correr e bloquear, como efeitos de lentidão;
+--     vezes 0 = preso no lugar. O peso da armadura (Armadura) já entra sozinho;
 --   * impor(nome, studs): movimento que manda sozinho na velocidade, como o dash e o golpe.
 -- nil no lugar do número retira o pedido.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Armadura = require(ReplicatedStorage:WaitForChild("Armadura")) :: any
 local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
 
 local Velocidade = {}
@@ -30,7 +32,7 @@ local multiplicadores: { [string]: number } = {}
 local impostas: { [string]: number } = {}
 
 local function vezes(): number
-	local total = 1
+	local total = Armadura.vezes(jogador, "velocidade")
 	for _, valor in multiplicadores do
 		total *= valor
 	end

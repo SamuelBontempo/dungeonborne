@@ -4,6 +4,8 @@
 -- dele, e quem não tem (inimigos, bonecos) vale como BASE.
 -- Marco novo = uma linha em MARCOS e um Status.marco(quem, atributo, valor) onde ele age.
 
+local Armadura = require(script.Parent:WaitForChild("Armadura")) :: any
+
 local Status = {}
 
 Status.BASE = 10 -- todo atributo começa aqui
@@ -100,7 +102,7 @@ function Status.magica(item: any): boolean
 	return item ~= nil and item.escala ~= nil and item.escala.INT ~= nil
 end
 
--- Vezes o dano do golpe com esta arma (nil = punhos)
+-- Vezes o dano do golpe com esta arma (nil = punhos) e com a armadura de quem bate
 function Status.dano(quem: Instance?, item: any, pesado: boolean?): number
 	local escala: { [string]: string } = if item then item.escala or {} else PUNHOS
 	local vezes = 1
@@ -114,12 +116,12 @@ function Status.dano(quem: Instance?, item: any, pesado: boolean?): number
 	if Status.magica(item) and Status.marco(quem, "INT", 50) then
 		vezes *= MAGICA
 	end
-	return vezes
+	return vezes * Armadura.vezes(quem, "dano")
 end
 
 -- Vezes o SP do rolamento e do passo
 function Status.custoDash(quem: Instance?): number
-	return 1 - Status.curva("Dash", Status.valor(quem, "DEX"))
+	return (1 - Status.curva("Dash", Status.valor(quem, "DEX"))) * Armadura.vezes(quem, "dash")
 end
 
 --------------------------------------------------------------------------------
