@@ -19,7 +19,7 @@ O Samuel autorizou mexer em tudo que envolva este projeto sem pedir permissao a 
 - `src/server/PlayerAppearanceHandler.server.luau` veste o visual salvo ao entrar e no respawn, e publica no Attribute `Visual` do Player (JSON). O menu manda a escolha pelo RemoteEvent `SalvarAparencia`. `AparenciaStore` salva no DataStore `PlayerAppearance_v1` (`_Studio` no Studio).
 - Cor de pele e de cabelo: `SkinColor` e `HairColor` no ApplyAppearance. O cabelo tinge so as pecas em SmoothPlastic; presilhas em Metal/Fabric ficam como estao.
 - As pecas (menos rostos, DefaultHair, cinto e bolsa) sao texto: `<Item>.model.json`, com `RelativeCFrame` em relacao ao membro. O modulo prende tudo com `Weld` e C0. Nao usar WeldConstraint: em copia do personagem no meio da animacao a peca fica torta (era o cabelo torto no menu).
-- Pecas que envolvem braco ou perna: cada camada um pouco maior que a de baixo tambem na face de dentro (0.005), senao as cores piscam uma sobre a outra.
+- Pecas que envolvem braco ou perna: cada camada um pouco maior que a de baixo tambem na face de dentro (0.005), senao as cores piscam uma sobre a outra. Armadura cobre a camisa por dentro tambem (perna alem de 0.509, braco alem de 0.523, lado e fundo do tronco), senao a cor dela aparece na corrida.
 - `Capa` (atributo do item) e `SomeComCapa` (atributo da mecha): o cabelo comprido some por dentro da capa. Na corrida a cabeca gira ate 28 graus: atras do pescoco, capa e gola nao podem passar de Y 1.12 (no Torso), senao a cabeca atravessa.
 
 ### Pecas disponiveis
