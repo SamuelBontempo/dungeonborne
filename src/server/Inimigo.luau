@@ -390,7 +390,10 @@ function Inimigo.voltar(self: any, agora: number, dt: number)
 	else
 		self:andar(Vector3.zero, 0, false, dt)
 		self.personagem:SetAttribute("EspadaSacada", false)
-		self.humanoid.Health = self.humanoid.MaxHealth
+		-- Morto não se cura: senão a morte nunca seria vista e ele não voltaria
+		if self.humanoid.Health > 0 then
+			self.humanoid.Health = self.humanoid.MaxHealth
+		end
 	end
 end
 
