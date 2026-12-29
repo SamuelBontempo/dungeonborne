@@ -71,6 +71,7 @@ function Ofegante.aplicar(personagem: Model, pose: Pose, lamina: CFrame?, andand
 		legXR = -9, legXL = 15, legZR = 8, legZL = 8, liftR = 0, liftL = 0, footR = 0, footL = 0,
 		armXR = 44 - 5 * ar, armYR = 0, armZR = 7 + 2.5 * ar,
 		armXL = 44 - 5 * ar, armYL = 0, armZL = 7 + 2.5 * ar,
+		puxaR = 0, puxaL = 0,
 	}
 	-- Andando: as pernas são as do passo; o resto pende para a frente
 	local curvado: Pose = {
@@ -79,6 +80,7 @@ function Ofegante.aplicar(personagem: Model, pose: Pose, lamina: CFrame?, andand
 		headX = 7 + 5 * atraso, headY = pose.headY * 0.6,
 		armXR = 24 + pose.armXR * 0.35 - 3 * ar, armYR = 0, armZR = 6 + 2 * ar,
 		armXL = 24 + pose.armXL * 0.35 - 3 * ar, armYL = 0, armZL = 6 + 2 * ar,
+		puxaR = 0, puxaL = 0,
 	}
 	for campo, valor in parado do
 		local alvo = lerp(valor, curvado[campo] or pose[campo], andando)

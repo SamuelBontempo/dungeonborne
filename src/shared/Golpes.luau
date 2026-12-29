@@ -1,6 +1,6 @@
 --!strict
--- Golpes: números de cada ataque com a espada, em segundos e studs. O cliente usa para animar e
--- mover, o servidor para conferir e dar o dano. As poses ficam em PosesGolpe (cliente).
+-- Golpes: números de cada ataque, com a espada ou com os punhos, em segundos e studs. O cliente usa para animar e
+-- mover, o servidor para conferir e dar o dano. As poses ficam em PosesGolpe e PosesPunhos (cliente).
 
 export type Golpe = {
 	duracao: number,
@@ -22,6 +22,8 @@ export type Golpe = {
 	freio: number?, -- segundos em que a velocidade que o corpo já trazia se gasta (padrão 0.2)
 	alcance: number?, -- studs que o corte e o rastro passam da ponta da lâmina
 	dePasso: boolean?, -- sai de dentro do passo e mantém a direção dele
+	punho: string?, -- golpe desarmado: o braço que acerta. Só sai sem arma, e os outros só com arma
+	fecha: boolean?, -- último do combo: a pausa entre combos vem depois dele
 	reservado: boolean?, -- pronto, mas nenhum comando usa ainda
 }
 
@@ -72,6 +74,29 @@ local Golpes: { [string]: Golpe } = {
 		duracao = 1, impacto = { 0.39, 0.54 }, encadeia = 0.72, solta = 0.78, dano = 30, vigor = 33,
 		avanco = { 0, 0.5, 25 }, abertura = 90, parada = 0.12, proximo = "Leve1", pesado = true,
 		carga = { 0.24, 0.9, 1.7 }, cargaDano = 1.8, aviso = 0.26,
+	},
+	-- Desarmado (PosesPunhos): mais rápido e mais barato que a espada, com menos dano e alcance
+	Soco1 = { -- jab de esquerda
+		duracao = 0.48, impacto = { 0.07, 0.2 }, encadeia = 0.24, solta = 0.31, dano = 5, vigor = 8,
+		avanco = { 0.03, 0.2, 12 }, abertura = 80, parada = 0.035, proximo = "Soco2", punho = "Left Arm",
+	},
+	Soco2 = { -- direto de direita
+		duracao = 0.54, impacto = { 0.1, 0.24 }, encadeia = 0.29, solta = 0.37, dano = 6, vigor = 9,
+		avanco = { 0.05, 0.22, 13 }, abertura = 80, parada = 0.045, proximo = "Soco3", punho = "Right Arm",
+	},
+	Soco3 = { -- gancho de esquerda
+		duracao = 0.6, impacto = { 0.13, 0.28 }, encadeia = 0.35, solta = 0.42, dano = 7, vigor = 10,
+		avanco = { 0.07, 0.26, 12 }, abertura = 100, parada = 0.05, proximo = "Soco4", punho = "Left Arm",
+	},
+	Soco4 = { -- de baixo para cima, com o corpo todo
+		duracao = 0.84, impacto = { 0.25, 0.41 }, encadeia = 0.58, solta = 0.63, dano = 11, vigor = 15,
+		avanco = { 0.18, 0.38, 17 }, abertura = 80, parada = 0.08, proximo = "Soco1", punho = "Right Arm",
+		fecha = true,
+	},
+	SocoPesado = { -- clique direito
+		duracao = 1.04, impacto = { 0.42, 0.6 }, encadeia = 0.74, solta = 0.8, dano = 19, vigor = 25,
+		avanco = { 0.36, 0.57, 24 }, abertura = 80, parada = 0.11, proximo = "Soco1", punho = "Right Arm",
+		pesado = true, carga = { 0.3, 0.9, 1.7 }, cargaDano = 1.8, aviso = 0.32,
 	},
 	-- Guardado para virar habilidade, a pedido do Samuel: volta completa com a espada aberta
 	Giro = {

@@ -18,6 +18,7 @@ local GUARDA: Pose = {
 	armXR = 38, armYR = 10, armZR = 10,
 	armXL = 42, armYL = -22, armZL = 14,
 	laminaX = 42, laminaY = 14,
+	puxaR = 0, puxaL = 0, -- braço recuado pelo ombro: só o combate desarmado usa (PosesPunhos)
 }
 PosesEspada.GUARDA = GUARDA
 

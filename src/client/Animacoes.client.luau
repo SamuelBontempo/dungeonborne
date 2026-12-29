@@ -287,6 +287,7 @@ local function newPose()
 		liftR = 0, liftL = 0,
 		armXR = 0, armXL = 0, armZR = 0, armZL = 0, armYR = 0, armYL = 0,
 		elbowR = 0, elbowL = 0, crouch = 0,
+		puxaR = 0, puxaL = 0, -- studs que o braço recua pelo ombro, no próprio eixo
 		-- plan = 1: a passada define a altura do corpo (bodyY) e de cada pé (foot)
 		plan = 0, bodyY = 0, footR = 0, footL = 0,
 	}
@@ -314,6 +315,7 @@ local function idlePose(p, t)
 	p.armXR, p.armXL = late * 2.5, late * -1.5 + 1
 	p.armZR, p.armZL = 4.5 + late * 1.8, 4.5 + late * 1.8
 	p.armYR, p.armYL, p.elbowR, p.elbowL = 0, 0, 9 + late * 2, 9 + late * 2
+	p.puxaR, p.puxaL = 0, 0
 	p.plan, p.bodyY, p.footR, p.footL = 0, 0, 0, 0
 end
 
@@ -529,6 +531,7 @@ local function applyPose(rig, pose, height, actionWeight)
 				if role == "upper" then
 					local rotation = angles(0, 0, s * pose["armZ" .. suffix])
 						* angles(pose["armX" .. suffix], pose["armY" .. suffix], 0)
+						* CFrame.new(0, pose["puxa" .. suffix], 0)
 					delta = chest * rotateAbout(joint.pivot, rotation)
 				else
 					delta = joint.limb.upper.delta * rotateAbout(joint.pivot, angles(pose["elbow" .. suffix], 0, 0))
@@ -812,7 +815,7 @@ local function step(self, dt)
 		blendInto(pose, Passo.poseLivre(character, stepTime), Passo.peso(stepTime))
 	end
 
-	-- Espada na mão: guarda, bloqueio e passos trocam a pose do corpo inteiro
+	-- Espada na mão ou punhos erguidos: guarda, bloqueio, passos e golpes trocam a pose do corpo inteiro
 	local blade = Saque.aplicar(character, pose, {
 		tempo = self.time, andando = self.moving, correndo = self.run, noAr = self.air,
 		frente = self.swordForward,

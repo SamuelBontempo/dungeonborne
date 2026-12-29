@@ -33,7 +33,7 @@ type Amostra = {
 	pinos: { Attachment },
 	fitas: { Beam },
 }
-type Arco = { ponta: number, alcance: number, estilo: Estilo, chamado: number, novo: boolean, amostras: { Amostra } }
+type Arco = { sentido: number, ponta: number, alcance: number, estilo: Estilo, chamado: number, novo: boolean, amostras: { Amostra } }
 
 local Rastro = {}
 local arcos: { [BasePart]: Arco } = {}
@@ -118,15 +118,17 @@ local function desenhar(amostras: { Amostra }, agora: number)
 	end
 end
 
--- ponta: distância da ponta da lâmina até o centro do cabo. alcance: studs que o golpe passa dela
-function Rastro.cortar(cabo: BasePart, ponta: number, alcance: number, pesado: boolean)
+-- ponta: distância da ponta da lâmina até o centro do cabo. alcance: studs que o golpe passa dela.
+-- No soco "cabo" é o próprio braço, e a ponta (o punho) fica para baixo dele: sentido -1
+function Rastro.cortar(cabo: BasePart, ponta: number, alcance: number, pesado: boolean, sentido: number?)
 	local agora = os.clock()
 	local arco = arcos[cabo]
 	if not arco then
-		arco = { ponta = 0, alcance = 0, estilo = LEVE, chamado = 0, novo = true, amostras = {} }
+		arco = { sentido = 1, ponta = 0, alcance = 0, estilo = LEVE, chamado = 0, novo = true, amostras = {} }
 		arcos[cabo] = arco
 	end
 	arco.novo = arco.novo or agora - arco.chamado >= FOLGA
+	arco.sentido = sentido or 1
 	arco.ponta, arco.alcance = ponta + alcance, alcance
 	arco.estilo = if pesado then PESADO else LEVE
 	arco.chamado = agora
@@ -138,7 +140,7 @@ RunService.RenderStepped:Connect(function()
 	for cabo, arco in arcos do
 		local amostras = arco.amostras
 		if cabo:IsDescendantOf(workspace) and agora - arco.chamado < FOLGA then
-			local lamina = cabo.CFrame.UpVector
+			local lamina = cabo.CFrame.UpVector * arco.sentido
 			local ponta = cabo.Position + lamina * arco.ponta
 			local ultima = if arco.novo then nil else amostras[#amostras]
 			local penultima = if ultima then ultima.anterior else nil

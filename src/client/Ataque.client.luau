@@ -1,7 +1,8 @@
 --!strict
 -- Ataque: clique esquerdo faz o combo de 5 golpes, clique direito o golpe pesado. Correndo cada um
--- tem a sua versão, e o esquerdo no meio do passo (Q) vira estocada ou recuo com corte. Aqui ficam os cliques, a ordem do combo, o impulso do corpo e o acerto.
--- As poses ficam em PosesGolpe, os números em Golpes e o dano no servidor (AtaqueHandler).
+-- tem a sua versão, e o esquerdo no meio do passo (Q) vira estocada ou recuo com corte.
+-- Desarmado: combo de 4 socos no esquerdo e o soco pesado no direito. Aqui ficam os cliques, a ordem do combo, o impulso do corpo e o acerto.
+-- As poses ficam em PosesGolpe e PosesPunhos, os números em Golpes e o dano no servidor (AtaqueHandler).
 
 local MEMORIA = 0.35 -- clicar um pouco antes da hora ainda conta
 local RETOMAR = 0.35 -- tempo depois de um golpe em que o combo continua de onde parou
@@ -11,10 +12,11 @@ local DEPOIS_DO_PASSO = 0.2 -- segundos em que o clique ainda conta como do pass
 local DE_LADO, PARA_TRAS = 0.85, 0.75 -- parte do impulso fora da frente
 local PARADO = 0.4 -- parte do impulso quando nenhuma tecla de andar está apertada
 local EMBALO = 30 -- studs/s: o máximo de velocidade que passa para o golpe
-local PERTO = 3.1 -- não empurra o alvo: para a esta distância dele
+local PERTO, PERTO_PUNHO = 3.1, 2.5 -- não empurra o alvo: para a esta distância dele
 local AJUDA_ALCANCE, AJUDA_ANGULO = 9, 60 -- sem a trava, o golpe vira para um alvo próximo
 local TOQUE, ARRASTO = 0.22, 8 -- sem a trava, segurar o botão direito gira a câmera: só o toque ataca
 local RAIO_LAMINA = 0.75 -- folga em volta da lâmina
+local PUNHO = Vector3.new(1.7, 2.2, 1.7) -- caixa do soco, em volta do punho
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -176,19 +178,29 @@ end
 
 -- Procura quem está no caminho da lâmina entre o quadro anterior e este
 local function cortar(atual: Controle, golpe: any)
-	local cabo = Saque.cabo(atual.personagem)
-	if not cabo then
-		return
+	local agora: CFrame, caixaTamanho: Vector3
+	if golpe.punho then
+		local braco = atual.personagem:FindFirstChild(golpe.punho) :: BasePart?
+		if not braco then
+			return
+		end
+		agora, caixaTamanho = braco.CFrame * CFrame.new(0, -0.9, 0), PUNHO
+	else
+		local cabo = Saque.cabo(atual.personagem)
+		if not cabo then
+			return
+		end
+		local extra = golpe.alcance or 0
+		agora = cabo.CFrame * CFrame.new(0, 1.9 + extra / 2, 0)
+		caixaTamanho = Vector3.new(RAIO_LAMINA * 2, 4.4 + extra, RAIO_LAMINA * 2)
 	end
-	local extra = golpe.alcance or 0
-	local agora = cabo.CFrame * CFrame.new(0, 1.9 + extra / 2, 0)
 	local antes = atual.lamina or agora
 	atual.lamina = agora
 	local volta = math.deg(math.acos(math.clamp(agora.UpVector:Dot(antes.UpVector), -1, 1)))
 	local partes = math.clamp(math.ceil(volta / 14), 1, 10)
 	for i = 1, partes do
 		local caixa = antes:Lerp(agora, i / partes)
-		for _, peca in workspace:GetPartBoundsInBox(caixa, Vector3.new(RAIO_LAMINA * 2, 4.4 + extra, RAIO_LAMINA * 2)) do
+		for _, peca in workspace:GetPartBoundsInBox(caixa, caixaTamanho) do
 			local modelo = donoDe(peca, atual.personagem)
 			if modelo and not atual.atingidos[modelo] then
 				atual.atingidos[modelo] = true
@@ -302,12 +314,16 @@ local function passoLibera(personagem: Model, pesado: boolean): boolean
 	if not k then
 		return true
 	end
-	local lado = if pesado then 0 else ladoDoPasso(personagem)
+	local lado = if pesado or Saque.desarmado(personagem) then 0 else ladoDoPasso(personagem)
 	return k >= (if lado > 0 then SAI_FRENTE elseif lado < 0 then SAI_TRAS else SAI_LADO)
 end
 
 -- Qual golpe o clique vira
 local function escolher(pesado: boolean, personagem: Model, humanoid: Humanoid, root: BasePart, emGolpe: boolean): string
+	local seguinte = if proximo and os.clock() < retomarAte then proximo else nil
+	if Saque.desarmado(personagem) then
+		return if pesado then "SocoPesado" elseif seguinte and Golpes[seguinte].punho then seguinte else "Soco1"
+	end
 	local passo = ladoDoPasso(personagem)
 	if passo ~= 0 and not pesado and not emGolpe then
 		return if passo > 0 then "Estocada" else "Recuo"
@@ -324,7 +340,7 @@ local function escolher(pesado: boolean, personagem: Model, humanoid: Humanoid, 
 	elseif correndo then
 		return "Corrida"
 	end
-	return if proximo and os.clock() < retomarAte then proximo else "Leve1"
+	return if seguinte and not Golpes[seguinte].punho then seguinte else "Leve1"
 end
 
 local function mover(atual: Controle, golpe: any, t: number)
@@ -350,7 +366,7 @@ local function mover(atual: Controle, golpe: any, t: number)
 	end
 	if atual.alvo and velocidade > 0 and atual.frente > 0.5 then
 		local ate = (atual.alvo.Position - atual.root.Position) * Vector3.new(1, 0, 1)
-		velocidade *= math.clamp((ate.Magnitude - PERTO) / 1.5, 0, 1)
+		velocidade *= math.clamp((ate.Magnitude - (if golpe.punho then PERTO_PUNHO else PERTO)) / 1.5, 0, 1)
 	end
 	local direcao = atual.olhar * atual.frente + atual.olhar:Cross(Vector3.yAxis) * atual.lado
 	Velocidade.impor("Golpe", math.abs(velocidade))
@@ -373,8 +389,11 @@ local function carregar(personagem: Model, golpe: any, t: number)
 	if tempo >= carga[2] and not avisouCheia then
 		avisouCheia = true
 		local cabo = Saque.cabo(personagem)
+		local braco = golpe.punho and personagem:FindFirstChild(golpe.punho) :: BasePart?
 		if cabo then
 			Impactos.carregou(cabo.CFrame:PointToWorldSpace(Vector3.new(0, 3.5, 0)))
+		elseif braco then
+			Impactos.carregou(braco.CFrame:PointToWorldSpace(Vector3.new(0, -1.05, 0)))
 		end
 	end
 	if not segurando or tempo >= carga[3] then

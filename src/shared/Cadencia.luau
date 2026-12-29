@@ -4,7 +4,7 @@
 
 local Cadencia = {}
 
-local GOLPES = 5 -- golpes leves seguidos antes da pausa
+local GOLPES = 5 -- golpes leves seguidos antes da pausa (desarmado, o golpe que "fecha" o combo)
 local DESCANSO = 0.45 -- segundos sem atacar depois que o último deles termina
 local DESCANSO_PESADO = 0.6 -- segundos entre o fim de um pesado e o começo do próximo
 local PAUSA = 0.35 -- ficar este tempo sem atacar zera a contagem
@@ -39,7 +39,7 @@ function Cadencia.registrar(folego: Folego, golpe: any)
 	if golpe.pesado then
 		folego.pesadoEm = folego.fim + DESCANSO_PESADO
 	else
-		folego.golpes += 1
+		folego.golpes = if golpe.fecha then GOLPES else folego.golpes + 1
 	end
 end
 

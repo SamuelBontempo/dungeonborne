@@ -1,7 +1,7 @@
 --!strict
 -- BrilhoEspada: brasa discreta na lâmina durante os golpes pesados. Enquanto carrega, o vinco
 -- acende da guarda até a ponta; na carga máxima e na hora de o golpe sair, a ponta dá um lampejo
--- fino. Quem chama é o Saque.
+-- fino. No soco pesado só há o lampejo, no punho. Quem chama é o Saque.
 
 local PONTA = 3.5 -- ponta da lâmina, a partir do cabo
 local VINCO_BASE, VINCO_TOPO = 1.12, 3.02 -- trecho do vinco que acende
@@ -32,10 +32,11 @@ local function traco(pai: Instance, largura: number, altura: number, cor: Color3
 	return frame
 end
 
-function BrilhoEspada.novo(cabo: BasePart)
+-- punho: "cabo" é o braço, e quem brilha é a mão
+function BrilhoEspada.novo(cabo: BasePart, punho: boolean?)
 	local ponta = Instance.new("Attachment")
 	ponta.Name = "PontaBrilho"
-	ponta.Position = Vector3.new(0, PONTA, 0)
+	ponta.Position = Vector3.new(0, if punho then -1.05 else PONTA, 0)
 	ponta.Parent = cabo
 
 	local tela = Instance.new("BillboardGui")
@@ -57,10 +58,12 @@ function BrilhoEspada.novo(cabo: BasePart)
 	vinco.Massless = true
 	vinco.Size = Vector3.new(0.07, 0.05, 0.27) -- um fio acima do vinco da lâmina
 	local solda = Instance.new("Weld")
-	solda.Part0 = cabo
-	solda.Part1 = vinco
-	solda.Parent = vinco
-	vinco.Parent = cabo.Parent
+	if not punho then
+		solda.Part0 = cabo
+		solda.Part1 = vinco
+		solda.Parent = vinco
+		vinco.Parent = cabo.Parent
+	end
 
 	local luz = Instance.new("PointLight")
 	luz.Color = BRASA

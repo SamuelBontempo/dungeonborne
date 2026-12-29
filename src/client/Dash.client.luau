@@ -1,7 +1,7 @@
 --!strict
 -- Dash: a tecla de esquivar (Q) faz o personagem rolar na direção em que está andando
 -- (parado, rola para a frente). A animação fica no Rolamento + Animacoes.
--- Com a espada na mão o rolamento vira um passo (módulo Passo). Com a trava de mira ou bloqueando, o
+-- Com a espada na mão, ou com os punhos erguidos, o rolamento vira um passo (módulo Passo). Com a trava de mira ou bloqueando, o
 -- personagem encara a câmera e o passo sai para a frente, para trás ou para o lado. Sem elas, o
 -- passo é para a frente do corpo, na direção em que ele anda. Parado, passo para trás.
 -- Com a trava de mira ligada, ir para trás também é um passo, mesmo sem espada: rolar de costas
@@ -53,6 +53,7 @@ local function comecar()
 	local tGolpe, golpe = Golpe.atual(personagem)
 	-- O golpe do passo já é uma esquiva: outro passo só na hora de emendar, senão saem dois seguidos
 	local clicouJunto = tGolpe and tGolpe < math.min(JUNTOS, golpe.impacto[1]) and not golpe.dePasso and not golpe.pesado
+		and not golpe.punho -- os socos não têm golpe do passo
 	-- Carregando o pesado dá para desistir com o dash
 	if tGolpe and not clicouJunto and not Golpe.carregando(personagem) and tGolpe < (if golpe.dePasso then golpe.encadeia else golpe.impacto[2]) then
 		return
