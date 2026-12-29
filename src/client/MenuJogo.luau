@@ -93,6 +93,11 @@ local function montarStatus(pagina: Frame)
 		local lvl, atual = math.floor(valor("LVL")), math.floor(valor("EXP"))
 		local meta = RPGConfig.ExpParaSubir(lvl)
 		nivel.Text = tostring(lvl)
+		if lvl >= RPGConfig.NivelMaximo then
+			exp.Text, falta.Text = "Nível máximo", "–"
+			encherExp(1)
+			return
+		end
 		exp.Text = `{atual} / {meta}`
 		falta.Text = tostring(math.max(meta - atual, 0))
 		encherExp(atual / meta)
