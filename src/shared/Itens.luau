@@ -4,7 +4,8 @@
 -- Item novo = uma entrada em LISTA e, se ele tiver modelo, um arquivo em Equipamentos:
 --   * peça de vestir: pastas com o nome do membro (Head, Torso, Left Arm...) e, nas peças,
 --     RelativeCFrame em relação a ele (igual às peças de customização);
---   * arma: um Model com a peça "Cabo" na origem e a ponta para +Y.
+--   * arma: um Model com a peça "Cabo" na origem e a ponta para +Y (3.5 na espada de uma mão, igual
+--     nos dois fios); a bainha é outro Model, na mesma origem, com a peça "Boca".
 -- O desenho do item no menu é o próprio modelo em 3D: não precisa de ícone.
 
 export type Espaco = {
@@ -21,6 +22,7 @@ export type Item = {
 	nome: string,
 	descricao: string,
 	raridade: string,
+	nivel: number?, -- "LVL" mostrado no menu; ainda não limita quem pode usar
 	espaco: string?, -- onde se equipa (ESPACOS); nil = não se equipa
 	modelo: string?, -- nome em Equipamentos
 	bonus: { [string]: number }?, -- atributos do RPGConfig (STR, END, INT, DEX, AGI, LCK)
@@ -54,16 +56,65 @@ Itens.RARIDADES = table.freeze({
 }) :: { [string]: Raridade }
 
 local LISTA: { [string]: Item } = {
+	EspadaMadeira = {
+		nome = "Espada de Madeira",
+		descricao = "De treino. Não corta, mas ensina.",
+		raridade = "Comum",
+		nivel = 1,
+		espaco = "MaoDireita",
+		modelo = "EspadaMadeira",
+		bonus = { STR = 1 },
+		arma = true,
+		porte = "Cintura",
+		bainha = "BainhaPano",
+	},
 	EspadaMedieval = {
 		nome = "Espada de Ferro",
 		descricao = "Ferro comum, bem equilibrado. Aperte R para sacar.",
 		raridade = "Comum",
+		nivel = 1,
 		espaco = "MaoDireita",
 		modelo = "EspadaMedieval",
 		bonus = { STR = 2 },
 		arma = true,
 		porte = "Cintura",
 		bainha = "BainhaFerro",
+	},
+	EspadaBronze = {
+		nome = "Espada de Bronze",
+		descricao = "Antiga, com a lâmina larga em forma de folha.",
+		raridade = "Incomum",
+		nivel = 1,
+		espaco = "MaoDireita",
+		modelo = "EspadaBronze",
+		bonus = { STR = 2, DEX = 1 },
+		arma = true,
+		porte = "Cintura",
+		bainha = "BainhaBronze",
+	},
+	EspadaGuardaReal = {
+		nome = "Espada da Guarda Real",
+		descricao = "Asas de ouro na guarda e nenhuma mancha no aço.",
+		raridade = "Raro",
+		nivel = 1,
+		espaco = "MaoDireita",
+		modelo = "EspadaGuardaReal",
+		bonus = { STR = 3, END = 1 },
+		arma = true,
+		porte = "Cintura",
+		bainha = "BainhaGuardaReal",
+	},
+	EspadaRunica = {
+		nome = "Espada Rúnica",
+		descricao = "Ninguém na superfície sabe ler o que está escrito nela.",
+		raridade = "Raro",
+		nivel = 1,
+		espaco = "MaoDireita",
+		modelo = "EspadaRunica",
+		bonus = { STR = 2, INT = 2 },
+		arma = true,
+		porte = "Cintura",
+		bainha = "BainhaRunica",
 	},
 	EscudoMadeira = {
 		nome = "Escudo de Madeira",
@@ -145,8 +196,13 @@ Itens.KIT_INICIAL = table.freeze({
 	mochila = {
 		"ElmoFerro", "PeitoralFerro", "GrevasFerro", "BraceleteSorte", "EscudoMadeira",
 		"TiaraSafira", "BotasGuardaReal", "SapatosMago",
+		"EspadaMadeira", "EspadaBronze", "EspadaGuardaReal", "EspadaRunica",
 	},
 })
+
+-- Itens que entraram no kit depois: quem já tinha save recebe uma vez, na ordem da lista. Só
+-- acrescentar no fim: o save guarda quantos já foram entregues
+Itens.KIT_NOVOS = table.freeze({ "EspadaMadeira", "EspadaBronze", "EspadaGuardaReal", "EspadaRunica" })
 
 function Itens.obter(id: any): Item?
 	return if type(id) == "string" then LISTA[id] else nil

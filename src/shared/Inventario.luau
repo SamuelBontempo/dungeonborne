@@ -12,6 +12,7 @@ export type Dados = {
 	mochila: { Pilha | false }, -- sempre com CAPACIDADE posições; false = vazia
 	equipados: { [string]: string }, -- id do espaço -> id do item
 	perdidos: { Pilha }, -- itens que saíram do catálogo ou não couberam: voltam quando der
+	novos: number, -- quantos de Itens.KIT_NOVOS já recebeu
 }
 
 local Inventario = {}
@@ -27,7 +28,7 @@ local function posicaoValida(i: any): boolean
 end
 
 local function vazio(): Dados
-	return { mochila = table.create(Inventario.CAPACIDADE, false) :: any, equipados = {}, perdidos = {} }
+	return { mochila = table.create(Inventario.CAPACIDADE, false) :: any, equipados = {}, perdidos = {}, novos = #Itens.KIT_NOVOS }
 end
 
 local function primeiraVazia(dados: Dados): number?
@@ -205,6 +206,12 @@ function Inventario.sanear(salvo: any): Dados
 			table.insert(soltos, pilha)
 		end
 	end
+	-- O que entrou no kit depois deste save
+	local novos = if type(salvo.novos) == "number" then salvo.novos else 0
+	for i = novos + 1, #Itens.KIT_NOVOS do
+		table.insert(soltos, { id = Itens.KIT_NOVOS[i], n = 1 })
+	end
+	dados.novos = math.max(novos, #Itens.KIT_NOVOS)
 	for _, pilha in soltos do
 		local resta = Inventario.adicionar(dados, pilha.id, pilha.n)
 		if resta > 0 then

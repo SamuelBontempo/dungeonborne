@@ -162,7 +162,9 @@ local function mostrarDetalhe()
 	local cor = Itens.cor(id :: string)
 	local raridade = Itens.RARIDADES[item.raridade] or Itens.RARIDADES.Comum
 	detalhe.nome.Text = item.nome
-	detalhe.tipo.Text = raridade.nome .. (if item.espaco then "  ·  " .. Itens.nomeDoEspaco(item.espaco) else "")
+	detalhe.tipo.Text = raridade.nome
+		.. (if item.espaco then "  ·  " .. Itens.nomeDoEspaco(item.espaco) else "")
+		.. (if item.nivel then "  ·  LVL " .. item.nivel else "")
 	detalhe.tipo.TextColor3 = cor:Lerp(EstiloMenu.TEXTO, 0.3)
 	detalhe.descricao.Text = item.descricao
 	detalhe.vitrine.BackgroundColor3 = cor
