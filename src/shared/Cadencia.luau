@@ -4,7 +4,7 @@
 
 local Cadencia = {}
 
-local GOLPES = 5 -- golpes leves seguidos antes da pausa (desarmado, o golpe que "fecha" o combo)
+local GOLPES = 5 -- golpes leves seguidos antes da pausa, contando os do passo e da corrida; o golpe que "fecha" o combo também a pede
 local DESCANSO = 0.45 -- segundos sem atacar depois que o último deles termina
 local DESCANSO_PESADO = 0.6 -- segundos entre o fim de um pesado e o começo do próximo
 local PAUSA = 0.35 -- ficar este tempo sem atacar zera a contagem
@@ -43,10 +43,12 @@ function Cadencia.registrar(folego: Folego, golpe: any)
 	end
 end
 
--- O pesado ficou carregando: o descanso conta a partir de quando ele sai
-function Cadencia.esticar(folego: Folego, resta: number)
+-- O golpe ficou esperando (pesado carregando, ou o aéreo pela queda): o tempo conta a partir de quando ele sai
+function Cadencia.esticar(folego: Folego, resta: number, pesado: boolean)
 	folego.fim = os.clock() + resta
-	folego.pesadoEm = folego.fim + DESCANSO_PESADO
+	if pesado then
+		folego.pesadoEm = folego.fim + DESCANSO_PESADO
+	end
 end
 
 -- Um golpe recebido interrompeu o combo: a contagem recomeça

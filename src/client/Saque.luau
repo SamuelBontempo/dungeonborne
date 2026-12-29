@@ -430,8 +430,9 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 
 	local golpe = Golpe.peso(personagem)
 	if golpe > 0 then
-		-- No ar as pernas continuam no pulo; só a parte de cima corta
-		local ar = mov.noAr
+		-- No ar as pernas continuam no pulo; só a parte de cima corta. O golpe aéreo tem as dele
+		local _, golpeAtual = Golpe.atual(personagem)
+		local ar = if golpeAtual and golpeAtual.aereo then 0 else mov.noAr
 		local livre = if ar > 0.01 then table.clone(corpo) else nil
 		misturar(corpo, Golpe.pose(personagem, estado.ultimo or corpo), golpe)
 		local instanteGolpe, dadosGolpe = Golpe.atual(personagem)

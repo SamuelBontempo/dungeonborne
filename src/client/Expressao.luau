@@ -102,14 +102,14 @@ local function escolher(personagem: Model, humanoid: Humanoid): number
 		rapidez = 18
 	end
 
-	local t, golpe, id = Golpe.atual(personagem)
+	local t, golpe = Golpe.atual(personagem)
 	if t and golpe.dano > 0 then
 		if Golpe.carregando(personagem) then
 			somar("Carga", 1)
 			rapidez = 14
 		elseif t < golpe.impacto[2] + 0.1 then
 			-- Os golpes de peso (e o que fecha o combo) saem no grito, um instante antes de a lâmina cortar
-			local grita = golpe.pesado or golpe.fecha or id == "Leve5"
+			local grita = golpe.pesado or golpe.fecha or golpe.aereo
 			somar(if grita and t > golpe.impacto[1] - 0.06 then "Grito" elseif grita then "Carga" else "Golpe", 1)
 			rapidez = 26
 		end

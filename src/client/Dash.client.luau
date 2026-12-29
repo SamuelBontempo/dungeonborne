@@ -52,14 +52,22 @@ local function comecar()
 	if not personagem or not humanoid or not root or humanoid.Health <= 0 or root.Anchored then
 		return
 	end
+	-- Sentado, escalando ou no ar não rola, e o golpe em andamento segue
+	local estado = humanoid:GetState()
+	local noChao = estado == Enum.HumanoidStateType.Running or estado == Enum.HumanoidStateType.RunningNoPhysics
+		or estado == Enum.HumanoidStateType.Landed
+	if not noChao or humanoid.FloorMaterial == Enum.Material.Air then
+		return
+	end
 	-- Depois que a lâmina passou, o dash corta o resto do golpe; antes disso espera
 	local tGolpe, golpe = Golpe.atual(personagem)
 	-- O golpe do passo já é uma esquiva: outro passo só na hora de emendar, senão saem dois seguidos
-	local clicouJunto = tGolpe and tGolpe < math.min(JUNTOS, golpe.impacto[1]) and not golpe.dePasso and not golpe.pesado
+	local clicouJunto = tGolpe and tGolpe < math.min(JUNTOS, golpe.impacto[1]) and not golpe.dePasso and not golpe.aereo and not golpe.pesado
 		and golpe.dano > 0 -- cambaleando não há clique nenhum
 		and not golpe.punho -- os socos não têm golpe do passo
+	-- O aéreo só solta o corpo na hora de emendar: errar no pulo tem preço
 	-- Carregando o pesado dá para desistir com o dash
-	if tGolpe and not clicouJunto and not Golpe.carregando(personagem) and tGolpe < (if golpe.dePasso then golpe.encadeia else golpe.impacto[2]) then
+	if tGolpe and not clicouJunto and not Golpe.carregando(personagem) and tGolpe < (if golpe.dePasso or golpe.aereo then golpe.encadeia else golpe.impacto[2]) then
 		return
 	end
 	-- No Q junto do clique o golpe que mal começou devolve o SP dele
@@ -69,11 +77,7 @@ local function comecar()
 	if tGolpe then
 		Golpe.encerrar(personagem) -- devolve a velocidade na hora
 	end
-	-- Velocidade 0 = preso no lugar. Sentado, escalando ou no ar também não rola
-	local estado = humanoid:GetState()
-	local noChao = estado == Enum.HumanoidStateType.Running or estado == Enum.HumanoidStateType.RunningNoPhysics
-		or estado == Enum.HumanoidStateType.Landed
-	if not noChao or humanoid.FloorMaterial == Enum.Material.Air or Velocidade.normal() <= 0 then
+	if Velocidade.normal() <= 0 then -- preso no lugar
 		return
 	end
 

@@ -115,7 +115,7 @@ local function recolher(dados: Dados): number
 	return 0
 end
 
--- Segura o golpe pesado no alto. Quem decide a hora de soltar é o Ataque
+-- Segura o golpe no alto: o pesado carregando ou o aéreo à espera da queda. Quem decide a hora de soltar é o Ataque
 function Golpe.carregar(personagem: Model)
 	local dados = ativos[personagem]
 	if dados and not dados.fim and dados.golpe.carga and not dados.carregaDesde and not dados.soltoEm then
@@ -134,7 +134,7 @@ function Golpe.soltarCarga(personagem: Model)
 	end
 end
 
--- Segundos carregando, ou nil
+-- Segundos carregando (ou esperando a queda), ou nil
 function Golpe.carregando(personagem: Model): number?
 	local dados = ativos[personagem]
 	return if dados and not dados.fim and dados.carregaDesde then os.clock() - dados.carregaDesde else nil
@@ -282,7 +282,14 @@ function Golpe.pose(personagem: Model, partida: Pose): Pose
 	end
 	direcionar(pose, dados, k)
 	local recolhe = recolher(dados)
-	if recolhe > 0.001 then
+	if recolhe > 0.001 and dados.golpe.aereo then
+		-- Esperando a queda: a lâmina continua indo para trás e o peito abre, para o corpo não congelar no ar
+		pose.laminaX += 22 * recolhe
+		pose.armXR += 6 * recolhe
+		pose.chestX += 4 * recolhe
+		pose.headX -= 5 * recolhe
+		pose.armXL += 8 * recolhe
+	elseif recolhe > 0.001 then
 		-- Carregando: planta os pés, afunda e torce mais; perto do máximo o corpo treme de força
 		pose.hop *= 1 - recolhe
 		pose.liftR *= 1 - recolhe

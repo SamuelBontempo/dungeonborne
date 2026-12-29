@@ -706,7 +706,7 @@ local LISTA: { [string]: Item } = {
 		modelo = "EscudoMadeira",
 		vista = Vector3.new(-1, 0.2, -0.45),
 		bonus = { END = 2 },
-		bloqueio = 1.4,
+		bloqueio = 1.2,
 	},
 	ElmoFerro = {
 		fora = true,
