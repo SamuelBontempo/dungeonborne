@@ -82,7 +82,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 ### Combate desarmado
 - Pedido do Samuel: R sem arma na mao direita = guarda com os punhos, com tudo o que a espada tem (F bloqueia, Q vira passo com as mesmas regras de direcao), combo de 4 socos no esquerdo (`Soco1` a `Soco4`: jab, direto, gancho, de baixo para cima) e `SocoPesado` no direito, que carrega e quebra a defesa.
 - Usa o mesmo Attribute `EspadaSacada`; o que diz se e desarmado e o `Arma` ser nil (`Saque.desarmado`). Equipar ou desequipar em combate baixa a guarda. O servidor so aceita soco sem arma e golpe de espada com arma.
-- Poses em `src/client/PosesPunhos.luau` (guarda, bloqueio, passos e `GOLPES`); a mistura e o `comPunhos` do Saque. `puxaR` e `puxaL` recuam o braco pelo ombro, no proprio eixo: e o que faz o braco sem cotovelo parecer dobrado e da impulso ao soco.
+- Poses em `src/client/PosesPunhos.luau` (guarda, bloqueio, passos e `GOLPES`); a mistura e o `comPunhos` do Saque. `puxaR` e `puxaL` deslizam o braco no proprio eixo (positivo = para tras do ombro). Usar pouco e quase sempre negativo: recuado, o ombro sai pelas costas, e o Samuel achou bizarro.
 - Em Golpes, `punho` = braco que acerta (o acerto varre uma caixa em volta da mao) e `fecha` = ultimo do combo, depois dele vem a pausa. Correndo ou saindo do passo saem os mesmos socos, no embalo: nao ha versao propria.
 
 ### SP (vigor)

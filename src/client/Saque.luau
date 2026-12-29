@@ -299,8 +299,8 @@ local function comPunhos(estado: Estado, pose: Pose, mov: Movimento): Pose
 	corpo.armYR = lerp(guarda.armYR - 6, 12, corre)
 	corpo.armYL = lerp(guarda.armYL - 14, -12, corre)
 	corpo.armZR, corpo.armZL = lerp(2, 8, corre), lerp(2, 8, corre)
-	corpo.puxaR = lerp(guarda.puxaR - 0.08, 0.4, corre)
-	corpo.puxaL = lerp(guarda.puxaL + 0.04, 0.4, corre)
+	corpo.puxaR = lerp(guarda.puxaR, 0, corre)
+	corpo.puxaL = lerp(guarda.puxaL, 0, corre)
 	corpo.chestX -= 3 * (1 - corre)
 	corpo.chestY = pose.chestY * lerp(0.45, 1, corre) - 6 * (1 - corre)
 	corpo.headX += 2.5 * (1 - corre)
@@ -321,7 +321,7 @@ local function comPunhos(estado: Estado, pose: Pose, mov: Movimento): Pose
 		pronta.headY -= balanco * 1.6
 		pronta.armXR += atraso * 1.8
 		pronta.armXL += math.sin(t * 5.2 - 1.5) * 2.2
-		pronta.puxaL += math.sin(t * 2.6 - 0.8) * 0.05
+		pronta.puxaL += math.sin(t * 2.6 - 0.8) * 0.03
 		pronta.puxaR -= math.sin(t * 2.6 - 0.8) * 0.03
 		misturar(corpo, pronta, parado, bracos)
 	end
