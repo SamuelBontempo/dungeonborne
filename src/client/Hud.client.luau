@@ -2,6 +2,9 @@
 -- Hud: no canto de cima, à esquerda, o losango com o nível e, saindo dele, as barras de vida, mana e
 -- vigor, cada uma menor que a de cima. O EXP é uma linha que contorna o losango a partir da ponta de
 -- cima; quando ela se fecha, o nível sobe. Os números vêm dos Attributes do Player (StatusService).
+-- Tudo é desenhado em quadradinhos do mesmo tamanho, sem nada girado nem suavizado, como o losango da
+-- trava de mira. As medidas são em quadradinhos: a escala, sempre inteira, diz quantos pixels cada um
+-- tem.
 -- Os enfeites são o losango da trava de mira (IconeMira): um em cada ponta, que acende quando o EXP
 -- passa por ela, e um no fim de cada barra. Some no menu inicial e com o menu do M aberto.
 
@@ -10,7 +13,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local TextChatService = game:GetService("TextChatService")
-local TweenService = game:GetService("TweenService")
 
 local Blocos = require(ReplicatedStorage:WaitForChild("Blocos")) :: any
 local RPGConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RPGConfig")) :: any
@@ -20,20 +22,24 @@ local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
 local MenuJogo = require(script.Parent:WaitForChild("MenuJogo")) :: any
 local Vigor = require(script.Parent:WaitForChild("Vigor")) :: any
 
-local RAIO = 60 -- do centro do losango até a linha do EXP, em 1080p
-local FORA, DENTRO = RAIO + 7, RAIO - 8 -- as duas molduras: a linha do EXP corre entre elas
-local CENTRO = Vector2.new(FORA + 24, FORA + 14)
--- De cima para baixo. "y" conta do centro do losango até o meio da barra
+local RAIO = 24 -- do centro do losango até a ponta
+local TRILHO = 18 -- distância do centro em que corre a linha do EXP
+local PEDRA = 15 -- daqui para dentro é a pedra com o número
+local CENTRO = Vector2.new(RAIO + 5, RAIO + 3)
+-- De cima para baixo. "topo" conta do centro do losango; "altura" e "largura" são só da parte que
+-- enche, sem a moldura. Uma barra divide o contorno escuro com a de baixo
 local BARRAS = {
-	{ nome = "HP", y = -23, largura = 350, altura = 20 },
-	{ nome = "MP", y = 2, largura = 270, altura = 14 },
-	{ nome = "SP", y = 22, largura = 205, altura = 10 },
+	{ nome = "HP", topo = -9, largura = 100, altura = 5, enfeite = 4 },
+	{ nome = "MP", topo = -1, largura = 78, altura = 4, enfeite = 3.5 },
+	{ nome = "SP", topo = 6, largura = 58, altura = 3, enfeite = 3 },
 }
+local OURO, PONTO, ESCURO = IconeMira.OURO, IconeMira.PONTO, IconeMira.ESCURO
+local BRONZE = Color3.fromHex("8A6128") -- ouro na sombra
+local FERRUGEM = Color3.fromHex("50371B") -- ouro mais na sombra, e enfeites apagados
 local EXAUSTO = Color3.fromHex("B8352A") -- a barra de vigor enquanto o personagem está ofegante
-local BRONZE = Color3.fromHex("7A5A2A") -- moldura e enfeites apagados
-local ENCHER = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
--- O que foi perdido fica claro por um instante antes de escorrer
-local ESCORRER = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.4)
+local ENCHER = 14 -- quanto maior, mais depressa a barra chega ao valor novo
+local ESPERA = 0.4 -- segundos em que o que foi perdido fica claro antes de escorrer
+local ESCORRER = 0.9 -- barras por segundo
 local AOS_POUCOS = 0.02 -- parte da barra: uma queda menor que esta não deixa rastro
 local RAPIDEZ = 5 -- a linha do EXP alcança o valor certo nesse ritmo
 local MINIMO = 0.12 -- voltas por segundo, para o fim do caminho não se arrastar
@@ -50,7 +56,7 @@ gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.DisplayOrder = 1
 gui.Enabled = false
 
-local corpo = quadro(gui, "Corpo", UDim2.new(), UDim2.fromOffset(520, 170), EstiloMenu.FUNDO)
+local corpo = quadro(gui, "Corpo", UDim2.new(), UDim2.fromOffset(160, 56), ESCURO)
 corpo.BackgroundTransparency = 1
 local escala = Instance.new("UIScale")
 escala.Parent = corpo
@@ -59,30 +65,105 @@ escala.Parent = corpo
 -- PEÇAS
 --------------------------------------------------------------------------------
 
-local function losango(nome: string, centro: Vector2, raio: number, cor: Color3, camada: number): Frame
-	local f = EstiloMenu.losango(corpo, nome, UDim2.fromOffset(centro.X, centro.Y), raio * math.sqrt(2), cor)
-	f.ZIndex = camada
+local function camada(nome: string, altura: number): Frame
+	local f = quadro(corpo, nome, UDim2.new(), UDim2.fromScale(1, 1), ESCURO)
+	f.BackgroundTransparency = 1
+	f.ZIndex = altura
 	return f
 end
 
--- Cor de cima e de baixo, para a peça parecer metal ou pedra e não um quadro liso
-local function sombrear(pai: Instance, giro: number, cima: Color3, baixo: Color3): UIGradient
-	local g = Instance.new("UIGradient")
-	g.Rotation = giro
-	g.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, cima), ColorSequenceKeypoint.new(1, baixo) })
-	g.Parent = pai
-	return g
+local function bloco(pai: Instance, x: number, y: number, largura: number, altura: number, cor: Color3): Frame
+	return quadro(pai, "Bloco", UDim2.fromOffset(x, y), UDim2.fromOffset(largura, altura), cor)
+end
+
+-- Desenha um losango perguntando a cor de cada quadradinho pela distância até o centro (em passos,
+-- sem diagonal) e pela posição. Vizinhos da mesma cor viram uma faixa só. Com o centro em meio
+-- quadradinho o losango fica com lado par
+local function losango(pai: Instance, centro: Vector2, raio: number, corEm: (number, number, number) -> Color3?): { Frame }
+	local faixas = {}
+	for y = math.floor(centro.Y - raio), math.ceil(centro.Y + raio) do
+		local inicio, cor = 0, nil :: Color3?
+		local fim = math.ceil(centro.X + raio) + 1
+		for x = math.floor(centro.X - raio), fim do
+			local dx, dy = x - centro.X, y - centro.Y
+			local distancia = math.abs(dx) + math.abs(dy)
+			local nova = if distancia <= raio then corEm(distancia, dx, dy) else nil
+			if nova ~= cor then
+				if cor then
+					table.insert(faixas, bloco(pai, inicio, y, x - inicio, 1, cor))
+				end
+				inicio, cor = x, nova
+			end
+		end
+	end
+	return faixas
 end
 
 -- O losango da mira: contorno escuro, aro dourado e um ponto no meio. Devolve a função que acende
-local function enfeite(centro: Vector2, raio: number, camada: number): (boolean) -> ()
-	losango("Borda", centro, raio + 3, IconeMira.ESCURO, camada)
-	local aro = losango("Aro", centro, raio, IconeMira.OURO, camada)
-	losango("Furo", centro, raio * 0.6, IconeMira.ESCURO, camada)
-	local ponto = losango("Ponto", centro, raio * 0.32, IconeMira.PONTO, camada)
+local function enfeite(pai: Instance, centro: Vector2, raio: number): (boolean) -> ()
+	losango(pai, centro, raio + 1, function()
+		return ESCURO
+	end)
+	local aro = losango(pai, centro, raio, function(distancia)
+		return if distancia > raio - 1 then OURO else nil
+	end)
+	-- Com o centro em meio quadradinho não há um no meio: o ponto são os quatro em volta
+	local ponto = losango(pai, centro, if centro.Y % 1 == 0 then 0 else 1, function()
+		return PONTO
+	end)
 	return function(aceso: boolean)
-		aro.BackgroundColor3 = if aceso then IconeMira.OURO else BRONZE
-		ponto.Visible = aceso
+		for _, f in aro do
+			f.BackgroundColor3 = if aceso then OURO else BRONZE
+		end
+		for _, f in ponto do
+			f.BackgroundColor3 = if aceso then PONTO else FERRUGEM
+		end
+	end
+end
+
+local LETRAS: { [string]: { string } } = {
+	["0"] = { ".###.", "##.##", "##.##", "##.##", "##.##", "##.##", "##.##", "##.##", ".###." },
+	["1"] = { "..##.", ".###.", "#.##.", "..##.", "..##.", "..##.", "..##.", "..##.", ".####" },
+	["2"] = { ".###.", "##.##", "#..##", "...##", "..##.", ".##..", "##...", "##..#", "#####" },
+	["3"] = { ".###.", "##.##", "#..##", "...##", "..##.", "...##", "#..##", "##.##", ".###." },
+	["4"] = { "...##", "..###", ".#.##", "#..##", "#..##", "#####", "...##", "...##", "..###" },
+	["5"] = { "#####", "##..#", "##...", "####.", "...##", "...##", "#..##", "##.##", ".###." },
+	["6"] = { "..##.", ".##..", "##...", "####.", "##.##", "##.##", "##.##", "##.##", ".###." },
+	["7"] = { "#####", "#..##", "...##", "..##.", "..##.", ".##..", ".##..", ".##..", ".##.." },
+	["8"] = { ".###.", "##.##", "##.##", "##.##", ".###.", "##.##", "##.##", "##.##", ".###." },
+	["9"] = { ".###.", "##.##", "##.##", "##.##", ".####", "...##", "...##", "..##.", ".##.." },
+	L = { "#..", "#..", "#..", "#..", "###" },
+	V = { "#.#", "#.#", "#.#", ".#.", ".#." },
+}
+-- Do nível 100 em diante os números grandes não cabem na pedra
+local PEQUENAS: { [string]: { string } } = {
+	["0"] = { "###", "#.#", "#.#", "#.#", "###" },
+	["1"] = { ".#.", "##.", ".#.", ".#.", "###" },
+	["2"] = { "##.", "..#", ".#.", "#..", "###" },
+	["3"] = { "##.", "..#", ".#.", "..#", "##." },
+	["4"] = { "#.#", "#.#", "###", "..#", "..#" },
+	["5"] = { "###", "#..", "##.", "..#", "##." },
+	["6"] = { ".##", "#..", "###", "#.#", "###" },
+	["7"] = { "###", "..#", ".#.", ".#.", ".#." },
+	["8"] = { "###", "#.#", "###", "#.#", "###" },
+	["9"] = { "###", "#.#", "###", "..#", "##." },
+}
+
+-- Escreve centralizado no losango, com a primeira linha em "topo". "corDa" recebe a linha de 0 a 1
+local function escrever(pai: Instance, conteudo: string, letras: { [string]: { string } }, topo: number, corDa: (number) -> Color3)
+	local largura = -1
+	for letra in string.gmatch(conteudo, ".") do
+		largura += #letras[letra][1] + 1
+	end
+	local x = CENTRO.X - (largura - 1) // 2
+	for letra in string.gmatch(conteudo, ".") do
+		local desenho = letras[letra]
+		for linha, pontos in desenho do
+			for inicio, trecho in string.gmatch(pontos, "()(#+)") do
+				bloco(pai, x + (inicio :: any) - 1, CENTRO.Y + topo + linha - 1, #(trecho :: any), 1, corDa((linha - 1) / (#desenho - 1)))
+			end
+		end
+		x += #desenho[1] + 1
 	end
 end
 
@@ -90,75 +171,112 @@ end
 -- BARRAS
 --------------------------------------------------------------------------------
 
-local CLARO = Color3.new(1, 1, 1)
+local CLARO, PRETO = Color3.new(1, 1, 1), Color3.new()
 
--- Devolve a função que muda a fração cheia e a que troca a cor
-local function novaBarra(info: any): ((number) -> (), (Color3) -> ())
+local barras: { any } = {}
+
+local function novaBarra(info: any): any
+	local pai = camada(info.nome, 1)
+	local L, A = info.largura, info.altura
+	local topo = CENTRO.Y + info.topo
+	local meio = topo + (A - 1) / 2
 	-- Começa na beirada do losango, que fica por cima e esconde a quina
-	local inicio = CENTRO.X + FORA - math.abs(info.y) - info.altura / 2
-	local meio = CENTRO.Y + info.y
-	local moldura = quadro(corpo, info.nome, UDim2.fromOffset(inicio, meio - info.altura / 2), UDim2.fromOffset(info.largura, info.altura), IconeMira.ESCURO)
-	EstiloMenu.contorno(moldura, IconeMira.ESCURO, 3)
-	local aro = quadro(moldura, "Aro", UDim2.new(), UDim2.fromScale(1, 1), CLARO)
-	sombrear(aro, 90, IconeMira.OURO, BRONZE)
-	local fundo = quadro(aro, "Fundo", UDim2.fromOffset(0, 2), UDim2.new(1, 0, 1, -4), CLARO)
-	sombrear(fundo, 90, Color3.fromHex("0B0908"), Color3.fromHex("2A251D"))
+	local x = math.floor(CENTRO.X + RAIO - math.abs(meio - CENTRO.Y))
 
-	local perdido = quadro(fundo, "Perdido", UDim2.new(), UDim2.fromScale(0, 1), CLARO)
-	local cheia = quadro(fundo, "Cheia", UDim2.new(), UDim2.fromScale(0, 1), CLARO)
-	local volume = sombrear(cheia, 90, CLARO, CLARO)
-	local reflexo = quadro(cheia, "Reflexo", UDim2.fromScale(0, 0.12), UDim2.fromScale(1, 0.24), CLARO)
-	reflexo.BackgroundTransparency = 0.68
-	-- Fio de luz onde a barra termina
-	local ponta = quadro(cheia, "Ponta", UDim2.fromScale(1, 0), UDim2.new(0, 2, 1, 0), CLARO)
-	ponta.AnchorPoint = Vector2.new(1, 0)
+	bloco(pai, x, topo - 2, L + 2, A + 4, ESCURO)
+	bloco(pai, x, topo - 1, L + 1, 1, OURO)
+	bloco(pai, x, topo + A, L + 1, 1, BRONZE)
+	-- Rebites na moldura a cada quarto da barra
 	for quarto = 1, 3 do
-		local marca = quadro(fundo, "Marca", UDim2.fromScale(quarto / 4, 0), UDim2.new(0, 2, 1, 0), IconeMira.ESCURO)
-		marca.BackgroundTransparency = 0.55
+		local lugar = x + math.round(L * quarto / 4)
+		bloco(pai, lugar - 1, topo - 1, 3, 1, FERRUGEM)
+		bloco(pai, lugar, topo - 1, 1, 1, PONTO)
+		bloco(pai, lugar - 1, topo + A, 3, 1, FERRUGEM)
+		bloco(pai, lugar, topo + A, 1, 1, OURO)
 	end
-	enfeite(Vector2.new(inicio + info.largura, meio), info.altura / 2 + 3, 2)
+	bloco(pai, x, topo, L, A, Color3.fromHex("2B2118"))
+	bloco(pai, x, topo, L, 1, Color3.fromHex("1A130E")) -- sombra da moldura
 
-	local function pintar(cor: Color3)
-		perdido.BackgroundColor3 = cor:Lerp(EstiloMenu.LUZ, 0.7)
-		volume.Color = ColorSequence.new(cor:Lerp(CLARO, 0.12), cor:Lerp(Color3.new(), 0.45))
-		ponta.BackgroundColor3 = cor:Lerp(CLARO, 0.7)
-	end
-	pintar(EstiloMenu.VITAIS[info.nome])
+	local perdido = bloco(pai, x, topo, 0, A, CLARO)
+	local cheia = bloco(pai, x, topo, 0, A, CLARO)
+	local luz = quadro(cheia, "Luz", UDim2.new(), UDim2.new(1, 0, 0, 1), CLARO)
+	local sombra = quadro(cheia, "Sombra", UDim2.new(0, 0, 1, -1), UDim2.new(1, 0, 0, 1), CLARO)
+	local ponta = quadro(cheia, "Ponta", UDim2.new(1, -1, 0, 0), UDim2.new(0, 1, 1, 0), CLARO)
 
-	local antes = 0
-	local escorrendo: Tween? = nil
-	local function encher(fracao: number)
-		local tamanho = UDim2.fromScale(math.clamp(fracao, 0, 1), 1)
-		ponta.Visible = fracao > 0
-		TweenService:Create(cheia, ENCHER, { Size = tamanho }):Play()
-		local caiu = antes - tamanho.X.Scale
-		antes = tamanho.X.Scale
-		if caiu > AOS_POUCOS then
-			perdido.Size = UDim2.fromScale(math.max(perdido.Size.X.Scale, antes + caiu), 1)
-			local tween = TweenService:Create(perdido, ESCORRER, { Size = tamanho })
-			tween:Play()
-			escorrendo = tween
-		elseif not escorrendo or escorrendo.PlaybackState == Enum.PlaybackState.Completed then
-			-- Subindo, ou descendo aos poucos como na corrida: acompanha, sem deixar rastro claro
-			TweenService:Create(perdido, ENCHER, { Size = tamanho }):Play()
+	-- O fim da barra: o losango da mira e, depois dele, uma ponta de lança
+	local fim = Vector2.new(x + L + 1, meio)
+	local lanca = info.enfeite + 1
+	for y = topo - 1, topo + A do
+		local recuo = math.abs(y - meio)
+		if recuo <= 1 then
+			bloco(pai, fim.X, y, math.ceil(lanca + 3 - recuo), 1, ESCURO)
 		end
 	end
-	return encher, pintar
+	for y = topo, topo + A - 1 do
+		if math.abs(y - meio) < 1 then
+			bloco(pai, fim.X, y, math.ceil(lanca + 1.5), 1, BRONZE)
+		end
+	end
+	-- Altura par: o enfeite também tem lado par
+	enfeite(pai, if meio % 1 == 0 then fim else fim + Vector2.new(0.5, 0), info.enfeite)
+
+	local barra = { alvo = 0, visto = 0, rastro = 0, espera = 0, escorrendo = false }
+
+	function barra.pintar(cor: Color3)
+		perdido.BackgroundColor3 = cor:Lerp(EstiloMenu.LUZ, 0.7)
+		cheia.BackgroundColor3 = cor
+		luz.BackgroundColor3 = cor:Lerp(CLARO, 0.35)
+		sombra.BackgroundColor3 = cor:Lerp(PRETO, 0.4)
+		ponta.BackgroundColor3 = cor:Lerp(CLARO, 0.6)
+	end
+
+	function barra.encher(fracao: number)
+		fracao = math.clamp(fracao, 0, 1)
+		-- Descendo aos poucos, como na corrida, não deixa rastro claro
+		if barra.alvo - fracao > AOS_POUCOS then
+			barra.escorrendo = true
+			barra.espera = ESPERA
+		end
+		barra.alvo = fracao
+	end
+
+	-- Sempre em quadradinhos inteiros; com um fio de vida ainda aparece um
+	local function medir(fracao: number): UDim2
+		local n = if fracao > 0.001 then math.max(math.round(fracao * L), 1) else 0
+		return UDim2.fromOffset(n, A)
+	end
+
+	function barra.animar(dt: number)
+		barra.visto += (barra.alvo - barra.visto) * math.min(dt * ENCHER, 1)
+		if barra.escorrendo then
+			barra.espera -= dt
+			if barra.espera <= 0 then
+				barra.rastro -= ESCORRER * dt
+			end
+			barra.escorrendo = barra.rastro > barra.visto
+		end
+		if not barra.escorrendo then
+			barra.rastro = barra.visto
+		end
+		cheia.Size = medir(barra.visto)
+		cheia.Visible = cheia.Size.X.Offset > 0
+		perdido.Size = medir(barra.rastro)
+	end
+
+	barra.pintar(EstiloMenu.VITAIS[info.nome])
+	return barra
 end
 
-local pintarVigor: ((Color3) -> ())? = nil
 local exausto = false
 
 for _, info in BARRAS do
-	local encher, pintar = novaBarra(info)
-	if info.nome == "SP" then
-		pintarVigor = pintar
-	end
+	local barra = novaBarra(info)
+	barras[info.nome] = barra
 	local maximo = "Max" .. info.nome
 	local function mostrar()
 		local atual, total = jogador:GetAttribute(info.nome), jogador:GetAttribute(maximo)
 		if type(atual) == "number" and type(total) == "number" then
-			encher(atual / math.max(total, 1))
+			barra.encher(atual / math.max(total, 1))
 		end
 	end
 	jogador:GetAttributeChangedSignal(info.nome):Connect(mostrar)
@@ -170,71 +288,70 @@ end
 -- LOSANGO
 --------------------------------------------------------------------------------
 
--- De fora para dentro: contorno escuro, moldura dourada, o sulco do EXP, outra moldura e a pedra.
--- O degradê gira junto com o losango: 45 graus fica de cima para baixo na tela
-losango("Contorno", CENTRO, FORA + 4, IconeMira.ESCURO, 3)
-sombrear(losango("MolduraDeFora", CENTRO, FORA, CLARO, 3), 45, IconeMira.OURO, BRONZE)
-losango("Sulco", CENTRO, FORA - 3, IconeMira.ESCURO, 3)
-sombrear(losango("MolduraDeDentro", CENTRO, DENTRO, CLARO, 3), 45, BRONZE, IconeMira.OURO)
-sombrear(losango("Pedra", CENTRO, DENTRO - 2.5, CLARO, 3), 45, Color3.fromHex("3A3226"), Color3.fromHex("100D0A"))
-local clarao = losango("Clarao", CENTRO, FORA, EstiloMenu.OURO, 3)
-clarao.BackgroundTransparency = 1
+local PEDRAS = { Color3.fromHex("463C31"), Color3.fromHex("352D26"), Color3.fromHex("261F1B"), Color3.fromHex("1A1514") }
+local SULCO = Color3.fromHex("33271A")
 
-local numero = EstiloMenu.escrever(corpo, "Nivel", "", 46, UDim2.fromOffset(CENTRO.X - 50, CENTRO.Y - 34), UDim2.fromOffset(100, 46), Enum.TextXAlignment.Center)
-numero.ZIndex = 6
-local divisa = quadro(corpo, "Divisa", UDim2.fromOffset(CENTRO.X - 28, CENTRO.Y + 12), UDim2.fromOffset(56, 2), IconeMira.OURO)
-divisa.ZIndex = 6
-EstiloMenu.degrade(divisa, 0, { 1, 0.2, 1 })
-local sigla = EstiloMenu.escrever(corpo, "Sigla", "LVL", 17, UDim2.fromOffset(CENTRO.X - 30, CENTRO.Y + 16), UDim2.fromOffset(60, 17), Enum.TextXAlignment.Center)
-sigla.TextColor3 = IconeMira.OURO
-sigla.ZIndex = 6
-
--- Os traços ficam em um quadro do tamanho exato do losango, com pontos de 0 a 1
-local volta = quadro(corpo, "Volta", UDim2.fromOffset(CENTRO.X - RAIO, CENTRO.Y - RAIO), UDim2.fromOffset(RAIO * 2, RAIO * 2), EstiloMenu.OURO)
-volta.BackgroundTransparency = 1
-volta.ZIndex = 4
-local PONTAS = { Vector2.new(0.5, 0), Vector2.new(1, 0.5), Vector2.new(0.5, 1), Vector2.new(0, 0.5), Vector2.new(0.5, 0) }
-
-local tracos: { { path: Path2D, espessura: number } } = {}
-local function novoTraco(nome: string, cor: Color3, espessura: number, camada: number): Path2D
-	local path = Instance.new("Path2D")
-	path.Name = nome
-	path.Color3 = cor
-	path.ZIndex = camada
-	path.Parent = volta
-	table.insert(tracos, { path = path, espessura = espessura })
-	return path
-end
-
--- Desenha só a fração pedida do contorno, no sentido do relógio
-local function contornar(path: Path2D, fracao: number)
-	path.Visible = fracao > 0.001
-	if not path.Visible then
-		return
-	end
-	local pontos = {}
-	local lados = math.clamp(fracao, 0, 1) * 4
-	for i, ponta in PONTAS do
-		local feito = lados - (i - 2) -- quanto do lado que chega nesta ponta já foi percorrido
-		if feito <= 0 then
-			break
+-- De fora para dentro: contorno escuro, moldura de ouro, o sulco do EXP, um fio de bronze e a pedra
+losango(camada("Losango", 3), CENTRO, RAIO, function(distancia, dx, dy)
+	if distancia > RAIO - 2 then
+		return ESCURO
+	elseif distancia > TRILHO + 1 then
+		-- Um rebite no meio de cada lado; a luz vem de cima
+		if math.abs(math.abs(dx) - math.abs(dy)) <= 1 then
+			return if distancia == TRILHO + 3 then PONTO else FERRUGEM
 		end
-		local lugar = if i == 1 or feito >= 1 then ponta else PONTAS[i - 1]:Lerp(ponta, feito)
-		table.insert(pontos, Path2DControlPoint.new(UDim2.fromScale(lugar.X, lugar.Y)))
+		return if distancia == TRILHO + 2 then (if dy < 0 then BRONZE else FERRUGEM) elseif dy < 0 then OURO else BRONZE
+	elseif distancia == TRILHO + 1 or distancia == TRILHO - 2 then
+		return ESCURO
+	elseif distancia > PEDRA + 1 then
+		return SULCO
+	elseif distancia == PEDRA then
+		return if dy < 0 then FERRUGEM else BRONZE
 	end
-	path:SetControlPoints(pontos)
-end
+	-- Pedra: escurece para baixo, com os tons misturados em xadrez
+	local tom = 1 + (dy + PEDRA) / (PEDRA * 2) * (#PEDRAS - 1)
+	local resto = tom % 1
+	local sobe = if (dx + dy) % 2 == 0 then resto > 0.33 else resto > 0.66
+	return PEDRAS[math.clamp(math.floor(tom) + (if sobe then 1 else 0), 1, #PEDRAS)]
+end)
 
-contornar(novoTraco("Trilho", Color3.fromHex("3D3222"), 3, 1), 1)
--- Script não pode mudar a transparência de um Path2D: o halo já vem na cor apagada
-local halo = novoTraco("Halo", Color3.fromHex("6E5222"), 7, 2)
-local linha = novoTraco("Linha", EstiloMenu.LUZ, 3, 3)
+-- A linha do EXP, um quadradinho de cada vez, a partir da ponta de cima e no sentido do relógio. Os
+-- que ficam embaixo dos enfeites das pontas não contam
+local passos: { { Frame } } = {}
+local volta = camada("Volta", 4)
+local direcao, lado = Vector2.new(0, -1), Vector2.new(1, 0)
+for _ = 1, 4 do
+	for i = 3, TRILHO - 3 do
+		local passo = {}
+		for fundo = 0, 1 do
+			local lugar = CENTRO + direcao * (TRILHO - i - (if i <= TRILHO // 2 then fundo else 0)) + lado * (i - (if i > TRILHO // 2 then fundo else 0))
+			table.insert(passo, bloco(volta, lugar.X, lugar.Y, 1, 1, if fundo == 0 then EstiloMenu.LUZ else OURO))
+		end
+		table.insert(passos, passo)
+	end
+	direcao, lado = lado, -direcao
+end
 
 -- Um enfeite por ponta, na ordem em que a linha passa: cima, direita, baixo e esquerda
 local pontas: { (boolean) -> () } = {}
-for i = 1, 4 do
-	pontas[i] = enfeite(CENTRO + (PONTAS[i] - Vector2.new(0.5, 0.5)) * RAIO * 2, 9, 5)
+for i, para in { Vector2.new(0, -1), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(-1, 0) } do
+	pontas[i] = enfeite(camada("Ponta", 5), CENTRO + para * TRILHO, 3)
 end
+
+local textos = camada("Textos", 6)
+escrever(textos, "LVL", LETRAS, 4, function()
+	return OURO
+end)
+for x = -5, 5, 2 do
+	bloco(textos, CENTRO.X + x, CENTRO.Y + 2, 1, 1, BRONZE)
+end
+local numero = camada("Nivel", 6)
+
+local clarao = camada("Clarao", 7)
+local luzes = losango(clarao, CENTRO, RAIO - 2, function()
+	return EstiloMenu.LUZ
+end)
+clarao.Visible = false
 
 --------------------------------------------------------------------------------
 -- NÍVEL E EXP
@@ -254,12 +371,24 @@ local function lerNivel()
 	end
 end
 
+local escrito: number? = nil
+
 local function desenharNivel(valor: number)
 	local nivel = math.floor(valor)
-	numero.Text = tostring(nivel)
-	numero.TextSize = if nivel < 100 then 46 elseif nivel < 1000 then 36 else 27
-	contornar(halo, valor - nivel)
-	contornar(linha, valor - nivel)
+	if nivel ~= escrito then
+		escrito = nivel
+		numero:ClearAllChildren()
+		local grande = nivel < 100
+		escrever(numero, tostring(nivel), if grande then LETRAS else PEQUENAS, if grande then -8 else -5, function(linha)
+			return if linha < 0.6 then PONTO else Color3.fromHex("CDB88C")
+		end)
+	end
+	local acesos = math.floor((valor - nivel) * #passos)
+	for i, passo in passos do
+		for _, f in passo do
+			f.Visible = i <= acesos
+		end
+	end
 	for i, acender in pontas do
 		acender(i == 1 or valor - nivel >= (i - 1) / 4)
 	end
@@ -284,11 +413,12 @@ local function animarNivel(dt: number)
 	end
 	if brilho > 0 then
 		brilho = math.max(brilho - dt / APAGAR, 0)
-		local forca = brilho * brilho
-		local lado = FORA * math.sqrt(2) + 30 * (1 - brilho)
-		clarao.Size = UDim2.fromOffset(lado, lado)
-		clarao.BackgroundTransparency = 1 - 0.6 * forca
-		numero.TextColor3 = EstiloMenu.TEXTO:Lerp(EstiloMenu.OURO, forca)
+		-- Apaga em degraus, no ritmo do resto do desenho
+		local forca = math.ceil(brilho * brilho * 6) / 6
+		clarao.Visible = brilho > 0
+		for _, f in luzes do
+			f.BackgroundTransparency = 1 - 0.75 * forca
+		end
 	end
 end
 
@@ -298,10 +428,8 @@ end
 
 local function ajustar()
 	local area = gui.AbsoluteSize
-	escala.Scale = math.clamp(math.min(area.Y / 1080, area.X / 1700), 0.7, 2.5)
-	for _, traco in tracos do
-		traco.path.Thickness = traco.espessura * escala.Scale
-	end
+	-- 3 pixels por quadradinho em 1080p, 4 em 1440p; inteiro para ficar todo mundo do mesmo tamanho
+	escala.Scale = math.clamp(math.round(math.min(area.Y / 360, area.X / 600)), 2, 8)
 end
 
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajustar)
@@ -320,11 +448,14 @@ RunService.PreRender:Connect(function(dt)
 	gui.Enabled = jogador:GetAttribute("NoMenu") == false and not MenuInicial.aberto() and not MenuJogo.aberto()
 	if gui.Enabled then
 		animarNivel(dt)
+		for _, barra in barras do
+			barra.animar(dt)
+		end
 	end
 	local agora = Vigor.ofegante()
-	if agora ~= exausto and pintarVigor then
+	if agora ~= exausto then
 		exausto = agora
-		pintarVigor(if agora then EXAUSTO else EstiloMenu.VITAIS.SP)
+		barras.SP.pintar(if agora then EXAUSTO else EstiloMenu.VITAIS.SP)
 	end
 end)
 
