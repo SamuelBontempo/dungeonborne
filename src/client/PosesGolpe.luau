@@ -376,4 +376,38 @@ PosesGolpe.Quebrada = {
 	q(1, {}),
 }
 
+-- Levou um golpe: o ombro atingido é jogado para trás, a espada sai da linha e o pé de trás segura o corpo.
+-- O tranco na direção do golpe é do Reacao, que soma por cima
+PosesGolpe.TrancoR = {
+	q(0.22, {
+		pitch = 3, yaw = -10, chestX = 5, chestY = -20, headX = 6, headY = 14, headZ = -6, crouch = 0.1,
+		legXL = 20, legXR = -26, liftL = 0.05,
+		armXR = 46, armYR = -26, armZR = 24, armXL = 44, armYL = 10, armZL = 26,
+		laminaX = -6, laminaY = -58,
+	}),
+	q(0.55, {
+		pitch = -6, yaw = -8, chestX = -7, chestY = -12, headX = 8, headY = 10, headZ = -2, crouch = 0.16,
+		legXL = 22, legXR = -26,
+		armXR = 40, armYR = -10, armZR = 16, armXL = 32, armYL = 0, armZL = 20,
+		laminaX = -4, laminaY = -34,
+	}),
+	q(1, {}),
+}
+
+PosesGolpe.TrancoL = {
+	q(0.22, {
+		pitch = 2, yaw = 6, chestX = 3, chestY = 20, headX = 8, headY = -16, headZ = 6, crouch = 0.11,
+		legXL = 16, legXR = -28, liftL = 0.05,
+		armXR = 58, armYR = 26, armZR = 6, armXL = 8, armYL = 0, armZL = 34,
+		laminaX = -10, laminaY = 46,
+	}),
+	q(0.55, {
+		pitch = -7, yaw = 2, chestX = -8, chestY = 10, headX = 10, headY = -8, headZ = 2, crouch = 0.16,
+		legXL = 20, legXR = -26,
+		armXR = 48, armYR = 14, armZR = 6, armXL = 18, armYL = 0, armZL = 24,
+		laminaX = -2, laminaY = 24,
+	}),
+	q(1, {}),
+}
+
 return PosesGolpe

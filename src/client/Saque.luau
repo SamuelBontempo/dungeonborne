@@ -79,6 +79,7 @@ type Estado = {
 	impacto: Mola,
 	impactos: number, -- quantos já foram animados
 	quebras: number, -- quantas quebras de defesa já foram animadas
+	atingido: number, -- e quantos golpes recebidos
 	ultimo: Pose?, -- corpo do quadro anterior, de onde o próximo golpe parte
 	espada: Model?,
 	arma: string?, -- item de que "espada" foi feita
@@ -131,6 +132,7 @@ local function estadoDe(personagem: Model): Estado
 		bloqueio = { valor = 0, velocidade = 0 }, impacto = { valor = 0, velocidade = 0 },
 		impactos = (personagem:GetAttribute(Saque.AtributoImpacto) :: number?) or 0,
 		quebras = (personagem:GetAttribute(Saque.AtributoQuebra) :: number?) or 0,
+		atingido = (personagem:GetAttribute("Atingido") :: number?) or 0,
 	}
 	estados[personagem] = novo
 	return novo
@@ -504,6 +506,22 @@ local function sinalizarSoco(personagem: Model, estado: Estado, pesado: boolean,
 	end
 end
 
+-- O servidor disse que um golpe entrou: "Tranco" segundos sem atacar, "TrancoDefesa" sem se defender
+local function trancar(personagem: Model, estado: Estado, solto: boolean)
+	local tempo = (personagem:GetAttribute("Tranco") :: number?) or 0
+	local root = personagem:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if tempo <= 0 or not root then
+		return -- a defesa quebrou: o corpo é da Quebrada
+	end
+	local para = personagem:GetAttribute("AtingidoDe")
+	local direcao = if typeof(para) == "Vector3" then root.CFrame:VectorToObjectSpace(para) else Vector3.zAxis
+	local _, _, id = Golpe.atual(personagem)
+	-- No passo, no rolamento ou já cambaleando com a defesa quebrada, o corpo termina o que está fazendo
+	local corpo = solto and not Passo.instante(personagem) and id ~= "Quebrada"
+	Golpe.trancar(personagem, tempo, (personagem:GetAttribute("TrancoDefesa") :: number?) or tempo,
+		-direcao.Z, direcao.X, estado.punhos == true, corpo, if estado.ultimo then estado.ultimo.chestY or 0 else 0)
+end
+
 -- Escreve os braços em "pose" e devolve para onde a lâmina aponta, no espaço do personagem
 -- (nil se a espada não está na mão)
 function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number): CFrame?
@@ -561,6 +579,11 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 	if quebras ~= estado.quebras then
 		estado.quebras = quebras
 		Golpe.iniciar(personagem, "Quebrada")
+	end
+	local atingido = (personagem:GetAttribute("Atingido") :: number?) or 0
+	if atingido ~= estado.atingido then
+		estado.atingido = atingido
+		trancar(personagem, estado, mov.rolando <= 0)
 	end
 
 	local visivel = k >= NO_QUADRIL and mov.ocupado < 0.5

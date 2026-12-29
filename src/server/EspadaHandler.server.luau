@@ -14,12 +14,12 @@ evento.Parent = ReplicatedStorage
 
 local pedidos: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any -- conta os pedidos de bloqueio
 
--- No meio de um golpe o bloqueio espera ele soltar o corpo, se o jogador ainda estiver segurando
+-- No meio de um golpe, dado ou recebido, o bloqueio espera ele soltar o corpo, se o jogador ainda estiver segurando
 local function bloquear(jogador: Player, personagem: Model, ligado: boolean)
 	local este = (pedidos[personagem] or 0) + 1
 	pedidos[personagem] = este
-	while ligado and Andamentos.falta(jogador) > 0 do
-		task.wait(Andamentos.falta(jogador))
+	while ligado and Andamentos.ateDefender(jogador) > 0 do
+		task.wait(Andamentos.ateDefender(jogador))
 		if pedidos[personagem] ~= este or jogador.Character ~= personagem then
 			return
 		end

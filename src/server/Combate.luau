@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CustosVigor = require(ReplicatedStorage:WaitForChild("CustosVigor")) :: any
+local Andamentos = require(script.Parent:WaitForChild("Andamentos")) :: any
 local InventarioService = require(script.Parent:WaitForChild("InventarioService")) :: any
 local VigorService = require(script.Parent:WaitForChild("VigorService")) :: any
 
@@ -47,8 +48,9 @@ local function pagarBloqueio(jogador: Player?, dano: number): boolean
 end
 
 -- Aplica o golpe. Um golpe pesado abre a defesa e acerta com o dano inteiro. Sem SP para segurar um
--- golpe comum o bloqueio ainda reduz o dano dele, mas a defesa abre
-function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: boolean?): (number, Resultado)
+-- golpe comum o bloqueio ainda reduz o dano dele, mas a defesa abre.
+-- "tranco" = segundos em que o golpe, se entrar, interrompe e segura o ataque de quem apanhou
+function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: boolean?, tranco: number?): (number, Resultado)
 	local humanoid = alvo:FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 or dano <= 0 then
 		return 0, "Nada"
@@ -84,6 +86,12 @@ function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: 
 		local para = if root and root:IsA("BasePart") then (root.Position - origem) * Vector3.new(1, 0, 1) else Vector3.zero
 		alvo:SetAttribute("AtingidoDe", if para.Magnitude > 0.05 then para.Unit else Vector3.zAxis)
 		alvo:SetAttribute("AtingidoForte", pesado == true)
+		local segura = if jogador and tranco and resultado == "Normal" then tranco else 0
+		if segura > 0 then
+			alvo:SetAttribute("TrancoDefesa", Andamentos.interromper(jogador, segura))
+			alvo:SetAttribute("Bloqueando", false)
+		end
+		alvo:SetAttribute("Tranco", segura) -- vale para o "Atingido" que vem a seguir
 		somar(alvo, "Atingido")
 	end
 	humanoid:TakeDamage(dano)
