@@ -4,7 +4,8 @@
 -- Desarmado: combo de 4 socos no esquerdo e o soco pesado no direito. Aqui ficam os cliques, a ordem do combo, o impulso do corpo e o acerto.
 -- As poses ficam em PosesGolpe e PosesPunhos, os números em Golpes e o dano no servidor (AtaqueHandler).
 
-local MEMORIA = 0.35 -- clicar um pouco antes da hora ainda conta
+local MEMORIA = 0.4 -- clicar um pouco antes da hora ainda conta
+local MEMORIA_PAUSA = 0.8 -- na pausa entre combos o clique espera ela acabar
 local RETOMAR = 0.35 -- tempo depois de um golpe em que o combo continua de onde parou
 -- Instante do passo (0 a 1) em que o golpe já pode sair de dentro dele
 local SAI_FRENTE, SAI_TRAS, SAI_LADO = 0.3, 0.06, 0.4
@@ -42,7 +43,7 @@ local jogador = Players.LocalPlayer
 local evento = ReplicatedStorage:WaitForChild("AtaqueEvent") :: RemoteEvent
 
 type DoPasso = { frente: number, lado: number, instante: number }
-type Pedido = { pesado: boolean, ate: number }
+type Pedido = { pesado: boolean, desde: number, ate: number }
 type Controle = {
 	id: string,
 	personagem: Model,
@@ -77,7 +78,7 @@ local function podeClicar(): boolean
 end
 
 local function pedir(pesado: boolean)
-	pedido = { pesado = pesado, ate = os.clock() + MEMORIA }
+	pedido = { pesado = pesado, desde = os.clock(), ate = os.clock() + MEMORIA }
 end
 
 Passo.pedirGolpe = function()
@@ -318,6 +319,16 @@ local function passoLibera(personagem: Model, pesado: boolean): boolean
 	return k >= (if lado > 0 then SAI_FRENTE elseif lado < 0 then SAI_TRAS else SAI_LADO)
 end
 
+-- O clique venceu? Enquanto o que segura o golpe é o passo ou a pausa do combo, ele continua valendo:
+-- quem clicou na hora certa não pode ficar sem resposta
+local function venceu(atual: Pedido, personagem: Model, emGolpe: boolean): boolean
+	local agora = os.clock()
+	if agora <= atual.ate or not passoLibera(personagem, atual.pesado) then
+		return false
+	end
+	return emGolpe or Cadencia.pode(folego, atual.pesado, 0) or agora > atual.desde + MEMORIA_PAUSA
+end
+
 -- Qual golpe o clique vira
 local function escolher(pesado: boolean, personagem: Model, humanoid: Humanoid, root: BasePart, emGolpe: boolean): string
 	local seguinte = if proximo and os.clock() < retomarAte then proximo else nil
@@ -429,7 +440,7 @@ RunService:BindToRenderStep("Ataque", Enum.RenderPriority.Input.Value + 3, funct
 	conferirBotao()
 	local t, golpe, id = Golpe.atual(personagem)
 	local atual = pedido
-	if atual and os.clock() > atual.ate then
+	if atual and venceu(atual, personagem, t ~= nil) then
 		pedido, atual = nil, nil
 	end
 	if atual and (not t or t >= golpe.encadeia) and Saque.pronta(personagem) and not humanoid.Sit
@@ -499,6 +510,10 @@ evento.OnClientEvent:Connect(function(acao: string, personagem: Model?, a: any, 
 	elseif acao == "Fim" then
 		Golpe.encerrar(personagem)
 	elseif acao == "Acertou" and a then
+		local _, golpe = Golpe.atual(personagem)
+		if golpe and personagem ~= jogador.Character then
+			Golpe.congelar(personagem, golpe.parada) -- quem apanha vê o mesmo peso que quem bateu sente
+		end
 		Impactos.resultado(personagem, a, b, c, d, personagem == jogador.Character)
 	end
 end)

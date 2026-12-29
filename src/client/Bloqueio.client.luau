@@ -21,6 +21,7 @@ local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 local Vigor = require(script.Parent:WaitForChild("Vigor")) :: any
 local jogador = Players.LocalPlayer
 local evento = ReplicatedStorage:WaitForChild("EspadaEvent") :: RemoteEvent
+local ataque = ReplicatedStorage:WaitForChild("AtaqueEvent") :: RemoteEvent
 
 local comecouEm = 0
 local ligado = false -- no modo de alternar
@@ -69,7 +70,10 @@ RunService:BindToRenderStep("Bloqueio", Enum.RenderPriority.Input.Value + 2, fun
 	if agora ~= antes then
 		if agora then
 			comecouEm = os.clock()
-			Golpe.encerrar(personagem)
+			if Golpe.atual(personagem) then
+				Golpe.encerrar(personagem)
+				ataque:FireServer("Fim") -- na tela dos outros a guarda também sobe já
+			end
 		end
 		Saque.pedirBloqueio(personagem, agora)
 		evento:FireServer("Bloquear", agora)

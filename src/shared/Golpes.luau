@@ -55,7 +55,7 @@ local Golpes: { [string]: Golpe } = {
 		avanco = { 0, 0.32, 27 }, abertura = 70, parada = 0.07, proximo = "Leve2", dePasso = true,
 	},
 	Recuo = { -- passo para trás: corta enquanto o corpo desliza para longe, num movimento só
-		duracao = 0.66, impacto = { 0.05, 0.2 }, encadeia = 0.34, solta = 0.42, dano = 9, vigor = 13,
+		duracao = 0.66, impacto = { 0.07, 0.22 }, encadeia = 0.34, solta = 0.42, dano = 9, vigor = 13,
 		avanco = { 0, 0.4, 9 }, freio = 0.05, alcance = 2.3,
 		abertura = 110, parada = 0.03, proximo = "Leve2", dePasso = true,
 	},

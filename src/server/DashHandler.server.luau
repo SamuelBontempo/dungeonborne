@@ -23,7 +23,10 @@ end
 
 -- Sem frente e lado é o rolamento; com os dois é o passo
 evento.OnServerEvent:Connect(function(jogador: Player, frente: any, lado: any)
-	Andamentos.cancelar(jogador) -- o dash corta o golpe
+	local devolver = Andamentos.cancelar(jogador) -- o dash corta o golpe
+	if devolver > 0 then
+		VigorService.devolver(jogador, devolver)
+	end
 	local agora = os.clock()
 	if agora - (ultimo[jogador] or 0) < INTERVALO_MINIMO then
 		return

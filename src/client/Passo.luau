@@ -100,9 +100,10 @@ function Passo.lado(personagem: Model): number
 	return if dados then dados.lado else 0
 end
 
--- Quanto o passo manda no corpo
+-- Quanto o passo manda no corpo. A entrada leva 0.1 s: menos que isso e as pernas de quem vinha
+-- correndo ou golpeando trocam de lugar em um quadro só
 function Passo.peso(k: number): number
-	return Quadros.suave(0, 0.12, k) * (1 - Quadros.suave(0.78, 1, k))
+	return Quadros.suave(0, 0.24, k) * (1 - Quadros.suave(0.78, 1, k))
 end
 
 -- Arranca de uma vez e freia até "final" quando o pé pega o chão. Para trás o corpo ganha
