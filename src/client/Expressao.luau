@@ -17,16 +17,16 @@ local LONGE = 90 -- studs da câmera; além disso ninguém vê o rosto
 -- Só os campos que a cara muda (ver Rosto). Os outros ficam como a camada de baixo deixou
 local CARAS: { [string]: { [string]: number } } = {
 	Guarda = { olhoE = 0.9, olhoD = 0.9, cenho = 7, sobe = -2 },
-	Bloqueio = { olhoE = 0.72, olhoD = 0.72, cenho = 13, sobe = -5, boca = 1, largura = 30, altura = 6, dentes = 0, canto = -0.5 },
-	Golpe = { olhoE = 0.85, olhoD = 0.85, cenho = 15, sobe = -4, boca = 1, largura = 30, altura = 14, dentes = 1, canto = 0 },
-	Carga = { olhoE = 0.65, olhoD = 0.65, cenho = 18, sobe = -6, boca = 1, largura = 36, altura = 15, dentes = 1, canto = 0 },
-	Grito = { olhoE = 0.9, olhoD = 0.9, cenho = 20, sobe = -3, boca = 1, largura = 38, altura = 32, dentes = 0.3, canto = 0 },
-	Ferido = { olhoE = 0.72, olhoD = 0.52, cenho = -14, sobe = 0, boca = 1, largura = 32, altura = 13, dentes = 1, canto = -0.4 },
-	Cansado = { olhoE = 0.45, olhoD = 0.45, cenho = -11, sobe = -1, boca = 1, largura = 27, altura = 18, dentes = 0.25, canto = 0 },
-	Dor = { aperto = 1, cenho = 11, sobe = -4, boca = 1, largura = 38, altura = 16, dentes = 1, canto = 0 },
-	DorForte = { aperto = 1, cenho = 8, sobe = -1, boca = 1, largura = 36, altura = 32, dentes = 0.3, canto = 0 },
-	Tranco = { olhoE = 0.6, olhoD = 0.6, cenho = 14, sobe = -5, boca = 1, largura = 34, altura = 14, dentes = 1, canto = 0 },
-	Susto = { olhoE = 1.2, olhoD = 1.2, aperto = 0, cenho = -10, sobe = 9, boca = 1, largura = 24, altura = 26, dentes = 0, canto = 0 },
+	Bloqueio = { olhoE = 0.72, olhoD = 0.72, cenho = 13, sobe = -5, boca = 1, largura = 34, altura = 6, dentes = 0, canto = -0.5 },
+	Golpe = { olhoE = 0.85, olhoD = 0.85, cenho = 15, sobe = -4, boca = 1, largura = 38, altura = 16, dentes = 1, canto = 0 },
+	Carga = { olhoE = 0.65, olhoD = 0.65, cenho = 18, sobe = -6, boca = 1, largura = 44, altura = 18, dentes = 1, canto = 0 },
+	Grito = { olhoE = 0.9, olhoD = 0.9, cenho = 20, sobe = -3, boca = 1, largura = 46, altura = 38, dentes = 0.3, canto = 0 },
+	Ferido = { olhoE = 0.72, olhoD = 0.52, cenho = -14, sobe = 0, boca = 1, largura = 38, altura = 15, dentes = 1, canto = -0.4 },
+	Cansado = { olhoE = 0.45, olhoD = 0.45, cenho = -11, sobe = -1, boca = 1, largura = 33, altura = 22, dentes = 0.25, canto = 0 },
+	Dor = { aperto = 1, cenho = 11, sobe = -4, boca = 1, largura = 46, altura = 19, dentes = 1, canto = 0 },
+	DorForte = { aperto = 1, cenho = 8, sobe = -1, boca = 1, largura = 44, altura = 38, dentes = 0.3, canto = 0 },
+	Tranco = { olhoE = 0.6, olhoD = 0.6, cenho = 14, sobe = -5, boca = 1, largura = 40, altura = 16, dentes = 1, canto = 0 },
+	Susto = { olhoE = 1.2, olhoD = 1.2, aperto = 0, cenho = -10, sobe = 9, boca = 1, largura = 28, altura = 31, dentes = 0, canto = 0 },
 	Morto = { olhoE = 0, olhoD = 0, aperto = 0, cenho = -5, sobe = 0, boca = 1, largura = 24, altura = 10, dentes = 0, canto = -0.4 },
 }
 

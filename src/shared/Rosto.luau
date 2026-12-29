@@ -233,15 +233,16 @@ function Rosto.piscadas(): (dt: number) -> number
 	end
 end
 
-local function desenharOlho(olho: Olho, abertura: number, aperto: number)
+-- "sorrindo" 1 = o olho que o rosto já traz fechado fica como no desenho; 0 = vira um traço reto
+local function desenharOlho(olho: Olho, abertura: number, aperto: number, sorrindo: number)
 	local globo = olho.globo
 	-- Metades da pálpebra espremidas: as pontas se juntam do lado do nariz
 	local giroAperto = -olho.lado * 26
 	if not globo then
 		for i, metade in { olho.cima, olho.baixo } do
 			local base, sinal = metade.base, if i == 1 then 1 else -1
-			por(metade, lerp(base.x, olho.x, aperto), lerp(base.y, olho.y + 2 - sinal * 5, aperto),
-				lerp(base.l, 26, aperto), base.a, lerp(base.giro, sinal * giroAperto, aperto))
+			por(metade, lerp(base.x, olho.x, aperto), lerp(base.y + 7 * (1 - sorrindo), olho.y + 2 - sinal * 5, aperto),
+				lerp(base.l, 26, aperto), base.a, lerp(base.giro * sorrindo, sinal * giroAperto, aperto))
 		end
 		return
 	end
@@ -341,7 +342,7 @@ function Rosto.atualizar(personagem: Model, expressao: Expressao?, rapidez: numb
 	local fechado = andarPiscada(estado, dt)
 	local aperto = suave(0.02, 0.98, e.aperto)
 	for _, olho in estado.olhos do
-		desenharOlho(olho, (if olho.lado < 0 then e.olhoE else e.olhoD) * (1 - fechado), aperto)
+		desenharOlho(olho, (if olho.lado < 0 then e.olhoE else e.olhoD) * (1 - fechado), aperto, 1 - e.boca)
 	end
 	for _, sobrancelha in estado.sobrancelhas do
 		local b = sobrancelha.base
