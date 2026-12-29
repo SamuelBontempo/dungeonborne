@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Andamentos = require(script.Parent:WaitForChild("Andamentos")) :: any
 local Ataques = require(script.Parent:WaitForChild("Ataques")) :: any
+local VidaService = require(script.Parent:WaitForChild("VidaService")) :: any
 local VigorService = require(script.Parent:WaitForChild("VigorService")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
 local Impulso = require(ReplicatedStorage:WaitForChild("Impulso")) :: any
@@ -405,6 +406,10 @@ function Inimigo.quadro(self: any, dt: number)
 		self.prontoEm = agora + 0.7
 		personagem:SetAttribute("EspadaSacada", true)
 		self:planejar("roda", 1)
+	end
+
+	if alvo then
+		VidaService.lutou(alvo.jogador) -- perseguido também é em combate
 	end
 
 	-- Cambaleando: é empurrado e não decide nada

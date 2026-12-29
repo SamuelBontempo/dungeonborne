@@ -1,0 +1,2 @@
+-- Vazio de propósito: um script com este nome aqui substitui a regeneração de vida padrão do Roblox.
+-- Quem regenera a vida é o VidaService, que para durante o combate.
