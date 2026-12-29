@@ -1,14 +1,12 @@
 --!strict
--- Espada: apertar R saca a espada; apertar de novo guarda. A animação fica no Saque + Animacoes.
+-- Espada: a tecla de sacar (R) saca a espada; apertar de novo guarda. A animação fica no Saque + Animacoes.
 
-local TECLA = Enum.KeyCode.R
 local RECARGA = 0.2 -- segundos entre dois apertos
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
-local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
+local Teclas = require(script.Parent:WaitForChild("Teclas")) :: any
 local Saque = require(script.Parent:WaitForChild("Saque")) :: any
 local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 local Vigor = require(script.Parent:WaitForChild("Vigor")) :: any
@@ -17,10 +15,7 @@ local evento = ReplicatedStorage:WaitForChild("EspadaEvent") :: RemoteEvent
 
 local liberadoEm = 0
 
-UserInputService.InputBegan:Connect(function(input)
-	if input.KeyCode ~= TECLA or not MenuInicial.teclasLivres() then
-		return
-	end
+Teclas.aoApertar("Sacar", function()
 	local personagem = jogador.Character
 	local humanoid = personagem and personagem:FindFirstChildOfClass("Humanoid")
 	if not personagem or not humanoid or humanoid.Health <= 0 or os.clock() < liberadoEm then

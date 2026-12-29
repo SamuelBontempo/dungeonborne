@@ -1,5 +1,5 @@
 --!strict
--- Dash: apertar Q faz o personagem rolar na direção em que está andando
+-- Dash: a tecla de esquivar (Q) faz o personagem rolar na direção em que está andando
 -- (parado, rola para a frente). A animação fica no Rolamento + Animacoes.
 -- Com a espada na mão o rolamento vira um passo (módulo Passo). Com a trava de mira ou bloqueando, o
 -- personagem encara a câmera e o passo sai para a frente, para trás ou para o lado. Sem elas, o
@@ -7,7 +7,6 @@
 -- Com a trava de mira ligada, ir para trás também é um passo, mesmo sem espada: rolar de costas
 -- obrigaria o corpo a virar e desvirar.
 
-local TECLA = Enum.KeyCode.Q
 local RECARGA = 0.15 -- segundos entre o fim de um rolamento e o começo do próximo
 local PARA_TRAS = -0.35 -- a partir de quanto a direção conta como "para trás" (inclui as diagonais)
 local MEMORIA = 0.3 -- apertar um pouco antes da hora ainda conta
@@ -17,9 +16,8 @@ local VELOCIDADE_FINAL_PARADO = 4 -- fim do rolamento sem nenhuma tecla de andar
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 
-local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
+local Teclas = require(script.Parent:WaitForChild("Teclas")) :: any
 local Velocidade = require(script.Parent:WaitForChild("Velocidade")) :: any
 local Rolamento = require(script.Parent:WaitForChild("Rolamento")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
@@ -173,18 +171,16 @@ local function trocarColisao(atual: Dash)
 	atual.root.CanCollide = true
 end
 
-UserInputService.InputBegan:Connect(function(input)
-	if input.KeyCode == TECLA and MenuInicial.teclasLivres() then
-		-- Q repetido no meio do golpe do passo não fica guardado: sairia um segundo passo sem querer
-		local t, golpe = nil, nil :: any
-		if jogador.Character then
-			t, golpe = Golpe.atual(jogador.Character)
-		end
-		if t and golpe.dePasso and t < golpe.encadeia - 0.08 then
-			return
-		end
-		pedidoAte = os.clock() + MEMORIA
+Teclas.aoApertar("Esquivar", function()
+	-- Q repetido no meio do golpe do passo não fica guardado: sairia um segundo passo sem querer
+	local t, golpe = nil, nil :: any
+	if jogador.Character then
+		t, golpe = Golpe.atual(jogador.Character)
 	end
+	if t and golpe.dePasso and t < golpe.encadeia - 0.08 then
+		return
+	end
+	pedidoAte = os.clock() + MEMORIA
 end)
 
 -- Rolamento e passo dos outros jogadores (o próprio já começou na hora, sem esperar o servidor)
