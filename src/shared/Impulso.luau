@@ -21,7 +21,8 @@ function Impulso.golpe(golpe: any, t: number, entrada: number, forca: number): n
 		local u = (t - a) / (b - a)
 		impulso = velocidade * forca * (if a <= 0 then 1 else math.min(1, u * 6 + 0.4)) * (1 - u * u * u)
 	end
-	local embalo = entrada * (1 - suave(0, golpe.freio or FREIO, t))
+	local desde = golpe.embala or 0
+	local embalo = entrada * (1 - suave(desde, desde + (golpe.freio or FREIO), t))
 	return if embalo > math.abs(impulso) then embalo else impulso
 end
 

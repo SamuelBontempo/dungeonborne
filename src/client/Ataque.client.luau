@@ -1,6 +1,6 @@
 --!strict
--- Ataque: clique esquerdo faz o combo de 5 golpes, clique direito o golpe pesado. Correndo cada um
--- tem a sua versão, e o esquerdo no meio do passo (Q) vira estocada ou recuo com corte.
+-- Ataque: clique esquerdo faz o combo de 4 golpes, clique direito o golpe pesado. Correndo cada um
+-- tem a sua versão, o esquerdo no ar é o golpe aéreo, e no meio do passo (Q) ele vira estocada ou recuo com corte.
 -- Desarmado: combo de 4 socos no esquerdo e o soco pesado no direito. Aqui ficam os cliques, a ordem do combo, o impulso do corpo e o acerto.
 -- As poses ficam em PosesGolpe e PosesPunhos, os números em Golpes e o dano no servidor (AtaqueHandler).
 
@@ -18,6 +18,9 @@ local AJUDA_ALCANCE, AJUDA_ANGULO = 9, 60 -- sem a trava, o golpe vira para um a
 local TOQUE, ARRASTO = 0.22, 8 -- sem a trava, segurar o botão direito gira a câmera: só o toque ataca
 local RAIO_LAMINA = 0.75 -- folga em volta da lâmina
 local ACERTEI_ANTES = 0.3 -- segundos em que um golpe meu ainda pode estar interrompendo o do inimigo
+local PES = 3 -- do centro do corpo ao chão, em pé
+local ALTO = 1 -- studs dos pés ao chão para o clique virar golpe aéreo: um degrau não conta
+local PULO_JUNTO = 0.1 -- pular até este tempo depois do clique ainda vira golpe aéreo
 local PUNHO = Vector3.new(1.7, 2.2, 1.7) -- caixa do soco, em volta do punho
 
 local CollectionService = game:GetService("CollectionService")
@@ -59,6 +62,8 @@ type Controle = {
 	alvo: BasePart?,
 	atingidos: { [Model]: boolean },
 	lamina: CFrame?, -- onde a lâmina estava no quadro anterior
+	subiu: boolean?, -- golpe aéreo: já saiu do chão
+	pousou: boolean?, -- e já voltou
 }
 
 local pedido: Pedido? = nil
@@ -71,6 +76,8 @@ local folego = Cadencia.novo()
 local segurando = false -- botão do pesado apertado: o golpe carrega
 local avisouCheia = false
 local trancoVisto: any = nil -- o tranco que o corpo já assumiu
+local raio = RaycastParams.new()
+raio.FilterType = Enum.RaycastFilterType.Exclude
 
 --------------------------------------------------------------------------------
 -- Cliques
@@ -325,7 +332,8 @@ local function assumir(personagem: Model, humanoid: Humanoid, root: BasePart, id
 		olhar = olhar, forca = forca, alvo = alvo, atingidos = {},
 		frente = frenteGolpe, lado = lado, entrada = entrada,
 	}
-	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+	-- No aéreo o pulo pode estar começando neste mesmo quadro: quem trava é o "cair", na volta ao chão
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, Golpes[id].aereo == true)
 	return frenteGolpe, lado
 end
 
@@ -371,11 +379,70 @@ local function venceu(atual: Pedido, personagem: Model, emGolpe: boolean): boole
 	return emGolpe or (Cadencia.pode(folego, atual.pesado, 0) and not Golpe.preso(personagem)) or agora > atual.desde + MEMORIA_PAUSA
 end
 
+-- Quantos segundos faltam para os pés tocarem o chão, e a que altura eles estão
+local function queda(personagem: Model, root: BasePart): (number, number)
+	raio.FilterDescendantsInstances = { personagem }
+	local chao = workspace:Raycast(root.Position, Vector3.new(0, -60, 0), raio)
+	if not chao then
+		return math.huge, math.huge
+	end
+	local altura = math.max(root.Position.Y - chao.Position.Y - PES, 0)
+	local sobe, g = root.AssemblyLinearVelocity.Y, workspace.Gravity
+	return (sobe + math.sqrt(sobe * sobe + 2 * g * altura)) / g, altura
+end
+
+local function noAr(humanoid: Humanoid): boolean
+	return humanoid.FloorMaterial == Enum.Material.Air
+end
+
+-- Pulou agora mesmo ou está no ar de verdade (degrau e emenda de piso não contam)
+local function pulando(personagem: Model, humanoid: Humanoid, root: BasePart): boolean
+	if humanoid.Jump or humanoid:GetState() == Enum.HumanoidStateType.Jumping then
+		return true
+	elseif not noAr(humanoid) then
+		return false
+	end
+	local _, altura = queda(personagem, root)
+	return altura > ALTO or root.AssemblyLinearVelocity.Y > 15
+end
+
+-- Golpe aéreo: a espada espera no alto e desce para chegar ao chão junto com o corpo, de qualquer altura
+local function cair(atual: Controle, golpe: any, t: number)
+	local personagem = atual.personagem
+	local solto = noAr(atual.humanoid)
+	if solto then
+		atual.subiu = true
+	elseif not atual.pousou and (atual.subiu or t >= golpe.carga[1]) then
+		atual.pousou = true
+		atual.humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+	end
+	local espera = Golpe.carregando(personagem)
+	if not espera and (not solto or t < golpe.carga[1] or t >= golpe.impacto[1]) then
+		return
+	end
+	local falta = queda(personagem, atual.root)
+	if espera and (not solto or falta <= golpe.queda or espera >= golpe.carga[3]) then
+		Golpe.soltarCarga(personagem)
+		local resta = golpe.duracao - t
+		Cadencia.esticar(folego, resta, false)
+		retomarAte = os.clock() + resta + RETOMAR
+		evento:FireServer("Soltar")
+	elseif not espera and falta > golpe.queda then
+		Golpe.carregar(personagem)
+		if Golpe.carregando(personagem) then
+			evento:FireServer("Carregar")
+		end
+	end
+end
+
 -- Qual golpe o clique vira
 local function escolher(pesado: boolean, personagem: Model, humanoid: Humanoid, root: BasePart, emGolpe: boolean): string
 	local seguinte = if proximo and os.clock() < retomarAte then proximo else nil
 	if Saque.desarmado(personagem) then
 		return if pesado then "SocoPesado" elseif seguinte and Golpes[seguinte].punho then seguinte else "Soco1"
+	end
+	if not pesado and not emGolpe and pulando(personagem, humanoid, root) then
+		return "Aereo"
 	end
 	local passo = ladoDoPasso(personagem)
 	if passo ~= 0 and not pesado and not emGolpe then
@@ -406,7 +473,7 @@ local function mover(atual: Controle, golpe: any, t: number)
 	elseif Giro.pediu("Trava") then
 		atual.olhar = Giro.daCamera() or atual.olhar
 	end
-	local carregando = Golpe.carregando(atual.personagem)
+	local carregando = if golpe.aereo then nil else Golpe.carregando(atual.personagem)
 	if carregando and not atual.alvo and not Giro.pediu("Trava") then
 		atual.olhar = Giro.noPlano(atual.humanoid.MoveDirection) or atual.olhar -- mira com as teclas
 	end
@@ -453,7 +520,7 @@ local function carregar(personagem: Model, golpe: any, t: number)
 		segurando = false
 		Golpe.soltarCarga(personagem)
 		local resta = golpe.duracao - t
-		Cadencia.esticar(folego, resta)
+		Cadencia.esticar(folego, resta, true)
 		retomarAte = os.clock() + resta + RETOMAR
 		if controle and controle.frente > 0.5 and controle.humanoid.MoveDirection.Magnitude > 0.05 then
 			controle.forca = 1 -- soltou andando: entra com o passo inteiro
@@ -502,7 +569,19 @@ RunService:BindToRenderStep("Ataque", Enum.RenderPriority.Input.Value + 3, funct
 		return
 	end
 
-	if golpe.carga then
+	-- Clicou um instante antes de pular: o golpe que mal começou vira o aéreo
+	if id == "Leve1" and t < PULO_JUNTO and humanoid.Jump and not noAr(humanoid) then
+		Golpe.encerrar(personagem) -- libera o pulo
+		Cadencia.desfazer(folego)
+		Vigor.devolver(gasto)
+		comecar(personagem, humanoid, root, "Aereo")
+		t, golpe, id = Golpe.atual(personagem)
+	end
+
+	if golpe.aereo and controle then
+		cair(controle, golpe, t)
+		t = Golpe.atual(personagem) or t
+	elseif golpe.carga then
 		carregar(personagem, golpe, t)
 		t = Golpe.atual(personagem) or t
 	end

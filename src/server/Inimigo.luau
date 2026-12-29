@@ -327,7 +327,7 @@ function Inimigo.decidir(self: any, alvo: Alvo, distancia: number, agora: number
 		elseif guarda and sorte < 0.5 then
 			self:planejar("quebra", 1.6)
 		elseif sorte < 0.5 then
-			self.combo = math.random(1, 5)
+			self.combo = math.random(1, 4)
 			self:planejar("combo", 1.8)
 		elseif sorte < 0.64 then
 			self:planejar("quebra", 1.6)
@@ -356,7 +356,7 @@ function Inimigo.decidir(self: any, alvo: Alvo, distancia: number, agora: number
 		local pesado = nome == "quebra" or (nome == "castiga" and math.random() < 0.6)
 		local saiu = if pesado
 			then self:atacar("Pesado", 0, nil, if math.random() < 0.35 then 0.3 + math.random() * 0.8 else nil)
-			else self:atacar("Leve1", if nome == "castiga" then 4 else self.combo - 1)
+			else self:atacar("Leve1", if nome == "castiga" then 3 else self.combo - 1)
 		if not saiu then
 			self:descansar() -- pausa do combo ou sem SP
 		end

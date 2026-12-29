@@ -57,9 +57,9 @@ function Ataques.comecar(jogador: Quem, personagem: Model, id: any, frente: any,
 		return false
 	end
 	local anterior, agora = Andamentos.de(jogador), os.clock()
-	-- O anterior só pode ser cortado depois que a lâmina passou, ou bem no começo por um golpe do passo
+	-- O anterior só pode ser cortado depois que a lâmina passou, ou bem no começo por um golpe do passo ou do pulo
 	local decorrido = if anterior then agora - anterior.inicio else 0
-	local noComeco = golpe.dePasso and anterior and next(anterior.atingidos) == nil
+	local noComeco = (golpe.dePasso or golpe.aereo) and anterior and next(anterior.atingidos) == nil
 		and decorrido < anterior.golpe.impacto[1] + 0.1
 	-- O que o dash já cortou não segura o próximo
 	if anterior and not anterior.cancelado and not noComeco and decorrido < anterior.golpe.impacto[2] - 0.08 then
@@ -82,7 +82,8 @@ function Ataques.comecar(jogador: Quem, personagem: Model, id: any, frente: any,
 	return true
 end
 
--- O tempo de carga é medido aqui: o cliente só diz quando segurou e quando soltou
+-- O tempo de carga é medido aqui: o cliente só diz quando segurou e quando soltou. O golpe aéreo usa o mesmo
+-- caminho enquanto espera a queda, sem ganhar dano
 function Ataques.carregar(jogador: Quem, personagem: Model)
 	local andamento = Andamentos.de(jogador)
 	local carga = andamento and andamento.golpe.carga
@@ -108,7 +109,7 @@ function Ataques.soltar(jogador: Quem, personagem: Model)
 	-- 0.06 s de tolerância, para a carga cheia na tela valer cheia aqui
 	andamento.carga = math.clamp((agora - desde + 0.06) / golpe.carga[2], 0.01, 1)
 	andamento.inicio = agora - golpe.carga[1]
-	Cadencia.esticar(folegos[jogador], golpe.duracao - golpe.carga[1])
+	Cadencia.esticar(folegos[jogador], golpe.duracao - golpe.carga[1], golpe.pesado == true)
 	avisarOutros(jogador, "Soltar", personagem)
 end
 

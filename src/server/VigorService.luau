@@ -146,7 +146,7 @@ local function atualizar(jogador: Quem, dt: number)
 		local bloqueando = personagem and personagem:GetAttribute("Bloqueando") == true
 		local vezes = if ofegante[jogador] then CustosVigor.VOLTA_OFEGANTE elseif bloqueando then CustosVigor.VOLTA_BLOQUEANDO else 1
 		vezes *= Armadura.vezes(jogador, "volta")
-		gravar(jogador, math.min(sp + CustosVigor.VOLTA * vezes * dt, maximo))
+		gravar(jogador, math.min(sp + CustosVigor.volta(maximo) * vezes * dt, maximo))
 	end
 end
 

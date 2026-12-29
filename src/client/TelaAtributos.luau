@@ -59,6 +59,9 @@ local function efeitos(nome: string, valor: number): { { string } }
 			table.insert(lista, { info.Nome .. " máxim" .. (if vital == "SP" then "o" else "a"), tostring(Status.maximo(vital, info.Default, valor)) })
 		end
 	end
+	if nome == "END" then
+		table.insert(lista, { "Vigor recuperado por segundo", EstiloMenu.decimal(CustosVigor.volta(Status.maximo("SP", definicoes.SP.Default, valor)) * Armadura.vezes(jogador, "volta")) })
+	end
 	if nome == "STR" or nome == "DEX" or nome == "INT" then
 		table.insert(lista, { "Dano com arma de nota A", porcento(Status.curva("Dano", valor)) })
 	end
