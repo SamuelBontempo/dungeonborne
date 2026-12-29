@@ -3,12 +3,12 @@
 -- O que os clientes animam sai em Attributes do alvo: "ImpactoBloqueio", "DefesaQuebrada" e
 -- "Atingido" são contadores, cada mudança é uma reação.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CustosVigor = require(ReplicatedStorage:WaitForChild("CustosVigor")) :: any
 local Andamentos = require(script.Parent:WaitForChild("Andamentos")) :: any
 local InventarioService = require(script.Parent:WaitForChild("InventarioService")) :: any
+local Lutador = require(script.Parent:WaitForChild("Lutador"))
 local VigorService = require(script.Parent:WaitForChild("VigorService")) :: any
 
 local Combate = {}
@@ -38,11 +38,12 @@ function Combate.bloqueia(alvo: Model, origem: Vector3): boolean
 end
 
 -- O jogador paga em SP o golpe que segurou. Devolve false se o SP não deu para segurar inteiro
-local function pagarBloqueio(jogador: Player?, dano: number): boolean
+local function pagarBloqueio(jogador: Lutador.Quem?, dano: number): boolean
 	if not jogador then
 		return true -- bonecos não têm SP
 	end
-	local custo = dano * CustosVigor.doBloqueio(InventarioService.equipados(jogador))
+	local equipados = if jogador:IsA("Player") then InventarioService.equipados(jogador) else nil
+	local custo = dano * CustosVigor.doBloqueio(equipados)
 	local _, coube = VigorService.gastar(jogador, custo)
 	return coube
 end
@@ -55,7 +56,7 @@ function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: 
 	if not humanoid or humanoid.Health <= 0 or dano <= 0 then
 		return 0, "Nada"
 	end
-	local jogador = Players:GetPlayerFromCharacter(alvo)
+	local jogador = Lutador.de(alvo)
 	if jogador and jogador:GetAttribute("NoMenu") then
 		return 0, "Nada" -- ainda no menu inicial
 	end

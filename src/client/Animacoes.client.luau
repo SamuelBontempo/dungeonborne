@@ -28,6 +28,7 @@ local CONFIG = {
 	NomesDasPartes = {} :: { [string]: string },
 }
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -908,6 +909,15 @@ Players.PlayerAdded:Connect(addPlayer)
 Players.PlayerRemoving:Connect(removeCharacter)
 for _, player in Players:GetPlayers() do
 	addPlayer(player)
+end
+
+-- Inimigos que lutam como jogadores (Lutador, no servidor): o próprio personagem é a chave
+CollectionService:GetInstanceAddedSignal("Lutador"):Connect(function(character)
+	addCharacter(character, character)
+end)
+CollectionService:GetInstanceRemovedSignal("Lutador"):Connect(removeCharacter)
+for _, character in CollectionService:GetTagged("Lutador") do
+	addCharacter(character, character)
 end
 
 -- Com um ataque tocando, zera as juntas antes do Animator para saber quais ele moveu
