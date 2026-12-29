@@ -434,7 +434,8 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 		local ar = mov.noAr
 		local livre = if ar > 0.01 then table.clone(corpo) else nil
 		misturar(corpo, Golpe.pose(personagem, estado.ultimo or corpo), golpe)
-		Ferido.golpe(personagem, corpo, golpe, estado.punhos)
+		local instanteGolpe, dadosGolpe = Golpe.atual(personagem)
+		Ferido.golpe(personagem, corpo, golpe, estado.punhos, instanteGolpe, dadosGolpe)
 		if livre then
 			for _, campo in { "hop", "crouch", "legXR", "legXL", "legZR", "legZL", "liftR", "liftL" } do
 				corpo[campo] = lerp(corpo[campo], livre[campo], ar)

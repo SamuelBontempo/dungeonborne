@@ -11,10 +11,14 @@ local Ferido = {}
 Ferido.VIDA = 0.3 -- parte da vida em que o corpo começa a sentir
 
 local ENTRA, SAI = 5, 2.5 -- rapidez com que o corpo cede e se recompõe
+local ENTRA_GOLPE = 0.2 -- segundos
 local RITMO = 3.1 -- respiração, em radianos por segundo
 
 type Pose = { [string]: number }
-type Estado = { alvo: number, peso: number, fase: number }
+type Estado = {
+	alvo: number, peso: number, fase: number,
+	golpe: any, instante: number, desde: number, -- golpe do último quadro, onde ele estava e quando começou
+}
 
 -- Mão apertando a barriga. Com a espada guardada é a direita, porque o cabo na cintura atravessaria o braço
 -- esquerdo; em combate é a esquerda, que está livre. Os números são os da esquerda
@@ -68,7 +72,7 @@ function Ferido.atualizar(personagem: Model, humanoid: Humanoid, dt: number)
 		if not ativo then
 			return
 		end
-		estado = { alvo = 0, peso = 0, fase = 0 }
+		estado = { alvo = 0, peso = 0, fase = 0, golpe = nil, instante = 0, desde = 0 }
 		estados[personagem] = estado
 		personagem.Destroying:Once(function()
 			estados[personagem] = nil
@@ -192,11 +196,19 @@ function Ferido.bloqueio(personagem: Model, corpo: Pose, bloqueio: number)
 end
 
 -- No golpe o tronco e o braço que acerta ficam como são: o alcance é medido na lâmina de verdade
-function Ferido.golpe(personagem: Model, corpo: Pose, golpe: number, punhos: boolean)
-	local w = Ferido.peso(personagem) * golpe
-	if w <= 0 then
+-- "peso" = quanto o golpe manda no corpo; "instante" e "golpe" vêm do Golpe.atual
+function Ferido.golpe(personagem: Model, corpo: Pose, peso: number, punhos: boolean, instante: number?, golpe: any)
+	local estado = estados[personagem]
+	if not estado then
 		return
 	end
+	-- Cada golpe já parte do corpo ferido do quadro anterior: a variação entra de novo aos poucos, senão ela
+	-- valeria duas vezes no primeiro quadro e o braço pularia ao emendar o combo
+	if instante and (golpe ~= estado.golpe or instante < estado.instante - 0.03) then
+		estado.desde = os.clock()
+	end
+	estado.golpe, estado.instante = golpe, instante or 0
+	local w = estado.peso * peso * Quadros.suave(0, ENTRA_GOLPE, os.clock() - estado.desde)
 	corpo.headX -= 5 * w
 	if not punhos then
 		segurar(corpo, 0.8 * w, 6)
