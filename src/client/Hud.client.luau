@@ -6,7 +6,7 @@
 -- trava de mira. As medidas são em quadradinhos: a escala, sempre inteira, diz quantos pixels cada um
 -- tem.
 -- Os enfeites são o losango da trava de mira (IconeMira): um em cada ponta, que acende quando o EXP
--- passa por ela, e um no fim de cada barra. Some no menu inicial e com o menu do M aberto.
+-- passa por ela. Some no menu inicial e com o menu do M aberto.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,9 +29,9 @@ local CENTRO = Vector2.new(RAIO + 5, RAIO + 3)
 -- De cima para baixo. "topo" conta do centro do losango; "altura" e "largura" são só da parte que
 -- enche, sem a moldura. Uma barra divide o contorno escuro com a de baixo
 local BARRAS = {
-	{ nome = "HP", topo = -9, largura = 100, altura = 5, enfeite = 4 },
-	{ nome = "MP", topo = -1, largura = 78, altura = 4, enfeite = 3.5 },
-	{ nome = "SP", topo = 6, largura = 58, altura = 3, enfeite = 3 },
+	{ nome = "HP", topo = -9, largura = 100, altura = 5 },
+	{ nome = "MP", topo = -1, largura = 78, altura = 4 },
+	{ nome = "SP", topo = 6, largura = 58, altura = 3 },
 }
 local OURO, PONTO, ESCURO = IconeMira.OURO, IconeMira.PONTO, IconeMira.ESCURO
 local BRONZE = Color3.fromHex("8A6128") -- ouro na sombra
@@ -78,8 +78,7 @@ local function bloco(pai: Instance, x: number, y: number, largura: number, altur
 end
 
 -- Desenha um losango perguntando a cor de cada quadradinho pela distância até o centro (em passos,
--- sem diagonal) e pela posição. Vizinhos da mesma cor viram uma faixa só. Com o centro em meio
--- quadradinho o losango fica com lado par
+-- sem diagonal) e pela posição. Vizinhos da mesma cor viram uma faixa só.
 local function losango(pai: Instance, centro: Vector2, raio: number, corEm: (number, number, number) -> Color3?): { Frame }
 	local faixas = {}
 	for y = math.floor(centro.Y - raio), math.ceil(centro.Y + raio) do
@@ -108,8 +107,7 @@ local function enfeite(pai: Instance, centro: Vector2, raio: number): (boolean) 
 	local aro = losango(pai, centro, raio, function(distancia)
 		return if distancia > raio - 1 then OURO else nil
 	end)
-	-- Com o centro em meio quadradinho não há um no meio: o ponto são os quatro em volta
-	local ponto = losango(pai, centro, if centro.Y % 1 == 0 then 0 else 1, function()
+	local ponto = losango(pai, centro, 0, function()
 		return PONTO
 	end)
 	return function(aceso: boolean)
@@ -180,9 +178,8 @@ local function novaBarra(info: any): any
 	local pai = camada(info.nome, 1)
 	local L, A = info.largura, info.altura
 	local topo = CENTRO.Y + info.topo
-	local meio = topo + (A - 1) / 2
 	-- Começa na beirada do losango, que fica por cima e esconde a quina
-	local x = math.floor(CENTRO.X + RAIO - math.abs(meio - CENTRO.Y))
+	local x = math.floor(CENTRO.X + RAIO - math.abs(info.topo + (A - 1) / 2))
 
 	bloco(pai, x - RAIZ, topo - 2, L + RAIZ + 2, A + 4, ESCURO)
 	bloco(pai, x - RAIZ, topo - 1, L + RAIZ + 1, 1, OURO)
@@ -204,22 +201,9 @@ local function novaBarra(info: any): any
 	local sombra = quadro(cheia, "Sombra", UDim2.new(0, 0, 1, -1), UDim2.new(1, 0, 0, 1), CLARO)
 	local ponta = quadro(cheia, "Ponta", UDim2.new(1, -1, 0, 0), UDim2.new(0, 1, 1, 0), CLARO)
 
-	-- O fim da barra: o losango da mira e, depois dele, uma ponta de lança
-	local fim = Vector2.new(x + L + 1, meio)
-	local lanca = info.enfeite + 1
-	for y = topo - 1, topo + A do
-		local recuo = math.abs(y - meio)
-		if recuo <= 1 then
-			bloco(pai, fim.X, y, math.ceil(lanca + 3 - recuo), 1, ESCURO)
-		end
-	end
-	for y = topo, topo + A - 1 do
-		if math.abs(y - meio) < 1 then
-			bloco(pai, fim.X, y, math.ceil(lanca + 1.5), 1, BRONZE)
-		end
-	end
-	-- Altura par: o enfeite também tem lado par
-	enfeite(pai, if meio % 1 == 0 then fim else fim + Vector2.new(0.5, 0), info.enfeite)
+	-- O fim da barra: a moldura fecha reta
+	bloco(pai, x + L, topo - 1, 1, 2, OURO)
+	bloco(pai, x + L, topo + 1, 1, A, BRONZE)
 
 	local barra = { alvo = 0, visto = 0, rastro = 0, espera = 0, escorrendo = false }
 
