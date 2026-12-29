@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Andamentos = require(script.Parent:WaitForChild("Andamentos")) :: any
 local Lutador = require(script.Parent:WaitForChild("Lutador"))
 local StatusService = require(script.Parent:WaitForChild("RPG"):WaitForChild("StatusService")) :: any
+local Status = require(ReplicatedStorage:WaitForChild("Status")) :: any
 local CustosVigor = require(ReplicatedStorage:WaitForChild("CustosVigor")) :: any
 
 type Quem = Lutador.Quem -- jogador ou inimigo
@@ -55,8 +56,9 @@ function VigorService.pode(jogador: Quem): boolean
 	return sp == nil or sp >= CustosVigor.MINIMO or os.clock() - (zerouEm[jogador] or -math.huge) < FOLGA
 end
 
--- Gasta até onde der. Devolve quanto saiu de verdade e se o custo inteiro coube
-function VigorService.gastar(jogador: Quem, custo: number): (number, boolean)
+-- Gasta até onde der. Devolve quanto saiu de verdade e se o custo inteiro coube. "espera" = segundos até o SP
+-- voltar, se não for o comum
+function VigorService.gastar(jogador: Quem, custo: number, espera: number?): (number, boolean)
 	local sp = ler(jogador, "SP")
 	if not sp then
 		return 0, true
@@ -69,7 +71,7 @@ function VigorService.gastar(jogador: Quem, custo: number): (number, boolean)
 		end
 		zerado[jogador] = true
 	end
-	adiar(jogador, CustosVigor.ESPERA)
+	adiar(jogador, espera or CustosVigor.ESPERA)
 	return gasto, sp >= custo
 end
 
@@ -82,7 +84,8 @@ end
 
 function VigorService.dash(jogador: Quem, passo: boolean)
 	dashAte[jogador] = os.clock() + (if passo then PASSO_DADO else ROLAMENTO)
-	VigorService.gastar(jogador, if passo then CustosVigor.PASSO else CustosVigor.ROLAMENTO)
+	local custo = (if passo then CustosVigor.PASSO else CustosVigor.ROLAMENTO) * Status.custoDash(jogador)
+	VigorService.gastar(jogador, custo, if Status.marco(jogador, "DEX", 50) then Status.DASH_ESPERA else nil)
 end
 
 local function correndo(jogador: Quem, personagem: Model): boolean
@@ -117,7 +120,8 @@ local function ofegar(jogador: Quem, personagem: Model?): boolean
 		return true
 	end
 	zerado[jogador] = nil
-	ofegante[jogador] = { personagem = personagem, ate = agora + CustosVigor.OFEGANTE }
+	local menos = if Status.marco(jogador, "END", 30) then Status.OFEGANTE_MENOS else 0
+	ofegante[jogador] = { personagem = personagem, ate = agora + CustosVigor.OFEGANTE - menos }
 	voltaEm[jogador] = agora
 	personagem:SetAttribute("Bloqueando", false)
 	personagem:SetAttribute("Ofegante", true)

@@ -24,6 +24,9 @@ local DESENHOS: { [string]: { string } } = {
 	SP = { -- raio
 		"....yyyy.", "...yyyy..", "..yyyy...", ".yyyyyyy.", "...yyyY..", "..yyyY...", "..yyY....", ".yyY.....", ".yY......",
 	},
+	VIT = { -- coração
+		".........", ".rr...rr.", "rpprrrrrr", "rprrrrrrr", "rrrrrrrrR", ".rrrrrrR.", "..rrrrR..", "...rrR...", "....R....",
+	},
 	STR = { -- espada
 		".......ss", "......sws", ".....sws.", "....sws..", "y..sws...", "yysws....", ".yys.....", ".mYyy....", "m...yy...",
 	},
@@ -35,9 +38,6 @@ local DESENHOS: { [string]: { string } } = {
 	},
 	DEX = { -- alvo
 		"..rrrrr..", ".rwwwwwr.", "rwwrrrwwr", "rwrwwwrwr", "rwrwywrwr", "rwrwwwrwr", "rwwrrrwwr", ".rwwwwwr.", "..rrrrr..",
-	},
-	AGI = { -- bota
-		".mmmm....", ".yyyy....", ".mmmm....", ".mmmm....", ".mmmmm...", ".mmmmmmm.", ".mmmmmmmm", ".MMMMMMMM", ".MM..MMMM",
 	},
 	LCK = { -- trevo
 		"..gg.gg..", ".gggggggg", ".gggGgggg", "..gGgGgg.", ".gggGgggg", ".gggggggg", "..gg.gg..", "....GG...", ".....GG..",

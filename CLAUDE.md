@@ -55,7 +55,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - O Attribute `Arma` do personagem (id do item) vem do InventarioService; o Saque monta arma e bainha por ele.
 - Como a arma guardada aparece depende do tipo, no `porte` do item: `src/client/Porte.luau` (tabela `LUGARES`). `Cintura` = espadas de uma mao. Os outros tipos (duas maos, arco) o Samuel quer de jeitos diferentes: entrada nova em `LUGARES` e o `porte` no item. A bainha e o modelo do campo `bainha` (`BainhaFerro`), na mesma origem da arma.
 - A espada e uma so: guardada, o motor dela prende no Torso; em punho, no Right Arm. A troca desliza pela boca da bainha.
-- Cinco espadas de uma mao, cada uma com a sua bainha: `EspadaMadeira` (BainhaPano, ponta de fora), `EspadaMedieval` (a de ferro), `EspadaBronze`, `EspadaGuardaReal` e `EspadaRunica`. Os golpes sao os mesmos: ponta sempre em 3.5, lamina igual nos dois fios (o golpe de volta corta com o outro) e centro reto com menos de 0.27 de espessura, por onde o vinco acende.
+- Cinco espadas de uma mao, cada uma com a sua bainha: `EspadaMadeira` (BainhaPano, ponta de fora), `EspadaMedieval` (a de ferro), `EspadaBronze`, `EspadaGuardaReal` e `EspadaRunica`. Os golpes sao os mesmos (dano e notas mudam, ver Status): ponta sempre em 3.5, lamina igual nos dois fios (o golpe de volta corta com o outro) e centro reto com menos de 0.27 de espessura, por onde o vinco acende.
 - Modelo: `src/shared/Equipamentos/EspadaMedieval.model.json` (origem no meio do cabo, +Y = ponta). E a versao em blocos da `EspadaMedieval` que esta no Workspace, que continua la como estava.
 - `src/client/Espada.client.luau`: tecla. `src/client/Saque.luau`: tempos, poses, modelo na mao (Motor6D `PunhoEspada` no Right Arm). `Animacoes` chama `Saque.aplicar` e `Saque.posicionar`. `src/server/EspadaHandler.server.luau` guarda o Attribute `EspadaSacada` no personagem.
 - A espada so existe nos clientes: o servidor sabe se esta em punho pelo atributo, nao pela peca.
@@ -102,7 +102,17 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `src/server/VigorService.luau`: gasta e recupera; quem manda e o servidor. A corrida e medida pela velocidade do corpo (acima de 15): quando a armadura tiver peso, esse limite precisa acompanhar. `src/client/Vigor.luau`: desconta na hora para o comando responder sem esperar o servidor.
 - Com 1 de SP ou mais a acao sai, mesmo custando mais. Bloqueando, o SP volta a 35%.
 - Zerou = ofegante por 4 s (pedido do Samuel): so da para andar. Comeca quando a acao que gastou o resto termina. O servidor poe o Attribute `Ofegante` no personagem; `src/client/Ofegante.luau` faz a pose (respiracao, espada apoiada no chao), `Cansaco.client.luau` as laterais amarelas da tela e trava o pulo, e o Hud pinta a barra de vermelho. Comando novo que nao seja andar pergunta a `Vigor.pode()` ou `Vigor.ofegante()`.
-- Intencao do Samuel: administrar o SP e o centro da luta, e subir SP deve ser um must-have. Gasto pesado no comeco do jogo, sem ficar injogavel. Ainda nao ha como distribuir pontos de status.
+- Intencao do Samuel: administrar o SP e o centro da luta, e subir SP deve ser um must-have. Gasto pesado no comeco do jogo, sem ficar injogavel.
+
+### Status, niveis e requisitos
+- Pedido do Samuel (29/12/2026): jogo de grind com PvP e PvE fortes, nem dificil como Deepwoken nem facil de grindar. Proposta com a pesquisa: https://claude.ai/artifact/4p5hQcrfdgNfdMJMDu24Qo
+- `src/shared/Status.luau`: todas as contas (curvas, marcos, requisitos, dano da arma). Le os Attributes do Player ou do Model do inimigo; quem nao tem vale 10. `RPGConfig` so tem a lista e os textos.
+- Vitalidade (VIT) = vida, Resistencia (END) = SP, Forca (STR) = armas pesadas, Destreza (DEX) = armas leves e dash barato (absorveu a Agilidade), Inteligencia (INT) = mana e armas magicas, Sorte (LCK) = fechada (`FECHADOS`) ate existir loot. O peso de armadura entra na Forca quando houver armadura.
+- 3 pontos por nivel, base 10, maximo 80; o ganho cai em 30 e em 50. Marcos (`MARCOS`): bonus pequenos em 30 e 50, ideia do Samuel. Marco novo = linha em `MARCOS` + `Status.marco(quem, atributo, valor)` onde ele age.
+- `StatusService`: os maximos de vida, SP e mana saem dos atributos (nao gravar MaxHP direto). `Distribuir`, `Redistribuir` (de graca por enquanto, so fora de luta) e `aoMudar`. Publica `<ATRIBUTO>Base` (sem equipamento) e `Pontos`. Os pontos livres nao sao salvos: saem do nivel menos o que foi gasto.
+- Arma: `dano` (vezes o dano dos golpes), `escala` (nota A a D por atributo) e, em qualquer item, `nivel` e `requer`. Sem cumprir nao equipa; bonus de item nao conta para requisito. Quem deixa de cumprir tem o item guardado na mochila (`conferirEquipados`).
+- `src/server/Recompensas.luau`: EXP de quem tirou 20% ou mais da vida do inimigo. O Espadachim da 50. Inimigo novo chama `Recompensas.pagar(modelo, exp)` ao morrer. Matar jogador nao da EXP.
+- Tela: `src/client/TelaAtributos.luau` (previa com + e -, Confirmar). Pedidos: `StatusHandler` (`StatusEvent`). So no Studio, o chat `/nivel 20` muda o nivel e devolve os pontos.
 
 ### Pouca vida (ferido) e regeneracao
 - Pedido do Samuel: com pouca vida a tela fica com as bordas vermelhas e todas as animacoes ganham uma pequena variacao ferida. Limite: 30% (`Ferido.VIDA`). Vale tambem para os inimigos.
@@ -123,8 +133,8 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `src/shared/Inventario.luau`: regras puras (equipar, mover, sanear). Item que sai do catalogo vai para `perdidos` e volta se o id voltar: nao renomear ids sem necessidade.
 - `src/server/InventarioService.luau`: carrega, salva (DataStore `PlayerInventory_v1`), veste e publica o Attribute `Inventario` do Player (JSON). Para loot ou loja: `InventarioService.dar`, `tirar` e `contar`. Pedidos do menu chegam pelo RemoteEvent `InventarioEvent`.
 - `CharacterAppearanceModule.ApplyEquipment` veste por cima do visual; `cobre` no item esconde cabelo ou botas do visual. Na taverna o personagem fica sem equipamento.
-- `StatusService.SetBonus` soma o bonus aos atributos publicados, sem entrar no valor salvo. Os atributos ainda nao mudam o combate. O escudo na mao esquerda barateia o bloqueio (`bloqueio` no item), mas a pose ainda e a da espada.
-- `nivel` no item so aparece no menu ("LVL 1"); ainda nao limita quem equipa. Item novo no kit de teste tambem entra no fim de `KIT_NOVOS`, para quem ja tem save receber uma vez.
+- `StatusService.SetBonus` soma o bonus aos atributos publicados, sem entrar no valor salvo. O escudo na mao esquerda barateia o bloqueio (`bloqueio` no item), mas a pose ainda e a da espada.
+- Item novo no kit de teste tambem entra no fim de `KIT_NOVOS`, para quem ja tem save receber uma vez.
 - Por enquanto so existem as cinco espadas (pedido do Samuel, para focar no combate). Elmo, armadura, botas, bracelete, tiara e escudo continuam no `Itens` com `fora = true`: tirar essa linha traz o item de volta, e quem ja tinha recebe de novo.
 - O kit inicial da as cinco espadas para testar; quando houver loot, deixar so uma.
 
@@ -132,7 +142,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `src/client/Menu.client.luau`: tecla. `src/client/MenuJogo.luau`: janela, coluna do personagem e abas INVENTÁRIO, STATUS e CONFIGURAÇÕES (aba nova = uma linha em `ABAS`). `src/client/TelaInventario.luau`: espacos de equipamento, mochila, arrastar e detalhe. `src/client/EstiloMenu.luau`: cores, letra (Garamond) e pecas. Estilo pedido pelo Samuel: Elden Ring com a nossa cara, em tela cheia, fundo escuro translucido, dourado fino que some nas pontas, sem moldura. `src/client/Retrato.luau`: personagem 3D. `src/client/Icones.luau`: icones em quadradinhos.
 - Clique escolhe, dois cliques ou botao direito equipam, e da para arrastar.
 - Os numeros vem dos Attributes do Player (StatusService) e se atualizam sozinhos com o menu aberto. O nome em portugues de cada status e o `Nome` no RPGConfig.
-- EXP: conta dentro do nivel e recomeca do zero ao subir; `RPGConfig.ExpParaSubir(nivel)` da a meta (curva provisoria). Para dar EXP: `StatusService.AddExp(player, quanto)`, que ja sobe o nivel. Nada no jogo da EXP ainda.
+- EXP: conta dentro do nivel e recomeca do zero ao subir; `RPGConfig.ExpParaSubir(nivel)` da a meta (curva provisoria). Para dar EXP: `StatusService.AddExp(player, quanto)`, que ja sobe o nivel.
 - HUD: `src/client/Hud.client.luau`. Desenho em quadradinhos, com cara medieval, para casar com o losango da trava de mira (pedido do Samuel: pixelado, nada liso ou HD). Tudo medido em quadradinhos inteiros e um UIScale inteiro (3 pixels cada em 1080p): nao usar Rotation, degrade nem fonte. Os numeros sao desenhados (`LETRAS`).
   - Losango com o nivel no canto de cima a esquerda; a linha que o contorna e o EXP, acende um quadradinho por vez e, ao fechar, sobe o nivel. Os enfeites (`enfeite`) repetem o losango da mira, com as cores do `IconeMira`; os das pontas acendem conforme o EXP passa.
   - Barras de vida (verde), mana (azul) e vigor (amarelo, vermelho quando ofegante), cada uma menor que a de cima; cores em `EstiloMenu.VITAIS`. O fim e reto, sem enfeite (pedido do Samuel). O que a barra perde fica claro um instante e escorre.

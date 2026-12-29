@@ -22,10 +22,13 @@ export type Item = {
 	nome: string,
 	descricao: string,
 	raridade: string,
-	nivel: number?, -- "LVL" mostrado no menu; ainda não limita quem pode usar
+	nivel: number?, -- nível mínimo para equipar (nil = 1)
+	requer: { [string]: number }?, -- atributos mínimos para equipar; só contam os pontos do jogador (Status)
+	dano: number?, -- arma: vezes o dano dos golpes (nil = 1, a espada de ferro)
+	escala: { [string]: string }?, -- arma: nota de A a D por atributo, quanto ela aproveita dele (Status.NOTAS)
 	espaco: string?, -- onde se equipa (ESPACOS); nil = não se equipa
 	modelo: string?, -- nome em Equipamentos
-	bonus: { [string]: number }?, -- atributos do RPGConfig (STR, END, INT, DEX, AGI, LCK)
+	bonus: { [string]: number }?, -- atributos do RPGConfig (VIT, END, STR, DEX, INT, LCK). Arma usa "escala"
 	arma: boolean?, -- na mão direita: só aparece ao sacar (R), animada pelo Saque
 	porte: string?, -- arma: como ela aparece guardada no corpo (Porte); "Cintura" = de uma mão
 	bainha: string?, -- arma: modelo da bainha em Equipamentos, com a peça "Boca"
@@ -64,7 +67,8 @@ local LISTA: { [string]: Item } = {
 		nivel = 1,
 		espaco = "MaoDireita",
 		modelo = "EspadaMadeira",
-		bonus = { STR = 1 },
+		dano = 0.9,
+		escala = { STR = "D", DEX = "D" },
 		arma = true,
 		porte = "Cintura",
 		bainha = "BainhaPano",
@@ -76,7 +80,7 @@ local LISTA: { [string]: Item } = {
 		nivel = 1,
 		espaco = "MaoDireita",
 		modelo = "EspadaMedieval",
-		bonus = { STR = 2 },
+		escala = { STR = "C", DEX = "C" },
 		arma = true,
 		porte = "Cintura",
 		bainha = "BainhaFerro",
@@ -85,10 +89,12 @@ local LISTA: { [string]: Item } = {
 		nome = "Espada de Bronze",
 		descricao = "Antiga, com a lâmina larga em forma de folha.",
 		raridade = "Incomum",
-		nivel = 1,
+		nivel = 5,
 		espaco = "MaoDireita",
 		modelo = "EspadaBronze",
-		bonus = { STR = 2, DEX = 1 },
+		requer = { STR = 12, DEX = 14 },
+		dano = 1.06,
+		escala = { DEX = "B", STR = "D" },
 		arma = true,
 		porte = "Cintura",
 		bainha = "BainhaBronze",
@@ -97,10 +103,12 @@ local LISTA: { [string]: Item } = {
 		nome = "Espada da Guarda Real",
 		descricao = "Asas de ouro na guarda e nenhuma mancha no aço.",
 		raridade = "Raro",
-		nivel = 1,
+		nivel = 10,
 		espaco = "MaoDireita",
 		modelo = "EspadaGuardaReal",
-		bonus = { STR = 3, END = 1 },
+		requer = { STR = 18, DEX = 14 },
+		dano = 1.12,
+		escala = { STR = "B", DEX = "C" },
 		arma = true,
 		porte = "Cintura",
 		bainha = "BainhaGuardaReal",
@@ -109,10 +117,12 @@ local LISTA: { [string]: Item } = {
 		nome = "Espada Rúnica",
 		descricao = "Ninguém na superfície sabe ler o que está escrito nela.",
 		raridade = "Raro",
-		nivel = 1,
+		nivel = 10,
 		espaco = "MaoDireita",
 		modelo = "EspadaRunica",
-		bonus = { STR = 2, INT = 2 },
+		requer = { STR = 12, INT = 20 },
+		dano = 1.12,
+		escala = { INT = "B", STR = "D" },
 		arma = true,
 		porte = "Cintura",
 		bainha = "BainhaRunica",
@@ -154,7 +164,7 @@ local LISTA: { [string]: Item } = {
 		raridade = "Incomum",
 		espaco = "Torso",
 		modelo = "PeitoralFerro",
-		bonus = { END = 5, AGI = -1 },
+		bonus = { END = 5, DEX = -1 },
 	},
 	GrevasFerro = {
 		fora = true,
@@ -173,7 +183,7 @@ local LISTA: { [string]: Item } = {
 		raridade = "Raro",
 		espaco = "Botas",
 		modelo = "BotasGuardaReal",
-		bonus = { END = 2, AGI = 3 },
+		bonus = { END = 2, DEX = 3 },
 		cobre = { "Boots" },
 	},
 	SapatosMago = {

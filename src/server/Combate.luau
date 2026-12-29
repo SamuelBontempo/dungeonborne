@@ -6,6 +6,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CustosVigor = require(ReplicatedStorage:WaitForChild("CustosVigor")) :: any
+local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
+local Status = require(ReplicatedStorage:WaitForChild("Status")) :: any
 local Andamentos = require(script.Parent:WaitForChild("Andamentos")) :: any
 local InventarioService = require(script.Parent:WaitForChild("InventarioService")) :: any
 local Lutador = require(script.Parent:WaitForChild("Lutador"))
@@ -39,12 +41,18 @@ function Combate.bloqueia(alvo: Model, origem: Vector3): boolean
 end
 
 -- O jogador paga em SP o golpe que segurou. Devolve false se o SP não deu para segurar inteiro
-local function pagarBloqueio(jogador: Lutador.Quem?, dano: number): boolean
+local function pagarBloqueio(jogador: Lutador.Quem?, dano: number, atacante: Lutador.Quem?): boolean
 	if not jogador then
 		return true -- bonecos não têm SP
 	end
 	local equipados = if jogador:IsA("Player") then InventarioService.equipados(jogador) else nil
 	local custo = dano * CustosVigor.doBloqueio(equipados)
+	if Status.marco(jogador, "END", 50) then
+		custo *= Status.BLOQUEIO_BARATO
+	end
+	if Status.marco(atacante, "STR", 50) then
+		custo *= Status.BLOQUEIO_CASTIGADO
+	end
 	local _, coube = VigorService.gastar(jogador, custo)
 	return coube
 end
@@ -52,7 +60,8 @@ end
 -- Aplica o golpe. Um golpe pesado abre a defesa e acerta com o dano inteiro. Sem SP para segurar um
 -- golpe comum o bloqueio ainda reduz o dano dele, mas a defesa abre.
 -- "tranco" = segundos em que o golpe, se entrar, interrompe e segura o ataque de quem apanhou
-function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: boolean?, tranco: number?): (number, Resultado)
+-- "atacante" = quem bateu, para os marcos dos status dele; o dano já vem com a arma e os atributos (Ataques)
+function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: boolean?, tranco: number?, atacante: Lutador.Quem?): (number, Resultado)
 	local humanoid = alvo:FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 or dano <= 0 then
 		return 0, "Nada"
@@ -64,9 +73,11 @@ function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: 
 	VidaService.lutou(jogador)
 	local resultado: Resultado = "Normal"
 	if Combate.bloqueia(alvo, origem) then
-		local aguentou = pesado or pagarBloqueio(jogador, dano)
+		local aguentou = pesado or pagarBloqueio(jogador, dano, atacante)
 		if not pesado then
-			dano *= 1 - REDUCAO_BLOQUEIO
+			local corpo = atacante and Lutador.corpo(atacante)
+			local atravessa = Status.marco(atacante, "INT", 30) and Status.magica(corpo and Itens.obter(corpo:GetAttribute("Arma")))
+			dano *= 1 - (if atravessa then Status.BLOQUEIO_ATRAVESSADO else REDUCAO_BLOQUEIO)
 		end
 		if pesado or not aguentou then
 			resultado = "Quebrou"
@@ -96,6 +107,9 @@ function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: 
 		end
 		alvo:SetAttribute("Tranco", segura) -- vale para o "Atingido" que vem a seguir
 		somar(alvo, "Atingido")
+	end
+	if humanoid.Health < humanoid.MaxHealth * Status.POUCA_VIDA and Status.marco(jogador, "VIT", 50) then
+		dano *= Status.DANO_POUCA_VIDA
 	end
 	humanoid:TakeDamage(dano)
 	return dano, resultado

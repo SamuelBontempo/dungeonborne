@@ -1,8 +1,8 @@
 --!strict
 -- MenuJogo: o menu de dentro do jogo, em tela cheia. À esquerda, sempre à vista, o
 -- personagem com o equipamento, o nome e o nível; à direita a aba aberta. Os números vêm dos
--- Attributes do Player, publicados pelo StatusService, e se atualizam sozinhos. O inventário fica no TelaInventario, as
--- configurações no TelaConfig e o desenho das peças no EstiloMenu. Aba nova = acrescentar em ABAS.
+-- Attributes do Player, publicados pelo StatusService, e se atualizam sozinhos. O inventário fica no TelaInventario, os
+-- atributos no TelaAtributos, as configurações no TelaConfig e o desenho das peças no EstiloMenu. Aba nova = acrescentar em ABAS.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,11 +12,10 @@ local UserInputService = game:GetService("UserInputService")
 
 local Blocos = require(ReplicatedStorage:WaitForChild("Blocos")) :: any
 local RPGConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RPGConfig")) :: any
-local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local EstiloMenu = require(script.Parent:WaitForChild("EstiloMenu")) :: any
-local Icones = require(script.Parent:WaitForChild("Icones")) :: any
 local Retrato = require(script.Parent:WaitForChild("Retrato")) :: any
 local Teclas = require(script.Parent:WaitForChild("Teclas")) :: any
+local TelaAtributos = require(script.Parent:WaitForChild("TelaAtributos")) :: any
 local TelaConfig = require(script.Parent:WaitForChild("TelaConfig")) :: any
 local TelaInventario = require(script.Parent:WaitForChild("TelaInventario")) :: any
 local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
@@ -120,29 +119,17 @@ local function montarStatus(pagina: Frame)
 
 	local direita = quadro(pagina, "Atributos", UDim2.fromOffset(largura + FOLGA, 0), UDim2.fromOffset(largura, ALTURA_ABA), EstiloMenu.FUNDO)
 	direita.BackgroundTransparency = 1
-	EstiloMenu.titulo(direita, "Atributos", UDim2.new(), largura)
-	y = 38
-	for _, status in RPGConfig.Stats do
-		if status.Kind == "Attribute" then
-			Icones.desenhar(direita, status.Name, UDim2.fromOffset(8, y + 14), 3)
-			local numero = linhaDaFicha(direita, status.Nome, y, 55, 52, largura)
-			local extra = escrever(direita, "Bonus", "", 18, UDim2.fromOffset(0, y + 1), UDim2.fromOffset(largura - 78, 55), Enum.TextXAlignment.Right)
-			acompanhar({ status.Name, "Inventario" }, function()
-				numero.Text = tostring(math.floor(valor(status.Name)))
-				-- O número já inclui o equipamento; ao lado, quanto dele vem daí
-				local bonus = Itens.somarBonus(TelaInventario.equipados())[status.Name] or 0
-				extra.Text = if bonus == 0 then "" else `{if bonus > 0 then "+" else ""}{bonus}`
-				extra.TextColor3 = if bonus > 0 then EstiloMenu.BOM else EstiloMenu.RUIM
-			end)
-			y += 56
-		end
-	end
+	TelaAtributos.montar(direita, largura, acompanhar, function()
+		return aberto
+	end)
 end
 
 local function montarInventario(pagina: Frame)
 	TelaInventario.montarMochila(pagina, LARGURA_ABA, ALTURA_ABA, function()
 		return aberto
 	end)
+	-- Distribuir pontos muda o que dá para equipar e o dano que aparece no item
+	acompanhar({ "Pontos" }, TelaInventario.atualizar)
 end
 
 local function montarConfig(pagina: Frame)
@@ -277,6 +264,13 @@ local function montar()
 	for _, aba in ABAS do
 		x += montarAba(corpo, aba, x) + 12
 	end
+	-- Pontos para gastar: um número claro ao lado do nome da aba
+	local novos = escrever(tela.abas.Status.botao, "Pontos", "", 20, UDim2.new(1, -16, 0, 0), UDim2.fromOffset(30, 22))
+	novos.TextColor3 = EstiloMenu.LUZ
+	acompanhar({ "Pontos" }, function()
+		local pontos = jogador:GetAttribute("Pontos")
+		novos.Text = if type(pontos) == "number" and pontos > 0 then tostring(pontos) else ""
+	end)
 	EstiloMenu.linha(corpo, UDim2.fromOffset(MARGEM, 76), LARGURA - MARGEM * 2)
 
 	tela.personagem, tela.retrato = montarPersonagem(corpo)
@@ -378,6 +372,7 @@ function MenuJogo.fechar()
 	end
 	aberto = false
 	TelaInventario.fechar()
+	TelaAtributos.fechar()
 	TelaConfig.fechar()
 	for _, conexao in conexoes do
 		conexao:Disconnect()
