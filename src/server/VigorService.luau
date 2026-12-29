@@ -12,13 +12,14 @@ local Andamentos = require(script.Parent:WaitForChild("Andamentos")) :: any
 local Lutador = require(script.Parent:WaitForChild("Lutador"))
 local StatusService = require(script.Parent:WaitForChild("RPG"):WaitForChild("StatusService")) :: any
 local Status = require(ReplicatedStorage:WaitForChild("Status")) :: any
+local Armadura = require(ReplicatedStorage:WaitForChild("Armadura")) :: any
 local CustosVigor = require(ReplicatedStorage:WaitForChild("CustosVigor")) :: any
 
 type Quem = Lutador.Quem -- jogador ou inimigo
 
 local PASSO = 0.1 -- segundos entre duas contas
 local FOLGA = 0.25 -- o cliente pode ter agido antes de saber que o SP zerou
--- studs/s: entre andar (10) e correr (21). Quando a armadura tiver peso, precisa acompanhar o peso
+-- studs/s: entre andar (10) e correr (21), sem o peso da armadura
 local CORRENDO = 15
 -- segundos em que a velocidade é do dash, não da corrida
 local ROLAMENTO, PASSO_DADO = 0.85, 0.5
@@ -94,7 +95,7 @@ local function correndo(jogador: Quem, personagem: Model): boolean
 	if not humanoid or not root or humanoid.Health <= 0 or humanoid.Sit or os.clock() < (dashAte[jogador] or 0) then
 		return false
 	end
-	return (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > CORRENDO
+	return (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > CORRENDO * Armadura.vezes(jogador, "velocidade")
 end
 
 -- Liga e desliga o cansaço. Devolve true enquanto ele espera a última ação acabar
@@ -144,6 +145,7 @@ local function atualizar(jogador: Quem, dt: number)
 	elseif sp < maximo and os.clock() >= (voltaEm[jogador] or 0) then
 		local bloqueando = personagem and personagem:GetAttribute("Bloqueando") == true
 		local vezes = if ofegante[jogador] then CustosVigor.VOLTA_OFEGANTE elseif bloqueando then CustosVigor.VOLTA_BLOQUEANDO else 1
+		vezes *= Armadura.vezes(jogador, "volta")
 		gravar(jogador, math.min(sp + CustosVigor.VOLTA * vezes * dt, maximo))
 	end
 end

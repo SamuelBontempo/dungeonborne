@@ -28,6 +28,8 @@ export type Item = {
 	escala: { [string]: string }?, -- arma: nota de A a D por atributo, quanto ela aproveita dele (Status.NOTAS)
 	espaco: string?, -- onde se equipa (ESPACOS); nil = não se equipa
 	modelo: string?, -- nome em Equipamentos
+	classe: string?, -- armadura: "Leve", "Media" ou "Pesada" (Armadura.CLASSES)
+	vida: number?, -- armadura: vida máxima que soma. É o que cresce com o nível dela
 	bonus: { [string]: number }?, -- atributos do RPGConfig (VIT, END, STR, DEX, INT, LCK). Arma usa "escala"
 	arma: boolean?, -- na mão direita: só aparece ao sacar (R), animada pelo Saque
 	porte: string?, -- arma: como ela aparece guardada no corpo (Porte); "Cintura" = de uma mão
@@ -274,6 +276,103 @@ local LISTA: { [string]: Item } = {
 		porte = "Cintura",
 		bainha = "BainhaUltimoRei",
 	},
+	-- Armaduras de nível 1, um conjunto por classe (Armadura): linho, couro cru e tábuas
+	CapuzAprendiz = {
+		nome = "Capuz de Aprendiz",
+		descricao = "Linho remendado. Já passou por três aprendizes antes de você.",
+		raridade = "Comum",
+		nivel = 1,
+		espaco = "Cabeca",
+		classe = "Leve",
+		vida = 1,
+		modelo = "CapuzAprendiz",
+		cobre = { "Hair" },
+	},
+	TunicaAprendiz = {
+		nome = "Túnica de Aprendiz",
+		descricao = "Leve como nada, e protege quase isso.",
+		raridade = "Comum",
+		nivel = 1,
+		espaco = "Torso",
+		classe = "Leve",
+		vida = 3,
+		modelo = "TunicaAprendiz",
+	},
+	SandaliasCorda = {
+		nome = "Sandálias de Corda",
+		descricao = "Sola de couro, corda e pressa.",
+		raridade = "Comum",
+		nivel = 1,
+		espaco = "Botas",
+		classe = "Leve",
+		vida = 1,
+		modelo = "SandaliasCorda",
+		cobre = { "Boots" },
+	},
+	GorroCouro = {
+		nome = "Gorro de Couro Cru",
+		descricao = "Costurado à mão, por alguém com pouca paciência.",
+		raridade = "Comum",
+		nivel = 1,
+		espaco = "Cabeca",
+		classe = "Media",
+		vida = 1,
+		modelo = "GorroCouro",
+		cobre = { "Hair" },
+	},
+	ColeteCouro = {
+		nome = "Colete de Couro Cru",
+		descricao = "Duro no primeiro dia. No segundo já é seu.",
+		raridade = "Comum",
+		nivel = 1,
+		espaco = "Torso",
+		classe = "Media",
+		vida = 3,
+		modelo = "ColeteCouro",
+	},
+	BotasCouro = {
+		nome = "Botas de Couro Cru",
+		descricao = "Fazem bolha, mas não deixam entrar água.",
+		raridade = "Comum",
+		nivel = 1,
+		espaco = "Botas",
+		classe = "Media",
+		vida = 1,
+		modelo = "BotasCouro",
+		cobre = { "Boots" },
+	},
+	ElmoMadeira = {
+		nome = "Elmo de Tábuas",
+		descricao = "Já foi um balde. Ainda lembra um.",
+		raridade = "Comum",
+		nivel = 1,
+		espaco = "Cabeca",
+		classe = "Pesada",
+		vida = 1,
+		modelo = "ElmoMadeira",
+		cobre = { "Hair" },
+	},
+	PeitoralMadeira = {
+		nome = "Peitoral de Tábuas",
+		descricao = "Porta de celeiro, corda e boa vontade.",
+		raridade = "Comum",
+		nivel = 1,
+		espaco = "Torso",
+		classe = "Pesada",
+		vida = 3,
+		modelo = "PeitoralMadeira",
+	},
+	GrevasMadeira = {
+		nome = "Grevas de Tábuas",
+		descricao = "Tamancos com ambição.",
+		raridade = "Comum",
+		nivel = 1,
+		espaco = "Botas",
+		classe = "Pesada",
+		vida = 1,
+		modelo = "GrevasMadeira",
+		cobre = { "Boots" },
+	},
 	EscudoMadeira = {
 		fora = true,
 		nome = "Escudo de Madeira",
@@ -370,6 +469,9 @@ Itens.KIT_INICIAL = table.freeze({
 		"EspadaMedieval", "EspadaBronze", "EspadaMercenario", "EspadaAcolito", "EspadaCacador", "EspadaGuardaReal",
 		"EspadaRunica", "EspadaCarrasco", "EspadaAfogado", "EspadaObsidiana", "EspadaBrasa", "EspadaEclipse",
 		"EspadaDragao", "EspadaUltimoRei",
+		"CapuzAprendiz", "TunicaAprendiz", "SandaliasCorda",
+		"GorroCouro", "ColeteCouro", "BotasCouro",
+		"ElmoMadeira", "PeitoralMadeira", "GrevasMadeira",
 	},
 })
 
@@ -379,6 +481,9 @@ Itens.KIT_NOVOS = table.freeze({
 	"EspadaMadeira", "EspadaBronze", "EspadaGuardaReal", "EspadaRunica",
 	"EspadaMercenario", "EspadaCarrasco", "EspadaBrasa", "EspadaEclipse", "EspadaUltimoRei",
 	"EspadaAcolito", "EspadaCacador", "EspadaAfogado", "EspadaObsidiana", "EspadaDragao",
+	"CapuzAprendiz", "TunicaAprendiz", "SandaliasCorda",
+	"GorroCouro", "ColeteCouro", "BotasCouro",
+	"ElmoMadeira", "PeitoralMadeira", "GrevasMadeira",
 })
 
 function Itens.obter(id: any): Item?
@@ -408,6 +513,16 @@ function Itens.somarBonus(equipados: { [string]: string }): { [string]: number }
 		for nome, valor in (item and item.bonus or {}) :: { [string]: number } do
 			soma[nome] = (soma[nome] or 0) + valor
 		end
+	end
+	return soma
+end
+
+-- Vida máxima que a armadura vestida soma
+function Itens.somarVida(equipados: { [string]: string }): number
+	local soma = 0
+	for _, id in equipados do
+		local item = LISTA[id]
+		soma += item and item.vida or 0
 	end
 	return soma
 end

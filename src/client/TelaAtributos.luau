@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Armadura = require(ReplicatedStorage:WaitForChild("Armadura")) :: any
 local Blocos = require(ReplicatedStorage:WaitForChild("Blocos")) :: any
 local CustosVigor = require(ReplicatedStorage:WaitForChild("CustosVigor")) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
@@ -62,7 +63,7 @@ local function efeitos(nome: string, valor: number): { { string } }
 		table.insert(lista, { "Dano com arma de nota A", porcento(Status.curva("Dano", valor)) })
 	end
 	if nome == "DEX" then
-		table.insert(lista, { "Vigor gasto no rolamento", EstiloMenu.decimal(CustosVigor.ROLAMENTO * (1 - Status.curva("Dash", valor))) })
+		table.insert(lista, { "Vigor gasto no rolamento", EstiloMenu.decimal(CustosVigor.ROLAMENTO * (1 - Status.curva("Dash", valor)) * Armadura.vezes(jogador, "dash")) })
 	end
 	return lista
 end

@@ -25,6 +25,7 @@ local Saque = require(script.Parent:WaitForChild("Saque")) :: any
 local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 local Giro = require(script.Parent:WaitForChild("Giro")) :: any
 local Vigor = require(script.Parent:WaitForChild("Vigor")) :: any
+local Armadura = require(ReplicatedStorage:WaitForChild("Armadura")) :: any
 local Status = require(ReplicatedStorage:WaitForChild("Status")) :: any
 local Quadros = require(script.Parent:WaitForChild("Quadros")) :: any
 local CustosVigor = require(ReplicatedStorage:WaitForChild("CustosVigor")) :: any
@@ -158,10 +159,9 @@ local function continuar(atual: Dash)
 	local andando = pedida.Magnitude > 0.05
 	local final = if andando then Velocidade.normal() else VELOCIDADE_FINAL_PARADO
 	local velocidade = atual.movimento.velocidade(k, final, atual.personagem)
-	-- Marco de Destreza: vai um pouco mais longe no mesmo tempo, sem mudar a velocidade com que termina
-	if Status.marco(jogador, "DEX", 30) then
-		velocidade *= 1 + (Status.DASH_LONGO - 1) * (1 - Quadros.suave(0.6, 0.9, k))
-	end
+	-- Marco de Destreza e peso da armadura: vai mais ou menos longe no mesmo tempo, sem mudar a velocidade com que termina
+	local longe = Armadura.vezes(jogador, "distancia") * (if Status.marco(jogador, "DEX", 30) then Status.DASH_LONGO else 1)
+	velocidade *= 1 + (longe - 1) * (1 - Quadros.suave(0.6, 0.9, k))
 	Velocidade.impor("Dash", velocidade)
 	if not andando or k < 0.85 then
 		humanoid:Move(atual.direcao)

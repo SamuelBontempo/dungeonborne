@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Armadura = require(ReplicatedStorage:WaitForChild("Armadura")) :: any
 local CustosVigor = require(ReplicatedStorage:WaitForChild("CustosVigor")) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local Status = require(ReplicatedStorage:WaitForChild("Status")) :: any
@@ -46,7 +47,7 @@ local function pagarBloqueio(jogador: Lutador.Quem?, dano: number, atacante: Lut
 		return true -- bonecos não têm SP
 	end
 	local equipados = if jogador:IsA("Player") then InventarioService.equipados(jogador) else nil
-	local custo = dano * CustosVigor.doBloqueio(equipados)
+	local custo = dano * CustosVigor.doBloqueio(equipados) * Armadura.vezes(jogador, "bloqueio")
 	if Status.marco(jogador, "END", 50) then
 		custo *= Status.BLOQUEIO_BARATO
 	end
@@ -111,6 +112,7 @@ function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: 
 	if humanoid.Health < humanoid.MaxHealth * Status.POUCA_VIDA and Status.marco(jogador, "VIT", 50) then
 		dano *= Status.DANO_POUCA_VIDA
 	end
+	dano *= 1 - Armadura.efeito(jogador, "defesa")
 	humanoid:TakeDamage(dano)
 	return dano, resultado
 end

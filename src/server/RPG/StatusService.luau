@@ -17,6 +17,7 @@ local StatusService = {}
 
 local statusByPlayer: { [Player]: StatusData } = {}
 local bonusByPlayer: { [Player]: StatusData } = {} -- atributos somados pelo equipamento
+local vidaByPlayer: { [Player]: number } = {} -- vida máxima somada pela armadura
 local characterConnections: { [Player]: { RBXScriptConnection } } = {}
 local applyingToHumanoid: { [Player]: boolean } = {}
 local ouvintes: { (Player) -> () } = {} -- ver StatusService.aoMudar
@@ -168,6 +169,9 @@ local function refazerMaximos(player: Player, status: StatusData)
 	for vital, atributo in Status.VITAIS do
 		local maximo = maxNameFor(vital)
 		local novo = Status.maximo(vital, definitions[vital].Default, withBonus(player, atributo, status[atributo]))
+		if vital == "HP" then
+			novo += vidaByPlayer[player] or 0
+		end
 		local antes = status[maximo]
 		if novo ~= antes then
 			status[vital] = if antes > 0 then status[vital] / antes * novo else novo
@@ -211,9 +215,9 @@ function StatusService.Create(player: Player, savedData: StatusData?): StatusDat
 	return status
 end
 
--- Troca o bônus do equipamento (só atributos como "STR"; vitais e progressão são ignorados).
+-- Troca o bônus do equipamento (só atributos como "STR"; vitais e progressão são ignorados) e a vida da armadura.
 -- Ele nunca entra no valor base, então não é salvo junto. Pode ser chamado antes do Create.
-function StatusService.SetBonus(player: Player, bonus: StatusData?)
+function StatusService.SetBonus(player: Player, bonus: StatusData?, vida: number?)
 	local valid: StatusData = {}
 	for statName, value in bonus or {} do
 		local definition = definitions[statName]
@@ -222,6 +226,7 @@ function StatusService.SetBonus(player: Player, bonus: StatusData?)
 		end
 	end
 	bonusByPlayer[player] = if bonus then valid else nil
+	vidaByPlayer[player] = if bonus and isValidNumber(vida) then vida else nil
 	local status = statusByPlayer[player]
 	if status then
 		refazerMaximos(player, status)
@@ -419,6 +424,7 @@ function StatusService.Destroy(player: Player)
 	disconnectCharacter(player)
 	statusByPlayer[player] = nil
 	bonusByPlayer[player] = nil
+	vidaByPlayer[player] = nil
 	applyingToHumanoid[player] = nil
 end
 
