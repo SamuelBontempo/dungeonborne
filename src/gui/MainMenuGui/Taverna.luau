@@ -511,6 +511,7 @@ function Taverna:atualizar(dt: number)
 	self.gato.Size = Vector3.new(1.7, 0.8 + math.sin(t * 1.3) * 0.04, 1.1)
 
 	self:_animarHeroi(t, dt)
+	self:animarRosto(dt)
 end
 
 return Taverna

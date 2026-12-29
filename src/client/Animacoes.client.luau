@@ -40,6 +40,7 @@ local Reacao = require(script.Parent:WaitForChild("Reacao"))
 local Ofegante = require(script.Parent:WaitForChild("Ofegante"))
 local Ferido = require(script.Parent:WaitForChild("Ferido"))
 local Velocidade = require(script.Parent:WaitForChild("Velocidade"))
+local Expressao = require(script.Parent:WaitForChild("Expressao"))
 
 local localPlayer = Players.LocalPlayer
 local rad, sin, cos, abs, max, min, pi = math.rad, math.sin, math.cos, math.abs, math.max, math.min, math.pi
@@ -665,6 +666,9 @@ local function step(self, dt)
 	local character = self.character
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local root = character:FindFirstChild("HumanoidRootPart") or (humanoid and humanoid.RootPart)
+	if humanoid then
+		Expressao.atualizar(character, humanoid, dt)
+	end
 	if not humanoid or not root or humanoid.Health <= 0 then
 		return
 	end

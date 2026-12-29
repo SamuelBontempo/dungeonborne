@@ -2,6 +2,10 @@
 -- Base dos cenários do menu (portão e taverna): blocos, luzes, fogo e a cópia do personagem.
 -- Tudo existe só no cliente, longe do mapa.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Rosto = require(ReplicatedStorage:WaitForChild("Rosto")) :: any
+
 local CHAMA_CLARA = Color3.fromHex("FFAE42")
 local CHAMA_ESCURA = Color3.fromHex("E2431B")
 local JUNTAS = { "Neck", "Left Shoulder", "Right Shoulder", "Left Hip", "Right Hip" }
@@ -153,6 +157,13 @@ function Cena:girarJunta(nome: string, rx: number, ry: number, rz: number)
 	if dados then
 		local c0: CFrame = dados.c0
 		dados.junta.C0 = CFrame.new(c0.Position) * CFrame.Angles(rx, ry, rz) * c0.Rotation
+	end
+end
+
+-- O herói pisca
+function Cena:animarRosto(dt: number)
+	if self.heroi then
+		Rosto.atualizar(self.heroi, nil, 10, dt)
 	end
 end
 

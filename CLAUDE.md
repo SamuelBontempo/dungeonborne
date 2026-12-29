@@ -123,6 +123,13 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `src/server/VidaService.luau`: a vida volta 1% por segundo so fora de combate; em combate, nada (pedido do Samuel: no futuro so com pocoes e magias). Combate = levou ou acertou golpe ha menos de 8 s, ou um inimigo esta atras dele. Golpe ou perigo novo que nao passe pelo Combate chama `VidaService.lutou(jogador)`.
 - `src/character/Health.server.luau` e vazio de proposito: desliga a regeneracao padrao do Roblox. Nao apagar.
 
+### Rosto (expressoes)
+- Pedido do Samuel: o rosto se mexe, qualquer que seja o escolhido. Pisca sozinho; reage a dano (leve, pesado), bloqueio e defesa quebrada; muda em guarda, golpe, carga, ferido, cansado e morto.
+- `src/shared/Rosto.luau` desenha: leva olhos, sobrancelhas e boca do original ate a expressao, por nome das pecas (Eye_1, Eye_2, Brow_L, Brow_R, Mouth_Center...). Rosto novo com esses nomes ja funciona. As medidas saem sempre do CustomizationAssets.
+- `src/client/Expressao.luau` escolhe a cara (`CARAS`, `REACOES`, ordem em `escolher`); o `Animacoes` chama por quadro, para jogadores e inimigos com a tag `Lutador`, ate 90 studs da camera.
+- No portao, na taverna (`Cena:animarRosto`) e no retrato do menu (`Boneco.piscar`) o heroi so pisca.
+- Ver todas as caras sem Studio: `rosto/galeria` nos arquivos do projeto.
+
 ### Trava de mira (Ctrl)
 - `src/client/Trava.client.luau`: Ctrl liga e desliga. Prende o mouse no centro, leva a camera para o ombro direito e vira o personagem para a mira. Substitui o Shift Lock do Roblox (o Shift e a corrida, e o original depende de uma opcao do jogador).
 - `src/client/IconeMira.luau`: o icone, um losango pequeno (14 px em 1080p) com um ponto no meio, desenhado em Frames. O Samuel pediu discreto: nao aumentar.

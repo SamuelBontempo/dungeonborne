@@ -14,6 +14,8 @@ local RELEVO_ROSTO = 0.012 -- quanto os traços do rosto saem da cabeça
 
 local Boneco = {}
 
+Boneco.ALTURA_OLHO = 1.5 + (125 - 114) / 250 * 1.25 -- meio do olho, com o Torso na origem
+
 -- Onde fica o centro de um membro, com o Torso na origem
 function Boneco.lugar(membro: string): Vector3?
 	local dados = MEMBROS[membro]
@@ -49,7 +51,7 @@ function Boneco.esculpirRosto(boneco: Model)
 	local escala = cabeca.Size.X / tela.X
 	local ordem = 0
 
-	local function bloco(centro: Vector2, tamanho: Vector2, giro: number, cor: Color3)
+	local function bloco(centro: Vector2, tamanho: Vector2, giro: number, cor: Color3, olho: boolean, brilho: boolean)
 		local parte = Instance.new("Part")
 		parte.Name = "TracoRosto"
 		parte.Anchored = true
@@ -63,16 +65,23 @@ function Boneco.esculpirRosto(boneco: Model)
 			(tela.Y / 2 - centro.Y) * escala,
 			-cabeca.Size.Z / 2 - saida + 0.025
 		) * CFrame.Angles(0, 0, math.rad(giro))
+		if olho then
+			parte.Name = "OlhoRosto"
+			parte:SetAttribute("Altura", parte.Size.Y)
+			parte:SetAttribute("Lugar", parte.CFrame)
+			parte:SetAttribute("Brilho", brilho)
+		end
 		parte.Parent = boneco
 	end
 
-	local function percorrer(pai: Instance, canto: Vector2)
+	local function percorrer(pai: Instance, canto: Vector2, noOlho: boolean)
 		for _, traco in pai:GetChildren() do
 			if not traco:IsA("Frame") then
 				continue
 			end
 			local tamanho = Vector2.new(traco.Size.X.Offset, traco.Size.Y.Offset)
 			local inicio = canto + Vector2.new(traco.Position.X.Offset, traco.Position.Y.Offset) - tamanho * traco.AnchorPoint
+			local olho = noOlho or string.find(traco.Name, "Eye_", 1, true) == 1
 			if traco.BackgroundTransparency < 1 and tamanho.X > 0 and tamanho.Y > 0 then
 				ordem += 1
 				local cor = traco.BackgroundColor3:Lerp(cabeca.Color, traco.BackgroundTransparency)
@@ -80,16 +89,34 @@ function Boneco.esculpirRosto(boneco: Model)
 				local quina = math.min(tamanho.X, tamanho.Y) * 0.25
 				if quina >= 3 then
 					-- Dois blocos em cruz: cantos cortados, como os arredondados do original
-					bloco(centro, tamanho - Vector2.new(quina * 2, 0), traco.Rotation, cor)
-					bloco(centro, tamanho - Vector2.new(0, quina * 2), traco.Rotation, cor)
+					bloco(centro, tamanho - Vector2.new(quina * 2, 0), traco.Rotation, cor, olho, noOlho)
+					bloco(centro, tamanho - Vector2.new(0, quina * 2), traco.Rotation, cor, olho, noOlho)
 				else
-					bloco(centro, tamanho, traco.Rotation, cor)
+					bloco(centro, tamanho, traco.Rotation, cor, olho, noOlho)
 				end
 			end
-			percorrer(traco, inicio)
+			percorrer(traco, inicio, olho)
 		end
 	end
-	percorrer(rosto, Vector2.zero)
+	percorrer(rosto, Vector2.zero, false)
+end
+
+-- Fecha os olhos do rosto esculpido: 0 abertos, 1 fechados
+function Boneco.piscar(boneco: Model, fechado: number)
+	for _, parte in boneco:GetChildren() do
+		if parte.Name == "OlhoRosto" and parte:IsA("BasePart") then
+			local altura, lugar = parte:GetAttribute("Altura") :: number, parte:GetAttribute("Lugar") :: CFrame
+			local cheia = math.min(altura, 0.03) -- a linha que sobra do olho fechado
+			local nova = altura + (cheia - altura) * fechado
+			parte.Size = Vector3.new(parte.Size.X, nova, parte.Size.Z)
+			if parte:GetAttribute("Brilho") then
+				parte.Transparency = if fechado > 0.4 then 1 else 0
+			end
+			-- As quinas se juntam na mesma linha, um pouco abaixo do meio do olho
+			local linha = Boneco.ALTURA_OLHO - 0.04
+			parte.CFrame = lugar + Vector3.new(0, (linha - lugar.Position.Y) * fechado, 0)
+		end
+	end
 end
 
 return Boneco

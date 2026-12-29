@@ -455,6 +455,7 @@ function Cenario:atualizar(dt: number)
 	workspace:BulkMoveTo(partes, destinos, Enum.BulkMoveMode.FireCFrameChanged)
 
 	self:_animarHeroi(t)
+	self:animarRosto(dt)
 	self:_animarLogo(t)
 end
 
