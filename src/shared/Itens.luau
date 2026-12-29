@@ -32,6 +32,7 @@ export type Item = {
 	bloqueio: number?, -- feito para bloquear: SP gasto por ponto de dano; nil = custo comum, maior (CustosVigor)
 	cobre: { string }?, -- partes do visual que somem com ele: "Hair" e "Boots"
 	vista: Vector3?, -- de que lado o menu mostra o modelo; nil = de frente, um pouco de cima
+	fora: boolean?, -- guardado para depois: para o jogo é como se não existisse. Tirar a linha traz de volta
 	pilha: number?, -- quantos cabem em um espaço da mochila (nil = 1)
 }
 
@@ -117,6 +118,7 @@ local LISTA: { [string]: Item } = {
 		bainha = "BainhaRunica",
 	},
 	EscudoMadeira = {
+		fora = true,
 		nome = "Escudo de Madeira",
 		descricao = "Tábuas de carvalho presas com ferro.",
 		raridade = "Comum",
@@ -127,6 +129,7 @@ local LISTA: { [string]: Item } = {
 		bloqueio = 1.4,
 	},
 	ElmoFerro = {
+		fora = true,
 		nome = "Elmo de Ferro",
 		descricao = "Pesado, mas já salvou muita cabeça.",
 		raridade = "Comum",
@@ -136,6 +139,7 @@ local LISTA: { [string]: Item } = {
 		cobre = { "Hair" },
 	},
 	TiaraSafira = {
+		fora = true,
 		nome = "Tiara de Safira",
 		descricao = "A pedra brilha quando há magia por perto.",
 		raridade = "Raro",
@@ -144,6 +148,7 @@ local LISTA: { [string]: Item } = {
 		bonus = { INT = 4, LCK = 1 },
 	},
 	PeitoralFerro = {
+		fora = true,
 		nome = "Peitoral de Ferro",
 		descricao = "Placas da antiga guarda da masmorra.",
 		raridade = "Incomum",
@@ -152,6 +157,7 @@ local LISTA: { [string]: Item } = {
 		bonus = { END = 5, AGI = -1 },
 	},
 	GrevasFerro = {
+		fora = true,
 		nome = "Grevas de Ferro",
 		descricao = "Protegem a canela e anunciam a sua chegada.",
 		raridade = "Comum",
@@ -161,6 +167,7 @@ local LISTA: { [string]: Item } = {
 		cobre = { "Boots" },
 	},
 	BotasGuardaReal = {
+		fora = true,
 		nome = "Botas da Guarda Real",
 		descricao = "Feitas para marchar, melhores para correr.",
 		raridade = "Raro",
@@ -170,6 +177,7 @@ local LISTA: { [string]: Item } = {
 		cobre = { "Boots" },
 	},
 	SapatosMago = {
+		fora = true,
 		nome = "Sapatos de Mago",
 		descricao = "As runas esquentam os pés no inverno.",
 		raridade = "Incomum",
@@ -179,6 +187,7 @@ local LISTA: { [string]: Item } = {
 		cobre = { "Boots" },
 	},
 	BraceleteSorte = {
+		fora = true,
 		nome = "Bracelete da Sorte",
 		descricao = "Ninguém sabe se funciona. Ninguém tira para testar.",
 		raridade = "Incomum",
@@ -189,13 +198,18 @@ local LISTA: { [string]: Item } = {
 	},
 }
 
--- O que todo jogador novo recebe. Provisório, para testar: quando houver loot ou loja, deixar só a
+-- Quem tinha um item "fora" fica com ele em "perdidos" (Inventario) e o recebe quando ele voltar
+for id, item in LISTA do
+	if item.fora then
+		LISTA[id] = nil
+	end
+end
+
+-- O que todo jogador novo recebe. Provisório, para testar: quando houver loot ou loja, deixar só uma
 -- espada
 Itens.KIT_INICIAL = table.freeze({
 	equipados = { MaoDireita = "EspadaMedieval" } :: { [string]: string },
 	mochila = {
-		"ElmoFerro", "PeitoralFerro", "GrevasFerro", "BraceleteSorte", "EscudoMadeira",
-		"TiaraSafira", "BotasGuardaReal", "SapatosMago",
 		"EspadaMadeira", "EspadaBronze", "EspadaGuardaReal", "EspadaRunica",
 	},
 })

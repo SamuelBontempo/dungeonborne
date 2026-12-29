@@ -110,7 +110,8 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `CharacterAppearanceModule.ApplyEquipment` veste por cima do visual; `cobre` no item esconde cabelo ou botas do visual. Na taverna o personagem fica sem equipamento.
 - `StatusService.SetBonus` soma o bonus aos atributos publicados, sem entrar no valor salvo. Os atributos ainda nao mudam o combate. O escudo na mao esquerda barateia o bloqueio (`bloqueio` no item), mas a pose ainda e a da espada.
 - `nivel` no item so aparece no menu ("LVL 1"); ainda nao limita quem equipa. Item novo no kit de teste tambem entra no fim de `KIT_NOVOS`, para quem ja tem save receber uma vez.
-- O kit inicial da um item de cada tipo para testar; quando houver loot, deixar so a espada.
+- Por enquanto so existem as cinco espadas (pedido do Samuel, para focar no combate). Elmo, armadura, botas, bracelete, tiara e escudo continuam no `Itens` com `fora = true`: tirar essa linha traz o item de volta, e quem ja tinha recebe de novo.
+- O kit inicial da as cinco espadas para testar; quando houver loot, deixar so uma.
 
 ### Menu do jogo (M)
 - `src/client/Menu.client.luau`: tecla. `src/client/MenuJogo.luau`: janela, coluna do personagem e abas INVENTÁRIO, STATUS e CONFIGURAÇÕES (aba nova = uma linha em `ABAS`). `src/client/TelaInventario.luau`: espacos de equipamento, mochila, arrastar e detalhe. `src/client/EstiloMenu.luau`: cores, letra (Garamond) e pecas. Estilo pedido pelo Samuel: Elden Ring com a nossa cara, em tela cheia, fundo escuro translucido, dourado fino que some nas pontas, sem moldura. `src/client/Retrato.luau`: personagem 3D. `src/client/Icones.luau`: icones em quadradinhos.
