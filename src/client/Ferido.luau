@@ -1,7 +1,7 @@
 --!strict
--- Ferido: o corpo de quem está com pouca vida. Não troca as animações, só as pesa: a mão esquerda segura o
+-- Ferido: o corpo de quem está com pouca vida. Não troca as animações, só as pesa: uma das mãos segura o
 -- ferimento, o corpo curva, a perna esquerda manca e a guarda cai. Vale para jogadores e inimigos.
--- O Animacoes chama atualizar(), natural(), noAr() e rolar(); o Saque chama o resto, sempre antes de guardar a
+-- O Animacoes chama atualizar(), natural(), noAr(), rolar() e passo(); o Saque chama o resto, sempre antes de guardar a
 -- pose do quadro, para o próximo golpe nascer do corpo ferido sem estalo. A tela fica no PoucaVida.
 
 local Quadros = require(script.Parent:WaitForChild("Quadros")) :: any
@@ -16,7 +16,8 @@ local RITMO = 3.1 -- respiração, em radianos por segundo
 type Pose = { [string]: number }
 type Estado = { alvo: number, peso: number, fase: number }
 
--- Mão esquerda apertando a barriga
+-- Mão apertando a barriga. Com a espada guardada é a direita, porque o cabo na cintura atravessaria o braço
+-- esquerdo; em combate é a esquerda, que está livre. Os números são os da esquerda
 local FERIDA_X, FERIDA_Y, FERIDA_Z = 44, -56, 0
 
 -- Referência forte de propósito, como no Ofegante
@@ -32,7 +33,13 @@ local function ir(pose: Pose, alvo: Pose, peso: number)
 	end
 end
 
-local function segurar(pose: Pose, peso: number, aperto: number)
+local function segurar(pose: Pose, peso: number, aperto: number, direita: boolean?)
+	if direita then
+		pose.armXR = lerp(pose.armXR, FERIDA_X + aperto, peso)
+		pose.armYR = lerp(pose.armYR, -FERIDA_Y, peso)
+		pose.armZR = lerp(pose.armZR, FERIDA_Z, peso)
+		return
+	end
 	pose.armXL = lerp(pose.armXL, FERIDA_X + aperto, peso)
 	pose.armYL = lerp(pose.armYL, FERIDA_Y, peso)
 	pose.armZL = lerp(pose.armZL, FERIDA_Z, peso)
@@ -94,6 +101,7 @@ function Ferido.natural(personagem: Model, pose: Pose, andando: number, correndo
 		headX = 10 + atraso * 2.6, headY = -6 + balanco * 5, headZ = -3,
 		legXR = -5, legXL = 14, legZR = 5, legZL = 7,
 		armXR = 18 - respiro * 1.6, armYR = 0, armZR = 6 + respiro,
+		armXL = 17 - respiro * 1.6, armYL = 0, armZL = 5 + respiro,
 	}, peso * (1 - andando))
 
 	-- Andando: manca. O corpo cede quando a perna esquerda recebe o peso, e o pé dela quase arrasta
@@ -111,14 +119,22 @@ function Ferido.natural(personagem: Model, pose: Pose, andando: number, correndo
 	pose.footL *= 1 - 0.55 * w
 	pose.liftL *= 1 - 0.55 * w
 	pose.armXR = lerp(pose.armXR, 10 + pose.armXR * 0.7, w)
+	pose.armXL = lerp(pose.armXL, 10 + pose.armXL * 0.7, w)
+end
 
-	segurar(pose, peso, lerp(respiro * 1.5, cede * 5, andando))
+-- A mão no ferimento, trocando de lado enquanto a arma sai. "sacada" vai de 0 (guardada) a 1 (em punho)
+function Ferido.segurar(personagem: Model, pose: Pose, sacada: number, livre: number)
+	local estado = estados[personagem]
+	if estado then
+		local peso, aperto = estado.peso * livre, ar(estado, 0) * 1.5
+		segurar(pose, peso * (1 - sacada), aperto, true)
+		segurar(pose, peso * sacada, aperto)
+	end
 end
 
 function Ferido.noAr(personagem: Model, pose: Pose, ar: number)
 	local w = Ferido.peso(personagem) * ar
 	if w > 0 then
-		segurar(pose, 0.7 * w, 0)
 		pose.chestX -= 5 * w
 	end
 end
@@ -130,12 +146,12 @@ function Ferido.rolar(personagem: Model, pose: Pose, k: number)
 		return
 	end
 	local levanta = Quadros.suave(0.6, 0.8, k)
-	segurar(pose, peso * lerp(0.75, 1, levanta), 8)
+	segurar(pose, peso * lerp(0.75, 1, levanta), 8, true)
 	pose.pitch -= 9 * levanta * peso
 	pose.chestX -= 10 * levanta * peso
 	pose.headX += 5 * levanta * peso
 	pose.roll += 6 * levanta * peso
-	pose.armXR += 18 * levanta * peso -- a mão boa procura o chão
+	pose.armXL = lerp(pose.armXL, 46, levanta * peso) -- a outra mão procura o chão
 end
 
 -- Guarda com a espada ou com os punhos. "parado" vale para o corpo e "bracos" para os braços e a lâmina, que
@@ -187,8 +203,9 @@ function Ferido.golpe(personagem: Model, corpo: Pose, golpe: number, punhos: boo
 	end
 end
 
--- Passo do Q: chega mais pesado e afunda. "passo" = quanto ele manda no corpo
-function Ferido.passo(personagem: Model, corpo: Pose, k: number, passo: number)
+-- Passo do Q: chega mais pesado e afunda. "passo" = quanto ele manda no corpo;
+-- "livre" = de mãos vazias, com a arma guardada
+function Ferido.passo(personagem: Model, corpo: Pose, k: number, passo: number, livre: boolean?)
 	local w = Ferido.peso(personagem) * passo
 	if w <= 0 then
 		return
@@ -198,7 +215,7 @@ function Ferido.passo(personagem: Model, corpo: Pose, k: number, passo: number)
 	corpo.pitch -= 7 * chega * w
 	corpo.chestX -= (4 + 4 * chega) * w
 	corpo.headX += (2 + 6 * chega) * w
-	segurar(corpo, 0.9 * w, 4)
+	segurar(corpo, 0.9 * w, 4, livre)
 end
 
 return Ferido

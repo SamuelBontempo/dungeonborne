@@ -591,6 +591,9 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 		trancar(personagem, estado, mov.rolando <= 0)
 	end
 
+	Ferido.segurar(personagem, pose, k * k * (3 - 2 * k), (1 - mov.rolando) * (1 - mov.ocupado) * (1 - 0.3 * mov.noAr)
+		* (if noPasso and k <= 0 then 1 - Passo.peso(Passo.instante(personagem) or 0) else 1))
+
 	local visivel = k >= NO_QUADRIL and mov.ocupado < 0.5
 	mostrar(personagem, estado, visivel and not estado.punhos)
 	-- A bainha levanta atrás na corrida e quando o corpo abaixa, e balança com os passos

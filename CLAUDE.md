@@ -106,7 +106,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 
 ### Pouca vida (ferido) e regeneracao
 - Pedido do Samuel: com pouca vida a tela fica com as bordas vermelhas e todas as animacoes ganham uma pequena variacao ferida. Limite: 30% (`Ferido.VIDA`). Vale tambem para os inimigos.
-- `src/client/Ferido.luau`: so pesa as poses que ja existem (mao esquerda no ferimento, corpo curvado, manca da perna esquerda, guarda baixa). `Animacoes` e `Saque` chamam cada parte antes do `lembrar`. Animacao nova: se fizer sentido, uma funcao la. No golpe so muda a cabeca e o braco livre, para o alcance continuar igual.
+- `src/client/Ferido.luau`: so pesa as poses que ja existem (uma mao no ferimento, a direita com a espada guardada porque o cabo atravessa o braco esquerdo, e a esquerda em combate; corpo curvado, manca da perna esquerda, guarda baixa). `Animacoes` e `Saque` chamam cada parte antes do `lembrar`. Animacao nova: se fizer sentido, uma funcao la. No golpe so muda a cabeca e o braco livre, para o alcance continuar igual.
 - `src/client/PoucaVida.client.luau`: as bordas da tela. `src/client/BordasTela.luau` desenha qualquer aviso nas beiradas (o amarelo do Cansaco usa tambem).
 - `src/server/VidaService.luau`: a vida volta 1% por segundo so fora de combate; em combate, nada (pedido do Samuel: no futuro so com pocoes e magias). Combate = levou ou acertou golpe ha menos de 8 s, ou um inimigo esta atras dele. Golpe ou perigo novo que nao passe pelo Combate chama `VidaService.lutou(jogador)`.
 - `src/character/Health.server.luau` e vazio de proposito: desliga a regeneracao padrao do Roblox. Nao apagar.

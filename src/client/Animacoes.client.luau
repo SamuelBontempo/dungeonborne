@@ -795,7 +795,7 @@ local function step(self, dt)
 		movePose(other, self.phase, self.run, self.forward, self.side, scale, rig.solidLegs)
 		blendInto(pose, other, self.moving)
 	end
-	-- Pouca vida: curvado, mancando, com a mão no ferimento
+	-- Pouca vida: curvado, mancando
 	Ferido.atualizar(character, humanoid, dt)
 	Ferido.natural(character, pose, self.moving, self.run, self.phase)
 	if self.air > 0.001 then
@@ -823,7 +823,7 @@ local function step(self, dt)
 	-- Com a espada na mão o Saque troca esta pose pela dele
 	if stepTime then
 		blendInto(pose, Passo.poseLivre(character, stepTime), Passo.peso(stepTime))
-		Ferido.passo(character, pose, stepTime, Passo.peso(stepTime))
+		Ferido.passo(character, pose, stepTime, Passo.peso(stepTime), true)
 	end
 
 	-- Espada na mão ou punhos erguidos: guarda, bloqueio, passos e golpes trocam a pose do corpo inteiro
