@@ -20,11 +20,14 @@ local EstiloMenu = require(script.Parent:WaitForChild("EstiloMenu")) :: any
 local Icones = require(script.Parent:WaitForChild("Icones")) :: any
 local Miniatura = require(script.Parent:WaitForChild("Miniatura")) :: any
 
-local COLUNAS = 4
+local COLUNAS, FILEIRAS = 4, 6 -- à vista; o resto da mochila rola
+local FOLGA = 4 -- em volta das casas, para o contorno não ser cortado
 local LARGURA_MOCHILA = 330
 local VAO = 40 -- entre a mochila e o detalhe
 local VITRINE = 196 -- altura do desenho do item no detalhe
-local LINHAS, LINHAS_COMUNS, ALTURA_LINHA = 9, 5, 23 -- da ficha; as comuns cabem sem encolher a vitrine
+-- Da ficha: até LINHAS_COMUNS cabem sem encolher a vitrine; depois de LINHAS_VITRINE a descrição desce
+local LINHAS, LINHAS_VITRINE, LINHAS_COMUNS, ALTURA_LINHA = 11, 9, 5, 23
+local DESCRICAO = 384 -- onde começa a descrição do item
 local ARRASTAR = 8 -- pixels até o clique virar arrasto
 local DOIS_CLIQUES = 0.35
 local TEMPO_AVISO = 1.6
@@ -59,6 +62,7 @@ local ultimoClique: { casa: Casa, quando: number }? = nil
 local ignorarCliqueAte = 0
 local avisoAte = 0
 local contagem: TextLabel? = nil
+local rolagem: ScrollingFrame? = nil -- as casas da mochila
 local detalhe: any = nil
 local podeUsar: () -> boolean = function()
 	return true
@@ -235,9 +239,12 @@ local function mostrarDetalhe()
 
 	local lista = ficha(item)
 	-- Ficha comprida, como a da armadura: a vitrine cede o lugar das linhas a mais
-	local vitrine = VITRINE - math.max(#lista - LINHAS_COMUNS, 0) * ALTURA_LINHA
+	local vitrine = VITRINE - math.max(math.min(#lista, LINHAS_VITRINE) - LINHAS_COMUNS, 0) * ALTURA_LINHA
 	detalhe.vitrine.Size = UDim2.new(1, 0, 0, vitrine)
 	detalhe.risco.Position = UDim2.fromOffset(0, 62 + vitrine)
+	local descricao = DESCRICAO + math.max(#lista - LINHAS_VITRINE, 0) * ALTURA_LINHA
+	detalhe.riscoDescricao.Position = UDim2.fromOffset(0, descricao)
+	detalhe.descricao.Position = UDim2.fromOffset(8, descricao + 10)
 	for i, linha in detalhe.linhas do
 		local info = lista[i]
 		linha.quadro.Position = UDim2.fromOffset(0, 69 + vitrine + (i - 1) * ALTURA_LINHA)
@@ -338,10 +345,16 @@ local function posicaoDe(input: InputObject): Vector2
 	return Vector2.new(input.Position.X, input.Position.Y)
 end
 
+local function dentro(gui: GuiObject, ponto: Vector2): boolean
+	local canto, tamanho = gui.AbsolutePosition, gui.AbsoluteSize
+	return ponto.X >= canto.X and ponto.Y >= canto.Y and ponto.X <= canto.X + tamanho.X and ponto.Y <= canto.Y + tamanho.Y
+end
+
 local function casaEm(ponto: Vector2): Casa?
+	-- As casas roladas para fora da mochila continuam existindo, só não aparecem
+	local naMochila = rolagem ~= nil and dentro(rolagem, ponto)
 	for _, casa in casas do
-		local canto, tamanho = casa.botao.AbsolutePosition, casa.botao.AbsoluteSize
-		if ponto.X >= canto.X and ponto.Y >= canto.Y and ponto.X <= canto.X + tamanho.X and ponto.Y <= canto.Y + tamanho.Y then
+		if (casa.espaco or naMochila) and dentro(casa.botao, ponto) then
 			return casa
 		end
 	end
@@ -353,6 +366,9 @@ local function cancelarArrasto()
 	arrasto = nil
 	if atual and atual.fantasma then
 		atual.fantasma:Destroy()
+		if rolagem then
+			rolagem.ScrollingEnabled = true
+		end
 		ignorarCliqueAte = os.clock() + 0.1
 		pintarTodas()
 	end
@@ -370,6 +386,16 @@ function TelaInventario.moveu(input: InputObject)
 	if not atual.fantasma then
 		if (ponto - atual.inicio).Magnitude < ARRASTAR or not casa.id or not gui then
 			return
+		end
+		-- No toque, para cima e para baixo rola a mochila; de lado arrasta o item
+		local caminho = ponto - atual.inicio
+		if casa.posicao and input.UserInputType == Enum.UserInputType.Touch and math.abs(caminho.Y) > math.abs(caminho.X) then
+			arrasto = nil
+			ignorarCliqueAte = os.clock() + 0.1
+			return
+		end
+		if rolagem and input.UserInputType == Enum.UserInputType.Touch then
+			rolagem.ScrollingEnabled = false
 		end
 		local lado = casa.botao.AbsoluteSize.X
 		local fantasma = quadro(gui, "Arrastando", UDim2.new(), UDim2.fromOffset(lado, lado), EstiloMenu.FUNDO)
@@ -509,8 +535,8 @@ local function montarDetalhe(pagina: Instance, x: number, largura: number, altur
 			valor = escrever(linha, "Valor", "", 19, UDim2.fromOffset(8, 0), UDim2.new(1, -16, 1, 0), Enum.TextXAlignment.Right),
 		})
 	end
-	EstiloMenu.linha(conteudo, UDim2.fromOffset(0, 384), largura)
-	local descricao = escrever(conteudo, "Descricao", "", 20, UDim2.fromOffset(8, 394), UDim2.new(1, -16, 0, 66))
+	local riscoDescricao = EstiloMenu.linha(conteudo, UDim2.fromOffset(0, DESCRICAO), largura)
+	local descricao = escrever(conteudo, "Descricao", "", 20, UDim2.fromOffset(8, DESCRICAO + 10), UDim2.new(1, -16, 0, 66))
 	descricao.TextColor3 = EstiloMenu.APAGADO
 	descricao.TextWrapped = true
 	descricao.TextYAlignment = Enum.TextYAlignment.Top
@@ -524,7 +550,7 @@ local function montarDetalhe(pagina: Instance, x: number, largura: number, altur
 	aviso.TextColor3 = EstiloMenu.RUIM
 
 	detalhe = {
-		vazio = vazio, conteudo = conteudo, vitrine = vitrine, risco = risco, nome = nome, tipo = tipo,
+		vazio = vazio, conteudo = conteudo, vitrine = vitrine, risco = risco, riscoDescricao = riscoDescricao, nome = nome, tipo = tipo,
 		descricao = descricao, linhas = linhas, botao = botao, aviso = aviso,
 	}
 end
@@ -534,13 +560,28 @@ function TelaInventario.montarMochila(pagina: Instance, largura: number, altura:
 	EstiloMenu.titulo(pagina, "Mochila", UDim2.new(), LARGURA_MOCHILA)
 	contagem = escrever(pagina, "Contagem", "", 20, UDim2.new(), UDim2.fromOffset(LARGURA_MOCHILA, 26), Enum.TextXAlignment.Right)
 
-	-- A última fileira encosta no fim da página, e a última coluna no fim da mochila
-	local fileiras = math.ceil(Inventario.CAPACIDADE / COLUNAS)
-	local passoY = (altura - 42 + 8) / fileiras
+	-- A última fileira à vista encosta no fim da página, e a última coluna no fim da mochila
+	local passoY = (altura - 42 + 8) / FILEIRAS
 	local lado = math.floor(passoY - 8)
 	local passoX = (LARGURA_MOCHILA - lado) / (COLUNAS - 1)
+	local fileiras = math.ceil(Inventario.CAPACIDADE / COLUNAS)
+	local rolo = Instance.new("ScrollingFrame")
+	rolo.Name = "Casas"
+	rolo.Position = UDim2.fromOffset(-FOLGA, 42 - FOLGA)
+	rolo.Size = UDim2.fromOffset(LARGURA_MOCHILA + FOLGA + 18, altura - 42 + 2 * FOLGA)
+	rolo.CanvasSize = UDim2.fromOffset(0, fileiras * passoY - 8 + 2 * FOLGA)
+	rolo.BackgroundTransparency = 1
+	rolo.ScrollingDirection = Enum.ScrollingDirection.Y
+	rolo.ElasticBehavior = Enum.ElasticBehavior.Never
+	rolo.ScrollBarThickness = 4
+	rolo.ScrollBarImageColor3 = EstiloMenu.OURO
+	rolo.ScrollBarImageTransparency = 0.35
+	rolo.Selectable = false
+	rolo.BorderSizePixel = 0
+	rolo.Parent = pagina
+	rolagem = rolo
 	for i = 1, Inventario.CAPACIDADE do
-		local casa = novaCasa(pagina, "Mochila" .. i, (i - 1) % COLUNAS * passoX, 42 + (i - 1) // COLUNAS * passoY, lado)
+		local casa = novaCasa(rolo, "Mochila" .. i, FOLGA + (i - 1) % COLUNAS * passoX, FOLGA + (i - 1) // COLUNAS * passoY, lado)
 		casa.posicao = i
 	end
 	montarDetalhe(pagina, LARGURA_MOCHILA + VAO, largura - LARGURA_MOCHILA - VAO, altura)

@@ -16,7 +16,7 @@ export type Dados = {
 }
 
 local Inventario = {}
-Inventario.CAPACIDADE = 24
+Inventario.CAPACIDADE = 48
 
 local function cabeNaPilha(id: string): number
 	local item = Itens.obter(id)
