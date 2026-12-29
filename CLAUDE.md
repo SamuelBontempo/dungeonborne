@@ -54,6 +54,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - O Attribute `Arma` do personagem (id do item) vem do InventarioService; o Saque monta arma e bainha por ele.
 - Como a arma guardada aparece depende do tipo, no `porte` do item: `src/client/Porte.luau` (tabela `LUGARES`). `Cintura` = espadas de uma mao. Os outros tipos (duas maos, arco) o Samuel quer de jeitos diferentes: entrada nova em `LUGARES` e o `porte` no item. A bainha e o modelo do campo `bainha` (`BainhaFerro`), na mesma origem da arma.
 - A espada e uma so: guardada, o motor dela prende no Torso; em punho, no Right Arm. A troca desliza pela boca da bainha.
+- Cinco espadas de uma mao, cada uma com a sua bainha: `EspadaMadeira` (BainhaPano, ponta de fora), `EspadaMedieval` (a de ferro), `EspadaBronze`, `EspadaGuardaReal` e `EspadaRunica`. Os golpes sao os mesmos: ponta sempre em 3.5, lamina igual nos dois fios (o golpe de volta corta com o outro) e centro reto com menos de 0.27 de espessura, por onde o vinco acende.
 - Modelo: `src/shared/Equipamentos/EspadaMedieval.model.json` (origem no meio do cabo, +Y = ponta). E a versao em blocos da `EspadaMedieval` que esta no Workspace, que continua la como estava.
 - `src/client/Espada.client.luau`: tecla. `src/client/Saque.luau`: tempos, poses, modelo na mao (Motor6D `PunhoEspada` no Right Arm). `Animacoes` chama `Saque.aplicar` e `Saque.posicionar`. `src/server/EspadaHandler.server.luau` guarda o Attribute `EspadaSacada` no personagem.
 - A espada so existe nos clientes: o servidor sabe se esta em punho pelo atributo, nao pela peca.
@@ -105,6 +106,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `src/server/InventarioService.luau`: carrega, salva (DataStore `PlayerInventory_v1`), veste e publica o Attribute `Inventario` do Player (JSON). Para loot ou loja: `InventarioService.dar`, `tirar` e `contar`. Pedidos do menu chegam pelo RemoteEvent `InventarioEvent`.
 - `CharacterAppearanceModule.ApplyEquipment` veste por cima do visual; `cobre` no item esconde cabelo ou botas do visual. Na taverna o personagem fica sem equipamento.
 - `StatusService.SetBonus` soma o bonus aos atributos publicados, sem entrar no valor salvo. Os atributos ainda nao mudam o combate. O escudo na mao esquerda barateia o bloqueio (`bloqueio` no item), mas a pose ainda e a da espada.
+- `nivel` no item so aparece no menu ("LVL 1"); ainda nao limita quem equipa. Item novo no kit de teste tambem entra no fim de `KIT_NOVOS`, para quem ja tem save receber uma vez.
 - O kit inicial da um item de cada tipo para testar; quando houver loot, deixar so a espada.
 
 ### Menu do jogo (M)
