@@ -10,6 +10,7 @@ local Aparencia = require(ReplicatedStorage:WaitForChild("CharacterAppearanceMod
 local Boneco = require(ReplicatedStorage:WaitForChild("Boneco")) :: any
 local Catalogo = require(ReplicatedStorage:WaitForChild("CatalogoAparencia")) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
+local Rosto = require(ReplicatedStorage:WaitForChild("Rosto")) :: any
 
 local CENTRO = Vector3.new(0, -0.35, 0)
 local DISTANCIA = 14.6
@@ -29,6 +30,8 @@ function Retrato.novo(pai: GuiObject): any
 	local self = setmetatable({}, Retrato) :: any
 	self.giro = GIRO_INICIAL
 	self.relogio = 0
+	self.piscadas = Rosto.piscadas()
+	self.fechado = 0
 	self.arrasto = nil :: InputObject?
 	self.ultimoX = 0
 
@@ -120,6 +123,11 @@ end
 
 function Retrato.atualizar(self: any, dt: number)
 	self.relogio += dt
+	local fechado = self.piscadas(dt)
+	if self.boneco and fechado ~= self.fechado then
+		self.fechado = fechado
+		Boneco.piscar(self.boneco, fechado)
+	end
 	-- Balança de leve, para não parecer uma foto
 	local angulo = self.giro + math.sin(self.relogio * 0.8) * 0.06
 	local lado = Vector3.new(-math.sin(angulo), 0, -math.cos(angulo)) * DISTANCIA

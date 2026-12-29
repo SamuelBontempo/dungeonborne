@@ -65,6 +65,12 @@ local function ar(estado: Estado, atraso: number): number
 	return math.sin(f) + 0.25 * math.sin(2 * f)
 end
 
+-- Respiração de quem está ferido, para o rosto acompanhar o corpo
+function Ferido.respiro(personagem: Model): number
+	local estado = estados[personagem]
+	return if estado then ar(estado, 0) else 0
+end
+
 function Ferido.atualizar(personagem: Model, humanoid: Humanoid, dt: number)
 	local ativo = Ferido.vida(humanoid) <= Ferido.VIDA
 	local estado = estados[personagem]
