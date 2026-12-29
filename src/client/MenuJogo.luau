@@ -1,8 +1,8 @@
 --!strict
 -- MenuJogo: o menu de dentro do jogo, em tela cheia. À esquerda, sempre à vista, o
 -- personagem com o equipamento, o nome e o nível; à direita a aba aberta. Os números vêm dos
--- Attributes do Player, publicados pelo StatusService, e se atualizam sozinhos. O inventário fica no TelaInventario e o desenho das peças
--- no EstiloMenu. Aba nova = acrescentar em ABAS.
+-- Attributes do Player, publicados pelo StatusService, e se atualizam sozinhos. O inventário fica no TelaInventario, as
+-- configurações no TelaConfig e o desenho das peças no EstiloMenu. Aba nova = acrescentar em ABAS.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,7 +16,10 @@ local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local EstiloMenu = require(script.Parent:WaitForChild("EstiloMenu")) :: any
 local Icones = require(script.Parent:WaitForChild("Icones")) :: any
 local Retrato = require(script.Parent:WaitForChild("Retrato")) :: any
+local Teclas = require(script.Parent:WaitForChild("Teclas")) :: any
+local TelaConfig = require(script.Parent:WaitForChild("TelaConfig")) :: any
 local TelaInventario = require(script.Parent:WaitForChild("TelaInventario")) :: any
+local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
 
 local LARGURA, ALTURA = 1280, 720 -- a tela inteira, antes da escala
 local MARGEM = 56
@@ -26,6 +29,7 @@ local VAO = 46 -- entre o personagem e a aba
 local LARGURA_ABA = LARGURA - MARGEM * 2 - COLUNA - VAO
 local ALTURA_ABA = 540
 local CASA, PASSO = 80, 126 -- espaços de equipamento
+local LARGURA_TODA = LARGURA - MARGEM * 2 -- aba sem o personagem ao lado
 local AJUDA = "Clique: ver item     Dois cliques: equipar     Arrastar: mover"
 
 local ENTRAR = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -40,7 +44,7 @@ local escrever, barra = EstiloMenu.escrever, EstiloMenu.barra
 
 local MenuJogo = {}
 
-type Aba = { id: string, nome: string, montar: (pagina: Frame) -> () }
+type Aba = { id: string, nome: string, montar: (pagina: Frame) -> (), ajuda: string?, larga: boolean? }
 
 local aberto = false
 local tela: any = nil -- montada na primeira vez que abre
@@ -141,16 +145,21 @@ local function montarInventario(pagina: Frame)
 	end)
 end
 
+local function montarConfig(pagina: Frame)
+	TelaConfig.montar(pagina, LARGURA_TODA, ALTURA_ABA)
+end
+
 local ABAS: { Aba } = {
-	{ id = "Inventario", nome = "Inventário", montar = montarInventario },
+	{ id = "Inventario", nome = "Inventário", montar = montarInventario, ajuda = AJUDA },
 	{ id = "Status", nome = "Status", montar = montarStatus },
+	{ id = "Config", nome = "Configurações", montar = montarConfig, larga = true, ajuda = "As mudanças valem na hora e ficam salvas" },
 }
 
 --------------------------------------------------------------------------------
 -- TELA
 --------------------------------------------------------------------------------
 
-local function montarPersonagem(corpo: Frame): any
+local function montarPersonagem(corpo: Frame): (Frame, any)
 	local coluna = quadro(corpo, "Personagem", UDim2.fromOffset(MARGEM, TOPO), UDim2.fromOffset(COLUNA, ALTURA_ABA), EstiloMenu.FUNDO)
 	coluna.BackgroundTransparency = 1
 	EstiloMenu.titulo(coluna, "Equipamento", UDim2.new(), COLUNA)
@@ -175,13 +184,18 @@ local function montarPersonagem(corpo: Frame): any
 	acompanhar({ "LVL" }, function()
 		nivel.Text = `Nível {math.floor(valor("LVL"))}`
 	end)
-	return retrato
+	return coluna, retrato
 end
 
 local function abrirAba(id: string)
 	tela.aba = id
+	TelaConfig.fechar()
 	for _, aba in ABAS do
 		local escolhida = aba.id == id
+		if escolhida then
+			tela.personagem.Visible = not aba.larga
+			tela.ajuda.Text = aba.ajuda or ""
+		end
 		tela.paginas[aba.id].Visible = escolhida
 		tela.abas[aba.id].botao.TextColor3 = if escolhida then EstiloMenu.LUZ else EstiloMenu.APAGADO
 		tela.abas[aba.id].marca.Visible = escolhida
@@ -265,19 +279,26 @@ local function montar()
 	end
 	EstiloMenu.linha(corpo, UDim2.fromOffset(MARGEM, 76), LARGURA - MARGEM * 2)
 
-	tela.retrato = montarPersonagem(corpo)
+	tela.personagem, tela.retrato = montarPersonagem(corpo)
 	for _, aba in ABAS do
-		local pagina = quadro(corpo, aba.id, UDim2.fromOffset(MARGEM + COLUNA + VAO, TOPO), UDim2.fromOffset(LARGURA_ABA, ALTURA_ABA), EstiloMenu.FUNDO)
+		local x = if aba.larga then MARGEM else MARGEM + COLUNA + VAO
+		local largura = if aba.larga then LARGURA_TODA else LARGURA_ABA
+		local pagina = quadro(corpo, aba.id, UDim2.fromOffset(x, TOPO), UDim2.fromOffset(largura, ALTURA_ABA), EstiloMenu.FUNDO)
 		pagina.BackgroundTransparency = 1
 		tela.paginas[aba.id] = pagina
 		aba.montar(pagina)
 	end
 
 	EstiloMenu.linha(corpo, UDim2.fromOffset(MARGEM, 662), LARGURA - MARGEM * 2)
-	local ajuda = escrever(corpo, "Ajuda", AJUDA, 19, UDim2.fromOffset(MARGEM, 670), UDim2.fromOffset(700, 32))
+	local ajuda = escrever(corpo, "Ajuda", "", 19, UDim2.fromOffset(MARGEM, 670), UDim2.fromOffset(700, 32))
 	ajuda.TextColor3 = EstiloMenu.APAGADO
-	local fechar = EstiloMenu.botao(corpo, "Fechar", "M  Fechar", UDim2.fromOffset(LARGURA - MARGEM - 150, 670), UDim2.fromOffset(150, 32))
+	tela.ajuda = ajuda
+	local fechar = EstiloMenu.botao(corpo, "Fechar", "", UDim2.fromOffset(LARGURA - MARGEM - 230, 670), UDim2.fromOffset(230, 32))
 	fechar.TextSize = 20
+	Ajustes.acompanhar(function()
+		local semTecla = Ajustes.tecla("Menu") == ""
+		fechar.Text = if semTecla then "Fechar" else `{Teclas.nome("Menu")}  Fechar`
+	end)
 	fechar.Modal = true -- solta o mouse em primeira pessoa
 	fechar.Activated:Connect(function()
 		MenuJogo.fechar()
@@ -336,10 +357,12 @@ function MenuJogo.abrir()
 	table.insert(conexoes, UserInputService.InputChanged:Connect(function(input)
 		tela.retrato:moveu(input)
 		TelaInventario.moveu(input)
+		TelaConfig.moveu(input)
 	end))
 	table.insert(conexoes, UserInputService.InputEnded:Connect(function(input)
 		tela.retrato:soltou(input)
 		TelaInventario.soltou(input)
+		TelaConfig.soltou(input)
 	end))
 
 	tela.gui.Enabled = true
@@ -355,6 +378,7 @@ function MenuJogo.fechar()
 	end
 	aberto = false
 	TelaInventario.fechar()
+	TelaConfig.fechar()
 	for _, conexao in conexoes do
 		conexao:Disconnect()
 	end

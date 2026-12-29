@@ -16,6 +16,7 @@ local TextChatService = game:GetService("TextChatService")
 
 local Blocos = require(ReplicatedStorage:WaitForChild("Blocos")) :: any
 local RPGConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RPGConfig")) :: any
+local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
 local EstiloMenu = require(script.Parent:WaitForChild("EstiloMenu")) :: any
 local IconeMira = require(script.Parent:WaitForChild("IconeMira")) :: any
 local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
@@ -44,6 +45,7 @@ local RAIZ = 5 -- quanto a barra entra por baixo do losango, que é inclinado, p
 local AOS_POUCOS = 0.02 -- parte da barra: uma queda menor que esta não deixa rastro
 local RAPIDEZ = 5 -- a linha do EXP alcança o valor certo nesse ritmo
 local MINIMO = 0.12 -- voltas por segundo, para o fim do caminho não se arrastar
+local TAMANHOS = { Pequeno = -1, Grande = 1 } -- pixels a mais em cada quadradinho
 local PULO = 3 -- diferença de níveis a partir da qual não vale animar
 local APAGAR = 1.1 -- segundos do clarão ao subir de nível
 
@@ -414,12 +416,13 @@ end
 local function ajustar()
 	local area = gui.AbsoluteSize
 	-- 3 pixels por quadradinho em 1080p, 4 em 1440p; inteiro para ficar todo mundo do mesmo tamanho
-	escala.Scale = math.clamp(math.round(math.min(area.Y / 360, area.X / 600)), 2, 8)
+	local normal = math.clamp(math.round(math.min(area.Y / 360, area.X / 600)), 2, 8)
+	escala.Scale = normal + (TAMANHOS[Ajustes.valor("TamanhoHud")] or 0)
 end
 
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajustar)
 gui.Parent = jogador:WaitForChild("PlayerGui")
-ajustar()
+Ajustes.acompanhar(ajustar)
 
 -- LVL e EXP mudam juntos ao subir de nível: espera os dois chegarem
 for _, nome in { "LVL", "EXP" } do
@@ -430,7 +433,7 @@ end
 lerNivel()
 
 RunService.PreRender:Connect(function(dt)
-	gui.Enabled = jogador:GetAttribute("NoMenu") == false and not MenuInicial.aberto() and not MenuJogo.aberto()
+	gui.Enabled = Ajustes.ligado("MostrarHud") and jogador:GetAttribute("NoMenu") == false and not MenuInicial.aberto() and not MenuJogo.aberto()
 	if gui.Enabled then
 		animarNivel(dt)
 		for _, barra in barras do

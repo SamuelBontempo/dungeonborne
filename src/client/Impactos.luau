@@ -6,6 +6,8 @@ local Debris = game:GetService("Debris")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
+
 local LASCAS = 7 -- num golpe comum
 local CLARAO = 0.16
 local FAISCA = Color3.fromHex("FFC45A")
@@ -120,7 +122,7 @@ RunService:BindToRenderStep("Impactos", Enum.RenderPriority.Camera.Value + 3, fu
 	tranco += trancoVelocidade * dt
 	local camera = workspace.CurrentCamera
 	if tranco.Magnitude > 0.001 and camera.CameraType == Enum.CameraType.Custom then
-		camera.CFrame += tranco
+		camera.CFrame += tranco * (Ajustes.valor("Tremor") / 100)
 	end
 
 	for alvo, boneco in bonecos do

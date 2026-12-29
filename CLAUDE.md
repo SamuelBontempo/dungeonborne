@@ -44,7 +44,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 ### Dash (rolamento no Q)
 - `src/client/Dash.client.luau`: tecla, direcao, velocidade e colisao. `src/client/Rolamento.luau`: duracao, curvas e quadros da pose. `Animacoes` aplica a pose e apoia o corpo no chao (`applyRoll`). `src/server/DashHandler.server.luau` avisa os outros jogadores.
 - Rola na direcao em que esta andando; parado, rola para a frente. Direcao travada e pulo desligado ate o fim.
-- Gasta SP (custos no CustosVigor). Nao da invencibilidade e a tecla e fixa (o Samuel quer keybinds configuraveis depois).
+- Gasta SP (custos no CustosVigor). Nao da invencibilidade.
 - Com a espada na mao o Q e um passo (`src/client/Passo.luau`): com a trava de mira ou bloqueando, frente, tras, lado ou diagonal com o corpo virado para a camera. Sem a trava, sempre para a frente do corpo, na direcao em que anda (pedido do Samuel: nada de virar e desvirar). Sem direcao, passo para tras.
 - Com a trava de mira ligada, o dash para tras (e nas diagonais de tras) e um passo mesmo sem espada (`Passo.poseLivre`). Para a frente e para os lados continua rolando, e no lado o corpo volta a olhar para a mira enquanto levanta.
 - `humanoid:Move` precisa rodar logo depois dos controles (BindToRenderStep); no PreSimulation e ignorado.
@@ -102,7 +102,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - O kit inicial da um item de cada tipo para testar; quando houver loot, deixar so a espada.
 
 ### Menu do jogo (M)
-- `src/client/Menu.client.luau`: tecla. `src/client/MenuJogo.luau`: janela, coluna do personagem e abas INVENTÁRIO e STATUS (aba nova = uma linha em `ABAS`). `src/client/TelaInventario.luau`: espacos de equipamento, mochila, arrastar e detalhe. `src/client/EstiloMenu.luau`: cores, letra (Garamond) e pecas. Estilo pedido pelo Samuel: Elden Ring com a nossa cara, em tela cheia, fundo escuro translucido, dourado fino que some nas pontas, sem moldura. `src/client/Retrato.luau`: personagem 3D. `src/client/Icones.luau`: icones em quadradinhos.
+- `src/client/Menu.client.luau`: tecla. `src/client/MenuJogo.luau`: janela, coluna do personagem e abas INVENTÁRIO, STATUS e CONFIGURAÇÕES (aba nova = uma linha em `ABAS`). `src/client/TelaInventario.luau`: espacos de equipamento, mochila, arrastar e detalhe. `src/client/EstiloMenu.luau`: cores, letra (Garamond) e pecas. Estilo pedido pelo Samuel: Elden Ring com a nossa cara, em tela cheia, fundo escuro translucido, dourado fino que some nas pontas, sem moldura. `src/client/Retrato.luau`: personagem 3D. `src/client/Icones.luau`: icones em quadradinhos.
 - Clique escolhe, dois cliques ou botao direito equipam, e da para arrastar.
 - Os numeros vem dos Attributes do Player (StatusService) e se atualizam sozinhos com o menu aberto. O nome em portugues de cada status e o `Nome` no RPGConfig.
 - EXP: conta dentro do nivel e recomeca do zero ao subir; `RPGConfig.ExpParaSubir(nivel)` da a meta (curva provisoria). Para dar EXP: `StatusService.AddExp(player, quanto)`, que ja sobe o nivel. Nada no jogo da EXP ainda.
@@ -112,6 +112,15 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
   - Some com o menu aberto e no menu inicial. A barra de vida do Roblox fica desligada e o chat vai para baixo.
 - O jogo nao pausa: da para andar com o menu aberto. `MenuJogo.aberto()` solta o mouse da trava de mira.
 - `src/shared/Boneco.luau`: corpo para ViewportFrame (menu e miniaturas da taverna). ViewportFrame nao desenha SurfaceGui, entao `esculpirRosto` refaz o rosto em bloquinhos.
+
+### Configuracoes e key-binds
+- `src/shared/Preferencias.luau`: lista de tudo que da para mudar (`OPCOES`) e das teclas (`TECLAS`), com padrao e validacao. O menu, a validacao do servidor e o que e salvo saem dai. Nao renomear ids.
+- `src/client/Ajustes.luau`: valores atuais (`valor`, `ligado`, `tecla`, `acompanhar`). `src/client/TelaConfig.luau`: a aba. `src/server/PreferenciasHandler.server.luau`: DataStore `PlayerPreferences_v1` e Attribute `Preferencias` do Player.
+- `src/client/Teclas.luau`: unico lugar que le teclado e cliques para comandos. Comando novo = linha em `TECLAS` + `Teclas.aoApertar(id, ...)`, `aoSoltar` ou `apertada`. Nunca usar KeyCode fixo num comando, e na interface mostrar a tecla com `Teclas.nome(id)`.
+- Tecla ja usada por outra acao: as duas trocam. Shift, Ctrl e Alt valem dos dois lados.
+- Andar e pular sao do Roblox: `Movimento.client.luau` troca os InputBindings do PlayerModule (fica em StarterPlayer, `ControlesRoblox.luau`). `Camera.client.luau`: sensibilidade, eixo invertido e campo de visao (unico que escreve o FieldOfView no jogo).
+- `Som.client.luau`: SoundGroups Geral > Musica e Efeitos. Sound novo entra em Efeitos; musica = Attribute `Musica` = true ou guardada no SoundService. Hoje o jogo so tem os sons de movimento do Roblox.
+- Graficos ficam para depois (Samuel): secao nova = uma linha em `SECOES`.
 
 ### Menu inicial e logo
 - `src/gui/MainMenuGui/` (texto, nao e mais .rbxm). `Letras.luau`: alfabeto em cubos da logo e do PLAY. `Cenario.luau`: cenario 3D (portao da masmorra, fogo, logo, heroi). `MenuController.client.luau`: camera, botoes e passagem para o jogo.

@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
 local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
 local Cadencia = require(ReplicatedStorage:WaitForChild("Cadencia")) :: any
@@ -31,6 +32,7 @@ local MenuJogo = require(script.Parent:WaitForChild("MenuJogo")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
 local Rolamento = require(script.Parent:WaitForChild("Rolamento")) :: any
 local Saque = require(script.Parent:WaitForChild("Saque")) :: any
+local Teclas = require(script.Parent:WaitForChild("Teclas")) :: any
 local Velocidade = require(script.Parent:WaitForChild("Velocidade")) :: any
 local Vigor = require(script.Parent:WaitForChild("Vigor")) :: any
 
@@ -86,19 +88,22 @@ end
 local direitoEm: number? = nil
 local arrastado = 0
 
-UserInputService.InputBegan:Connect(function(input, naInterface)
-	if naInterface or not podeClicar() then
+Teclas.aoApertar("AtaqueLeve", function()
+	if podeClicar() then
+		pedir(false)
+	end
+end)
+
+Teclas.aoApertar("AtaquePesado", function()
+	if not podeClicar() then
 		return
 	end
-	if input.UserInputType == Enum.UserInputType.MouseButton1 then
-		pedir(false)
-	elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
-		if Giro.pediu("Trava") then
-			segurando = true
-			pedir(true)
-		else
-			direitoEm, arrastado = os.clock(), 0
-		end
+	-- Só o botão direito também gira a câmera; em outra tecla o golpe sai direto
+	if Giro.pediu("Trava") or Ajustes.tecla("AtaquePesado") ~= "MouseRightButton" then
+		segurando = true
+		pedir(true)
+	else
+		direitoEm, arrastado = os.clock(), 0
 	end
 end)
 
@@ -108,20 +113,12 @@ UserInputService.InputChanged:Connect(function(input)
 	end
 end)
 
-UserInputService.InputEnded:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton2 then
-		segurando = false
+Teclas.aoSoltar("AtaquePesado", function(cancelada)
+	segurando = false
+	if direitoEm and not cancelada and os.clock() - direitoEm < TOQUE and arrastado < ARRASTO and podeClicar() then
+		pedir(true)
 	end
-	if input.UserInputType == Enum.UserInputType.MouseButton2 and direitoEm then
-		if os.clock() - direitoEm < TOQUE and arrastado < ARRASTO and podeClicar() then
-			pedir(true)
-		end
-		direitoEm = nil
-	end
-end)
-
-UserInputService.WindowFocusReleased:Connect(function()
-	segurando, direitoEm = false, nil
+	direitoEm = nil
 end)
 
 -- Sem a trava, segurar o botão parado carrega; arrastando, só gira a câmera
