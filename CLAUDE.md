@@ -152,6 +152,8 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
   - Nivel 28, Raro, vida 3/9/3: `Astrologo` (leve, INT 22: ameixa e ouro velho), `Veterano` (media, DEX 22: brigantina vinho com rebites, chapeu de ferro), `Cavaleiro` (pesada, STR 26: placa completa, rosto coberto, pano petroleo).
 - Conjunto novo: silhueta e cor proprias, de um jeito que se reconheca de longe. Nada pendurado na cintura esquerda (e o lugar da bainha).
 - Os modelos das armaduras saem de um gerador em Python nos arquivos do projeto (armaduras/modelos/gera.py). Tecido fica mais claro no jogo que no menu: usar cor um pouco mais escura. Metal em peca grande vira espelho do ceu e fica azul: chapa de aco e latao em SmoothPlastic, com cinza quente e escuro.
+- Pescoco: todo elmo, capuz ou chapeu leva uma luva justa na cabeca (`pescoco()` no gerador, Y -.64 a -.26) que entra na gola e gira junto; sem ela aparece uma tira de pele. O rosto: olhos ate Y 0.03 da cabeca, nariz -0.08, boca -0.28; lenco e mascara param abaixo dos olhos. Pena = segmentos na mesma inclinacao (`pena()`).
+- Conferir antes de publicar, na mesma pasta do gerador: `todos.sh` (faces que piscam, pecas soltas, pele no pescoco, com cada camisa e calca) e `vaza.py` (camisa ou calca atravessando a armadura).
 - Pecas vestem por cima das camisas (ate 0.62 na frente do Torso e 0.57 nos bracos). A cabeca gira na corrida: nada da cabeca abaixo de -0.38 atras, e gola do Torso ate Y 1.12.
 
 ### Menu do jogo (M)
