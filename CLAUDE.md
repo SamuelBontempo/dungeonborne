@@ -131,14 +131,14 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 ### Inventario e equipamentos
 - `src/shared/Itens.luau`: catalogo (espacos, raridades, itens, `KIT_INICIAL`). Item novo = uma entrada la + um modelo em `src/shared/Equipamentos`; menu, validacao, personagem e bonus saem dai. Nao precisa de icone: o menu mostra o modelo em 3D (`src/client/Miniatura.luau`).
 - Modelo de vestir: pastas com o nome do membro e pecas com `RelativeCFrame`, como na customizacao. Arma: Model com a peca `Cabo` na origem e a ponta em +Y.
-- Espacos: Cabeca, Torso, Botas, Acessorio, MaoDireita, MaoEsquerda. Mochila de 24 posicoes; `pilha` no item permite juntar varios em uma.
+- Espacos: Cabeca, Torso, Botas, Acessorio, MaoDireita, MaoEsquerda. Mochila de 48 posicoes (`Inventario.CAPACIDADE`), com 24 a vista e rolagem no menu; `pilha` no item permite juntar varios em uma.
 - `src/shared/Inventario.luau`: regras puras (equipar, mover, sanear). Item que sai do catalogo vai para `perdidos` e volta se o id voltar: nao renomear ids sem necessidade.
 - `src/server/InventarioService.luau`: carrega, salva (DataStore `PlayerInventory_v1`), veste e publica o Attribute `Inventario` do Player (JSON). Para loot ou loja: `InventarioService.dar`, `tirar` e `contar`. Pedidos do menu chegam pelo RemoteEvent `InventarioEvent`.
 - `CharacterAppearanceModule.ApplyEquipment` veste por cima do visual; `cobre` no item esconde cabelo ou botas do visual. Na taverna o personagem fica sem equipamento.
 - `StatusService.SetBonus` soma o bonus aos atributos publicados, sem entrar no valor salvo. O escudo na mao esquerda barateia o bloqueio (`bloqueio` no item), mas a pose ainda e a da espada.
 - Item novo no kit de teste tambem entra no fim de `KIT_NOVOS`, para quem ja tem save receber uma vez.
-- Por enquanto so existem as quinze espadas e as armaduras de nivel 1 (ver Armaduras). Elmo de ferro e o conjunto dele, bracelete, tiara e escudo continuam no `Itens` com `fora = true`: tirar essa linha traz o item de volta, e quem ja tinha recebe de novo.
-- O kit inicial da as quinze espadas e os tres conjuntos de armadura para testar, com a de madeira equipada; quando houver loot, deixar so ela.
+- Por enquanto so existem as quinze espadas e os nove conjuntos de armadura (ver Armaduras). Elmo de ferro e o conjunto dele, bracelete, tiara e escudo continuam no `Itens` com `fora = true`: tirar essa linha traz o item de volta, e quem ja tinha recebe de novo.
+- O kit inicial da as quinze espadas e os nove conjuntos de armadura para testar, com a de madeira equipada; quando houver loot, deixar so ela.
 
 ### Armaduras (leve, media e pesada)
 - Pedido do Samuel (29/12/2026): como no Albion, com as TRES viaveis, inclusive o tank solo. Proposta com os numeros e o world-boss: https://claude.ai/artifact/7jveWnhzxdRvNgurDmYwam
@@ -147,6 +147,10 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - O golpe nunca fica mais lento com o peso. Porcentagens iguais em todo nivel; o que cresce com o nivel da armadura e a `vida` do item (+5 no conjunto de nivel 1, uns +40 no 100). Forca so sera requisito da pesada: nao alivia o peso.
 - Item de armadura = entrada em Itens com `classe` ("Leve", "Media", "Pesada") e `vida`, mais o modelo em Equipamentos. Mudou numero: rodar as lutas simuladas de novo (nenhum confronto passava de 55%).
 - Nivel 1, com a cara da Espada de Madeira: manto e capuz de la azul sobre linho (leve), couro cru com la (media), tabuas e corda (pesada). O Samuel achou feia a primeira versao da leve, toda de linho claro: um tecido so do pe a cabeca vira pijama; separar em camadas e cores.
+- Nove conjuntos, tres por classe (cabeca, torso, botas; ids com o nome do conjunto). Exigencia igual nas tres pecas, menos da metade dos pontos do nivel:
+  - Nivel 12, Incomum, vida 2/5/2: `Peregrino` (leve, INT 14: chapeu de aba e poncho ferrugem), `Batedor` (media, DEX 14: gibao verde acolchoado, pele de lobo, lenco na boca), `Sentinela` (pesada, STR 16: malha, ferro escuro, sobreveste partida com a torre).
+  - Nivel 28, Raro, vida 3/9/3: `Astrologo` (leve, INT 22: ameixa e ouro velho), `Veterano` (media, DEX 22: brigantina vinho com rebites, chapeu de ferro), `Cavaleiro` (pesada, STR 26: placa completa, rosto coberto, pano petroleo).
+- Conjunto novo: silhueta e cor proprias, de um jeito que se reconheca de longe. Nada pendurado na cintura esquerda (e o lugar da bainha).
 - Os modelos das armaduras saem de um gerador em Python nos arquivos do projeto (armaduras/modelos/gera.py). Tecido fica mais claro no jogo que no menu: usar cor um pouco mais escura.
 - Pecas vestem por cima das camisas (ate 0.62 na frente do Torso e 0.57 nos bracos). A cabeca gira na corrida: nada da cabeca abaixo de -0.38 atras, e gola do Torso ate Y 1.12.
 
