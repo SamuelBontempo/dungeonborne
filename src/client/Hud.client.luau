@@ -40,6 +40,7 @@ local EXAUSTO = Color3.fromHex("B8352A") -- a barra de vigor enquanto o personag
 local ENCHER = 14 -- quanto maior, mais depressa a barra chega ao valor novo
 local ESPERA = 0.4 -- segundos em que o que foi perdido fica claro antes de escorrer
 local ESCORRER = 0.9 -- barras por segundo
+local RAIZ = 5 -- quanto a barra entra por baixo do losango, que é inclinado, para não sobrar fresta
 local AOS_POUCOS = 0.02 -- parte da barra: uma queda menor que esta não deixa rastro
 local RAPIDEZ = 5 -- a linha do EXP alcança o valor certo nesse ritmo
 local MINIMO = 0.12 -- voltas por segundo, para o fim do caminho não se arrastar
@@ -183,9 +184,9 @@ local function novaBarra(info: any): any
 	-- Começa na beirada do losango, que fica por cima e esconde a quina
 	local x = math.floor(CENTRO.X + RAIO - math.abs(meio - CENTRO.Y))
 
-	bloco(pai, x, topo - 2, L + 2, A + 4, ESCURO)
-	bloco(pai, x, topo - 1, L + 1, 1, OURO)
-	bloco(pai, x, topo + A, L + 1, 1, BRONZE)
+	bloco(pai, x - RAIZ, topo - 2, L + RAIZ + 2, A + 4, ESCURO)
+	bloco(pai, x - RAIZ, topo - 1, L + RAIZ + 1, 1, OURO)
+	bloco(pai, x - RAIZ, topo + A, L + RAIZ + 1, 1, BRONZE)
 	-- Rebites na moldura a cada quarto da barra
 	for quarto = 1, 3 do
 		local lugar = x + math.round(L * quarto / 4)
@@ -194,11 +195,11 @@ local function novaBarra(info: any): any
 		bloco(pai, lugar - 1, topo + A, 3, 1, FERRUGEM)
 		bloco(pai, lugar, topo + A, 1, 1, OURO)
 	end
-	bloco(pai, x, topo, L, A, Color3.fromHex("2B2118"))
-	bloco(pai, x, topo, L, 1, Color3.fromHex("1A130E")) -- sombra da moldura
+	bloco(pai, x - RAIZ, topo, L + RAIZ, A, Color3.fromHex("2B2118"))
+	bloco(pai, x - RAIZ, topo, L + RAIZ, 1, Color3.fromHex("1A130E")) -- sombra da moldura
 
-	local perdido = bloco(pai, x, topo, 0, A, CLARO)
-	local cheia = bloco(pai, x, topo, 0, A, CLARO)
+	local perdido = bloco(pai, x - RAIZ, topo, 0, A, CLARO)
+	local cheia = bloco(pai, x - RAIZ, topo, 0, A, CLARO)
 	local luz = quadro(cheia, "Luz", UDim2.new(), UDim2.new(1, 0, 0, 1), CLARO)
 	local sombra = quadro(cheia, "Sombra", UDim2.new(0, 0, 1, -1), UDim2.new(1, 0, 0, 1), CLARO)
 	local ponta = quadro(cheia, "Ponta", UDim2.new(1, -1, 0, 0), UDim2.new(0, 1, 1, 0), CLARO)
@@ -242,7 +243,7 @@ local function novaBarra(info: any): any
 
 	-- Sempre em quadradinhos inteiros; com um fio de vida ainda aparece um
 	local function medir(fracao: number): UDim2
-		local n = if fracao > 0.001 then math.max(math.round(fracao * L), 1) else 0
+		local n = if fracao > 0.001 then RAIZ + math.max(math.round(fracao * L), 1) else 0
 		return UDim2.fromOffset(n, A)
 	end
 
