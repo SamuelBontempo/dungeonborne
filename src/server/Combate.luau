@@ -9,6 +9,7 @@ local CustosVigor = require(ReplicatedStorage:WaitForChild("CustosVigor")) :: an
 local Andamentos = require(script.Parent:WaitForChild("Andamentos")) :: any
 local InventarioService = require(script.Parent:WaitForChild("InventarioService")) :: any
 local Lutador = require(script.Parent:WaitForChild("Lutador"))
+local VidaService = require(script.Parent:WaitForChild("VidaService")) :: any
 local VigorService = require(script.Parent:WaitForChild("VigorService")) :: any
 
 local Combate = {}
@@ -60,6 +61,7 @@ function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: 
 	if jogador and jogador:GetAttribute("NoMenu") then
 		return 0, "Nada" -- ainda no menu inicial
 	end
+	VidaService.lutou(jogador)
 	local resultado: Resultado = "Normal"
 	if Combate.bloqueia(alvo, origem) then
 		local aguentou = pesado or pagarBloqueio(jogador, dano)

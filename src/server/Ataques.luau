@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Andamentos = require(script.Parent:WaitForChild("Andamentos")) :: any
 local Combate = require(script.Parent:WaitForChild("Combate")) :: any
 local Lutador = require(script.Parent:WaitForChild("Lutador"))
+local VidaService = require(script.Parent:WaitForChild("VidaService")) :: any
 local VigorService = require(script.Parent:WaitForChild("VigorService")) :: any
 local Cadencia = require(ReplicatedStorage:WaitForChild("Cadencia")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
@@ -154,6 +155,7 @@ function Ataques.acertar(jogador: Quem, personagem: Model, tocado: any, ponto: a
 	if resultado == "Nada" then
 		return
 	end
+	VidaService.lutou(jogador)
 	local vitima = Lutador.de(alvo)
 	if vitima and folegos[vitima] and resultado == "Normal" then
 		Cadencia.interromper(folegos[vitima])

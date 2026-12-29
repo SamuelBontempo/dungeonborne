@@ -15,6 +15,7 @@ local Passo = require(script.Parent:WaitForChild("Passo")) :: any
 local Rastro = require(script.Parent:WaitForChild("Rastro"))
 local BrilhoEspada = require(script.Parent:WaitForChild("BrilhoEspada")) :: any
 local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
+local Ferido = require(script.Parent:WaitForChild("Ferido")) :: any
 
 local Saque = {}
 
@@ -401,6 +402,7 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 	local corpo = if estado.punhos then comPunhos(estado, pose, mov) else comEspada(estado, pose, mov)
 	local poses = if estado.punhos then PosesPunhos else PosesEspada
 	local parado = (1 - mov.andando) * (1 - mov.noAr)
+	Ferido.guarda(personagem, corpo, parado, estado.guarda.valor, mov.andando, mov.noAr, estado.punhos)
 
 	local bloqueio = estado.bloqueio.valor
 	if math.abs(bloqueio) > 0.001 then
@@ -411,6 +413,7 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 		-- A cabeça continua olhando reto por cima da lâmina ou dos punhos
 		corpo.headX = lerp(corpo.headX, -(corpo.pitch + corpo.chestX) * 0.8, bloqueio)
 		corpo.headY = lerp(corpo.headY, -(corpo.yaw + corpo.chestY) * 0.95, bloqueio)
+		Ferido.bloqueio(personagem, corpo, bloqueio)
 	end
 
 	-- Golpe bloqueado: os braços cedem e o tronco vai para trás
@@ -431,6 +434,7 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 		local ar = mov.noAr
 		local livre = if ar > 0.01 then table.clone(corpo) else nil
 		misturar(corpo, Golpe.pose(personagem, estado.ultimo or corpo), golpe)
+		Ferido.golpe(personagem, corpo, golpe, estado.punhos)
 		if livre then
 			for _, campo in { "hop", "crouch", "legXR", "legXL", "legZR", "legZL", "liftR", "liftL" } do
 				corpo[campo] = lerp(corpo[campo], livre[campo], ar)
@@ -465,6 +469,7 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 			passo.armZR = lerp(passo.armZR, 20, estado.leva)
 			daVez = lerp(daVez, peso, estado.leva)
 		end
+		Ferido.passo(personagem, passo, instante, 1)
 		misturar(corpo, passo, peso, daVez)
 	end
 	estado.ultimo = corpo

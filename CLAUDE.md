@@ -104,6 +104,13 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - Zerou = ofegante por 4 s (pedido do Samuel): so da para andar. Comeca quando a acao que gastou o resto termina. O servidor poe o Attribute `Ofegante` no personagem; `src/client/Ofegante.luau` faz a pose (respiracao, espada apoiada no chao), `Cansaco.client.luau` as laterais amarelas da tela e trava o pulo, e o Hud pinta a barra de vermelho. Comando novo que nao seja andar pergunta a `Vigor.pode()` ou `Vigor.ofegante()`.
 - Intencao do Samuel: administrar o SP e o centro da luta, e subir SP deve ser um must-have. Gasto pesado no comeco do jogo, sem ficar injogavel. Ainda nao ha como distribuir pontos de status.
 
+### Pouca vida (ferido) e regeneracao
+- Pedido do Samuel: com pouca vida a tela fica com as bordas vermelhas e todas as animacoes ganham uma pequena variacao ferida. Limite: 30% (`Ferido.VIDA`). Vale tambem para os inimigos.
+- `src/client/Ferido.luau`: so pesa as poses que ja existem (mao esquerda no ferimento, corpo curvado, manca da perna esquerda, guarda baixa). `Animacoes` e `Saque` chamam cada parte antes do `lembrar`. Animacao nova: se fizer sentido, uma funcao la. No golpe so muda a cabeca e o braco livre, para o alcance continuar igual.
+- `src/client/PoucaVida.client.luau`: as bordas da tela. `src/client/BordasTela.luau` desenha qualquer aviso nas beiradas (o amarelo do Cansaco usa tambem).
+- `src/server/VidaService.luau`: a vida volta 1% por segundo so fora de combate; em combate, nada (pedido do Samuel: no futuro so com pocoes e magias). Combate = levou ou acertou golpe ha menos de 8 s, ou um inimigo esta atras dele. Golpe ou perigo novo que nao passe pelo Combate chama `VidaService.lutou(jogador)`.
+- `src/character/Health.server.luau` e vazio de proposito: desliga a regeneracao padrao do Roblox. Nao apagar.
+
 ### Trava de mira (Ctrl)
 - `src/client/Trava.client.luau`: Ctrl liga e desliga. Prende o mouse no centro, leva a camera para o ombro direito e vira o personagem para a mira. Substitui o Shift Lock do Roblox (o Shift e a corrida, e o original depende de uma opcao do jogador).
 - `src/client/IconeMira.luau`: o icone, um losango pequeno (14 px em 1080p) com um ponto no meio, desenhado em Frames. O Samuel pediu discreto: nao aumentar.
