@@ -337,35 +337,38 @@ end
 -- run: 0 = andando, 1 = correndo (qualquer valor no meio funciona)
 local function movePose(p, phase, run, forward, side, scale, solidLegs)
 	local style = CONFIG.Balanco
-	local duty = lerp(0.58, 0.37, run)
-	local swing = lerp(32, 45, run) * style
+	local duty = lerp(0.54, 0.31, run) -- parte do ciclo com o pé no chão; alta demais, ele patina
+	local swing = lerp(34, 45, run) * style
 	local sideways = abs(side)
 
 	for _, s in { 1, -1 } do
 		local suffix = if s == 1 then "R" else "L"
 		local legPhase = if s == 1 then phase else phase + pi
 		local reach, air, kick, support = legCycle(legPhase, duty)
-		local angle = reach * swing + lerp(1, 4, run) + air * lerp(4, 16, run)
+		local angle = reach * swing + lerp(1, -2, run) + air * lerp(4, 14, run)
 
 		p["legX" .. suffix] = angle * forward
 		-- De lado as pernas abrem e fecham em vez de cruzarem uma na outra
 		p["legZ" .. suffix] = angle * side * s * 0.6 + lerp(1.5, 0.5, run) + sideways * 7
 		p["knee" .. suffix] = lerp(5, 14, run) + kick * lerp(46, 98, run) + support * lerp(5, 20, run)
-		local footHeight = air * lerp(0.2, 0.5, run) * scale * style
+		local footHeight = air * lerp(0.2, 0.4, run) * scale * style
 		p["lift" .. suffix] = footHeight
 		p["foot" .. suffix] = if solidLegs then footHeight else 0
 
-		-- Braço oposto à perna, um tiquinho atrasado para não parecer robô
-		local armSwing = cos(legPhase + pi - lerp(0.42, 0.3, run))
-		local armAmount = lerp(30, 62, run) * style * lerp(1, 0.45, sideways)
-		p["armX" .. suffix] = armSwing * armAmount * lerp(-0.6, 1, smoothstep(-0.5, 0.2, forward)) + lerp(2, 6, run)
+		-- Braço oposto à perna, um tiquinho atrasado para não parecer robô. Correndo a perna já abriu
+		-- tudo no ar, antes de o pé tocar o chão, e o braço chega junto com ela
+		local armSwing = cos(legPhase + pi - lerp(0.42, -0.12, run))
+		local armAmount = lerp(30, 48, run) * style * lerp(1, 0.45, sideways)
+		p["armX" .. suffix] = armSwing * armAmount * lerp(-0.6, 1, smoothstep(-0.5, 0.2, forward))
+			-- O tronco deita para a frente e joga os braços para trás: o centro do balanço compensa
+			+ lerp(2, 6 + 16 * max(forward, 0), run)
 		p["armZ" .. suffix] = lerp(5, 11, run) + armSwing ^ 2 * lerp(1, 5, run) + sideways * 6
 		-- Na frente o braço fecha em direção ao peito
 		p["armY" .. suffix] = s * ((1 + armSwing) / 2) ^ 2 * lerp(6, 20, run)
 		p["elbow" .. suffix] = lerp(16, 78, run) + armSwing * lerp(11, 20, run)
 	end
 
-	local stride = cos(phase - 0.12) -- 1 = perna direita na frente
+	local stride = cos(phase - lerp(0.12, -0.2, run)) -- 1 = perna direita na frente
 	local weightSide = sin(phase - 0.12) -- 1 = peso na perna direita
 	local step = cos(2 * (phase - pi * (duty + 0.5))) -- 1 = no ar, -1 = no meio do apoio
 
@@ -381,10 +384,10 @@ local function movePose(p, phase, run, forward, side, scale, solidLegs)
 
 	local lean = CONFIG.Inclinacao
 	p.pitch = (lerp(-1.5, -7, run) + step * lerp(0.4, 1.5, run)) * forward * lean
-	p.yaw = stride * lerp(5, 8, run) * forward
+	p.yaw = stride * lerp(5, 7, run) * forward
 	p.roll = weightSide * lerp(-2.2, -2.8, run) - side * lerp(2, 7, run) * lean
 	p.chestX = (lerp(-2, -10, run) - step * lerp(0.6, 2.2, run)) * forward * lean
-	p.chestY = -stride * lerp(13, 23, run) * forward * style
+	p.chestY = -stride * lerp(13, 18, run) * forward * style
 	p.chestZ = weightSide * lerp(3.4, 4.5, run)
 
 	-- A cabeça segura o olhar na frente e balança com atraso
@@ -832,13 +835,17 @@ local function step(self, dt)
 	local leanAmount = (1 - roll) * (if stepTime then 1 - Passo.peso(stepTime) else 1)
 		* (1 - Golpe.peso(character))
 	local leanX, leanZ = self.leanX * leanAmount, self.leanZ * leanAmount
-	pose.crouch += math.clamp(squash, 0, 0.32)
-	pose.chestX += leanX * 0.6 - max(squash, 0) * 45
+	pose.chestX += leanX * 0.6
 	pose.pitch += leanX * 0.4
-	pose.headX += -leanX * 0.6 + max(squash, 0) * 22
+	pose.headX -= leanX * 0.6
 	pose.roll += leanZ * 0.5
 	pose.chestZ += leanZ * 0.5
 	pose.headZ -= leanZ * 0.55
+	-- O próximo golpe ou passo nasce daqui; as camadas de baixo continuam por cima dele
+	Saque.lembrar(character, pose)
+	pose.crouch += math.clamp(squash, 0, 0.32)
+	pose.chestX -= max(squash, 0) * 45
+	pose.headX += max(squash, 0) * 22
 	pose.armZR += max(squash, 0) * 90
 	pose.armZL += max(squash, 0) * 90
 

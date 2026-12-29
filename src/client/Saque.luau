@@ -10,6 +10,7 @@ local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local Porte = require(script.Parent:WaitForChild("Porte")) :: any
 local PosesEspada = require(script.Parent:WaitForChild("PosesEspada")) :: any
 local PosesPunhos = require(script.Parent:WaitForChild("PosesPunhos")) :: any
+local Quadros = require(script.Parent:WaitForChild("Quadros")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
 local Rastro = require(script.Parent:WaitForChild("Rastro"))
 local BrilhoEspada = require(script.Parent:WaitForChild("BrilhoEspada")) :: any
@@ -36,6 +37,7 @@ local PASSOU = 0.66 -- fim do arco do saque, com o braço aberto
 
 -- Mão a 0.72 do centro do braço. Sem giro no punho a lâmina aponta para a frente do braço
 -- (-Z), com o fio para cima e para baixo
+local ENTRA_PASSO, ENTRA_BRACOS = 0.3, 0.45 -- parte do passo em que o corpo ainda larga a pose de antes
 local SOLTA_LEVA = 0.3 -- segundos que a espada ainda fica para trás depois do passo
 local PONTA = 3.5 -- altura da ponta da lâmina, a partir do cabo
 local PUNHO = 1 -- do centro do braço à mão fechada
@@ -63,6 +65,7 @@ type Estado = {
 	arrasto: Mola, -- a lâmina, que vai atrás do braço
 	alerta: Mola, -- andando de lado ou de costas: a espada fica entre o corpo e o adversário
 	noPasso: boolean, -- estava no meio de um passo no quadro anterior
+	antesDoPasso: Pose?, -- corpo no quadro em que o passo começou
 	leva: number, -- 0 a 1: passo que saiu da corrida e leva a espada para trás do corpo
 	soltaLeva: number, -- segundos até a corrida reassumir a espada depois do passo
 	embalo: number, -- balanço do braço direito, atrasado: é o que move a ponta da espada
@@ -294,8 +297,8 @@ local function comPunhos(estado: Estado, pose: Pose, mov: Movimento): Pose
 	-- Andando a guarda acompanha os passos, um pouco mais baixa. Correndo os braços bombeiam curtos,
 	-- como de quem corre com os cotovelos dobrados
 	local solto = estado.embalo -- balanço do braço direito; o esquerdo faz o contrário
-	corpo.armXR = lerp(guarda.armXR - 10 + solto * 0.14, 34 + pose.armXR * 0.8, corre) - estado.quique * 26
-	corpo.armXL = lerp(guarda.armXL - 8 - solto * 0.14, 34 + pose.armXL * 0.8, corre) - estado.quique * 26
+	corpo.armXR = lerp(guarda.armXR - 10 + solto * 0.14, 21 + pose.armXR * 0.8, corre) - estado.quique * 26
+	corpo.armXL = lerp(guarda.armXL - 8 - solto * 0.14, 21 + pose.armXL * 0.8, corre) - estado.quique * 26
 	corpo.armYR = lerp(guarda.armYR - 6, 12, corre)
 	corpo.armYL = lerp(guarda.armYL - 14, -12, corre)
 	corpo.armZR, corpo.armZL = lerp(2, 8, corre), lerp(2, 8, corre)
@@ -344,7 +347,7 @@ local function comEspada(estado: Estado, pose: Pose, mov: Movimento): Pose
 	-- o braço abre e recua, e a lâmina varre baixo por fora da perna, sempre atrás dele
 	local abre = math.sin(math.pi * math.clamp(tras, 0, 1))
 	local varre = math.sin(math.pi * math.clamp(arrasto, 0, 1))
-	corpo.armXR = lerp(9, -24, tras) + pose.armXR * lerp(0.5, 0.34, tras)
+	corpo.armXR = lerp(9, -30, tras) + pose.armXR * lerp(0.5, 0.42, tras)
 	corpo.armYR = -14 * abre
 	corpo.armZR = lerp(8, 17, tras) + 20 * abre
 	corpo.laminaX = -20 - 6 * varre + estado.embalo * lerp(0.3, -0.16, arrasto)
@@ -435,12 +438,21 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 
 	local instante = Passo.instante(personagem)
 	if instante then
+		-- O passo nasce do corpo como ele estava. Sem isto o fim do golpe ou da corrida se desfaz ao
+		-- mesmo tempo em que o passo entra, e braços e pernas pulam de lugar
+		local antes = estado.antesDoPasso
+		if antes and instante < ENTRA_BRACOS then
+			local solta, bracos = Quadros.suave(0, ENTRA_PASSO, instante), Quadros.suave(0, ENTRA_BRACOS, instante)
+			for campo, valor in antes do
+				corpo[campo] = lerp(valor, corpo[campo] or valor, if dosBracos[campo] then bracos else solta)
+			end
+		end
 		-- Saindo da corrida, a espada vem de trás para a frente durante o passo, não de uma vez
 		local peso = Passo.peso(instante)
-		-- A espada entra no passo um pouco depois das pernas, sem estalo
-		local entra = math.clamp(instante / 0.3, 0, 1)
+		-- Braços e espada entram no passo um pouco depois das pernas, sem estalo
+		local entra = Quadros.suave(0, ENTRA_BRACOS, instante)
 		local arrasto = if estado.punhos then 0 else math.clamp(estado.arrasto.valor, 0, 1)
-		local daVez = peso * (1 - arrasto) * entra * entra * (3 - 2 * entra)
+		local daVez = peso * (1 - arrasto) * entra
 		local passo = Passo.pose(personagem, instante, estado.punhos)
 		if estado.leva > 0 and not estado.punhos then
 			-- Para a frente vindo da corrida, só o resto do corpo dá o passo: a espada vai no embalo
@@ -511,6 +523,7 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 	-- corrida e voltaria. Vale até a corrida reassumir
 	local noPasso = Passo.instante(personagem) ~= nil
 	if noPasso and not estado.noPasso then
+		estado.antesDoPasso = estado.ultimo
 		estado.leva = math.clamp(estado.tras.valor, 0, 1) * math.clamp((Passo.frente(personagem) - 0.1) / 0.5, 0, 1)
 		estado.soltaLeva = SOLTA_LEVA
 	elseif not noPasso and estado.leva > 0 then
@@ -617,6 +630,17 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 	local x = lerp(corpo.laminaX, 0, mov.rolando)
 	local y = lerp(corpo.laminaY, -90, mov.rolando)
 	return CFrame.fromEulerAnglesYXZ(math.rad(x), math.rad(y), math.rad(corpo.laminaZ * entrou * (1 - mov.rolando)))
+end
+
+-- O corpo como apareceu na tela, já com o cansaço e a inclinação que entram depois de aplicar(): quem
+-- ataca ainda ofegante sai da pose curvada, não de uma guarda que ninguém viu
+function Saque.lembrar(personagem: Model, pose: Pose)
+	local ultimo = estadoDe(personagem).ultimo
+	if ultimo then
+		for campo in ultimo do
+			ultimo[campo] = pose[campo] or ultimo[campo]
+		end
+	end
 end
 
 -- Encaixa a arma e a bainha. "braco" (direito) e "tronco" são as posições deles no espaço do

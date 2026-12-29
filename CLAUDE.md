@@ -39,6 +39,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `src/client/Corrida.client.luau`: Shift alterna andar e correr. O Shift Lock foi desligado por usar a mesma tecla. Correr gasta SP; quando zera, o personagem volta a andar.
 - Sem junta de tornozelo (removida a pedido do Samuel). O codigo aceita cotovelo e joelho, mas o personagem R6 atual nao tem.
 - Velocidade, giro e contato com o chao sao filtrados para reduzir tremidas. No R6 a altura do tronco segue uma onda suave por passo e a perna desliza no quadril para o pe ficar no chao (conferido no Play em 28/12/2026).
+- Corrida revista em 29/12/2026 (comentario no DevLog): o braco vai mais para a frente que para tras, chega ao extremo junto com a perna, e o pe fica no chao so o tempo que a perna alcanca (`duty` no movePose), senao patina.
 - O personagem comeca andando. Com o menu inicial aberto a velocidade e 0 e as teclas nao valem: quem le tecla pergunta a `src/client/MenuInicial.luau`.
 
 ### Dash (rolamento no Q)
@@ -76,7 +77,9 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - Sem a trava de mira, o pesado sai ao soltar um clique rapido, porque segurar o direito gira a camera.
 - `src/shared/Golpes.luau`: tempos, dano e impulso de cada golpe (cliente e servidor leem daqui). `src/client/PosesGolpe.luau`: quadros. `src/client/Golpe.luau`: golpe e instante de cada personagem. `src/client/Ataque.client.luau`: cliques, ordem do combo, impulso e acerto (varre o caminho da lamina de verdade). `src/server/AtaqueHandler.server.luau`: confere e da o dano.
 - Golpe nao tem quadro em t = 0: ele parte da pose do quadro anterior, por isso emenda em qualquer coisa. Golpe novo = uma entrada em Golpes e outra em PosesGolpe.
-- O clique fica guardado por 0.35 s. Depois do `impacto` o dash corta o golpe; depois de `solta`, andar e bloquear tambem.
+- Golpe e passo nascem do corpo que estava na tela (`Saque.lembrar`, `antesDoPasso`). Camada nova que mude a pose depois do `Saque.aplicar` entra antes do `lembrar`, senao o proximo golpe da um estalo.
+- O servidor ve quem ataca atrasado: distancia (`DEFASAGEM`) e abertura (`RECUO_ABERTURA`) do AtaqueHandler descontam isso. O dash cancela o golpe tambem no servidor (`Andamentos.cancelar`) e devolve o SP se ele mal tinha comecado.
+- O clique fica guardado por 0.4 s, e enquanto o passo ou a pausa do combo o seguram. Depois do `impacto` o dash corta o golpe; depois de `solta`, andar e bloquear tambem.
 - Reacoes: `Reacao.luau` (tranco em quem apanha, Attributes `Atingido`, `AtingidoDe`, `AtingidoForte`), `Quebrada` em PosesGolpe (defesa quebrada, Attribute `DefesaQuebrada`), `Impactos.luau` (lascas, clarao, tranco da camera, balanco dos bonecos).
 - `src/server/BonecosTreino.server.luau`: dois bonecos perto do spawn, um deles com escudo. Qualquer Model com Humanoid e HumanoidRootPart ja pode apanhar.
 

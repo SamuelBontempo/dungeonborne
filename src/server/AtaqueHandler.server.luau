@@ -14,6 +14,7 @@ local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
 local ALCANCE = 5.2 -- do centro do corpo à ponta da espada
 local ALCANCE_PUNHO = 3.4 -- e ao punho esticado
 local FOLGA = 5 -- studs a mais, pelo atraso da rede com os dois em movimento
+local RECUO_ABERTURA = 3 -- studs: o cone do acerto nasce atrás do corpo, pelo mesmo atraso
 local DEFASAGEM = 0.3 -- segundos: num golpe com impulso, a posição que o servidor vê está atrasada
 local FOLGA_CADENCIA = 0.15 -- segundos que a pausa entre golpes perdoa pela rede
 local ATRASO = 0.4 -- segundos a mais para o aviso do acerto chegar
@@ -49,12 +50,13 @@ local function comecar(jogador: Player, personagem: Model, id: any, frente: any,
 	local decorrido = if anterior then agora - anterior.inicio else 0
 	local noComeco = golpe.dePasso and anterior and next(anterior.atingidos) == nil
 		and decorrido < anterior.golpe.impacto[1] + 0.1
-	if anterior and not noComeco and decorrido < anterior.golpe.impacto[2] - 0.08 then
+	-- O que o dash já cortou não segura o próximo
+	if anterior and not anterior.cancelado and not noComeco and decorrido < anterior.golpe.impacto[2] - 0.08 then
 		return
 	end
 	local folego = folegos[jogador] or Cadencia.novo()
 	folegos[jogador] = folego
-	if noComeco then
+	if noComeco or (anterior and anterior.desfeito) then
 		Cadencia.desfazer(folego)
 		VigorService.devolver(jogador, anterior.vigor)
 		anterior.vigor = 0
@@ -127,7 +129,11 @@ local function acertar(jogador: Player, personagem: Model, tocado: any, ponto: a
 	if plano.Magnitude > limite or math.abs(ate.Y) > ALCANCE + FOLGA then
 		return
 	end
-	if plano.Magnitude > 3 and plano.Unit:Dot(root.CFrame.LookVector) < math.cos(math.rad(golpe.abertura)) then
+	-- Quem avança passa do alvo no servidor antes ou depois do que viu na tela: medido do próprio corpo,
+	-- um corte certeiro de perto pareceria dado de costas
+	local olhar = root.CFrame.LookVector
+	local desde = plano + olhar * (RECUO_ABERTURA + math.abs(golpe.avanco[3]) * DEFASAGEM)
+	if plano.Magnitude > 3 and desde.Unit:Dot(olhar) < math.cos(math.rad(golpe.abertura)) then
 		return
 	end
 

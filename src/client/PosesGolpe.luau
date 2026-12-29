@@ -201,19 +201,19 @@ PosesGolpe.Estocada = {
 -- Um movimento só: o passo já está levando o corpo e a espada corta por cima do espaço que se
 -- abre. Os pés deslizam; não há segundo salto
 PosesGolpe.Recuo = {
-	q(0.1, { -- o braço abre para a direita enquanto o corpo sai
+	q(0.14, { -- o braço abre para a direita enquanto o corpo sai
 		pitch = -3, yaw = -10, chestX = -5, chestY = -20, headX = 8, headY = 28, crouch = 0.05, hop = 0.14,
 		legXL = 34, legXR = -36,
 		armXR = 82, armYR = -26, armZR = 6, armXL = 40, armYL = -8, armZL = 18,
 		laminaX = 6, laminaY = -62, laminaZ = -80,
 	}),
-	q(0.2, { -- lâmina esticada na direção do alvo, tronco por cima da perna da frente
+	q(0.23, { -- lâmina esticada na direção do alvo, tronco por cima da perna da frente
 		pitch = -11, yaw = 0, chestX = -9, chestY = 3, headX = 18, headY = -2, crouch = 0.09, hop = 0.06,
 		legXL = 40, legXR = -38,
 		armXR = 90, armYR = 2, armZR = 2, armXL = 12, armYL = 0, armZL = 30,
 		laminaX = 0, laminaY = 6, laminaZ = -86,
 	}),
-	q(0.33, { -- fim do arco, ainda deslizando na perna de trás
+	q(0.35, { -- fim do arco, ainda deslizando na perna de trás
 		pitch = -13, yaw = 6, chestX = -8, chestY = 24, headX = 19, headY = -28, crouch = 0.17,
 		legXL = 38, legXR = -36, legZR = 9,
 		armXR = 76, armYR = 38, armZR = 0, armXL = -8, armYL = 0, armZL = 36,
