@@ -26,7 +26,7 @@ local VISUAL = {
 	Shirt = "CrimsonLaced", Pants = "CharcoalWraps", Boots = "ShadowBoots",
 }
 
-local function montar(lugar: CFrame): (Model, Humanoid, BasePart, AlignOrientation)?
+local function montar(lugar: CFrame): (Model?, Humanoid?, BasePart?, AlignOrientation?)
 	local base = StarterPlayer:FindFirstChild("StarterCharacter")
 	local personagem = base and base:Clone() :: Model
 	local humanoid = personagem and personagem:FindFirstChildOfClass("Humanoid")
