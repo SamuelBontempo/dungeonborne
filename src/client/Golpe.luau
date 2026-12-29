@@ -31,9 +31,13 @@ type Dados = {
 	saiuEm: number?, -- os.clock() da piscada: o golpe vai sair
 	frente: number, -- para onde o golpe anda, visto pelo personagem: 1 = frente, -1 = trás
 	lado: number, -- 1 = direita, -1 = esquerda
+	lista: any?, -- quadros, quando não são os do id
 }
 
 local ativos: { [Model]: Dados } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Quem levou um golpe não ataca até este os.clock()
+local presoAte: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 -- Chamada quando o golpe de alguém acaba, por qualquer motivo
 Golpe.aoTerminar = nil :: ((personagem: Model) -> ())?
@@ -44,6 +48,31 @@ function Golpe.iniciar(personagem: Model, id: string, frente: number?, lado: num
 		ativos[personagem] = { id = id, golpe = golpe, inicio = os.clock(), congeladoAte = 0,
 			frente = frente or 1, lado = lado or 0 }
 	end
+end
+
+-- Levou um golpe: o que ele fazia acaba e o corpo cambaleia, partindo de onde estava. "defesa" é quando já dá
+-- para esquivar ou bloquear; frente e lado, para onde ele é empurrado. Sem "corpo" (no meio de um passo ou
+-- rolamento) a animação dele segue, só o ataque fica preso
+function Golpe.trancar(personagem: Model, tempo: number, defesa: number, frente: number, lado: number, punhos: boolean, corpo: boolean, torcido: number)
+	presoAte[personagem] = os.clock() + tempo
+	if not corpo then
+		return
+	end
+	local golpe = table.clone(Golpes.Tranco)
+	golpe.duracao, golpe.encadeia = tempo, tempo
+	golpe.solta, golpe.impacto = defesa, { defesa, defesa }
+	golpe.empurra = { frente, lado }
+	-- Alterna o lado, para dois golpes seguidos não parecerem o mesmo tranco. Cortado no meio de um golpe, com
+	-- o peito já torcido ("torcido", em graus), segue para o lado em que estava em vez de chicotear
+	local vezes = (personagem:GetAttribute("Atingido") :: number?) or 0
+	local esquerda = if math.abs(torcido) > 14 then torcido > 0 else vezes % 2 == 0
+	local nome = if esquerda then "TrancoL" else "TrancoR"
+	ativos[personagem] = { id = "Tranco", golpe = golpe, inicio = os.clock(), congeladoAte = 0, frente = 1, lado = 0,
+		lista = if punhos then PosesPunhos.GOLPES[nome] else PosesGolpe[nome] }
+end
+
+function Golpe.preso(personagem: Model): boolean
+	return os.clock() < (presoAte[personagem] or 0)
 end
 
 function Golpe.encerrar(personagem: Model)
@@ -234,7 +263,7 @@ function Golpe.pose(personagem: Model, partida: Pose): Pose
 	local dados = ativos[personagem]
 	local quadros = dados.quadros
 	if not quadros then
-		local lista = PosesGolpe[dados.id] or PosesPunhos.GOLPES[dados.id]
+		local lista = dados.lista or PosesGolpe[dados.id] or PosesPunhos.GOLPES[dados.id]
 		local primeira = lista[1].pose
 		local inicio: Pose = {}
 		for campo in primeira do

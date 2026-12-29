@@ -68,6 +68,7 @@ local passoFrenteAte = 0
 local folego = Cadencia.novo()
 local segurando = false -- botão do pesado apertado: o golpe carrega
 local avisouCheia = false
+local trancoVisto: any = nil -- o tranco que o corpo já assumiu
 
 --------------------------------------------------------------------------------
 -- Cliques
@@ -242,7 +243,8 @@ local function assumir(personagem: Model, humanoid: Humanoid, root: BasePart, id
 	local pedida: Vector3? = Giro.noPlano(humanoid.MoveDirection)
 	local frente = (Giro.noPlano(root.CFrame.LookVector) or -Vector3.zAxis) :: Vector3
 	local olhar, alvo = frente, nil :: BasePart?
-	if id ~= "Quebrada" then
+	local apanhou = id == "Quebrada" or id == "Tranco"
+	if not apanhou then
 		if Giro.pediu("Trava") then
 			olhar = Giro.daCamera() or frente
 			alvo = alvoPerto(personagem, root, olhar)
@@ -267,7 +269,7 @@ local function assumir(personagem: Model, humanoid: Humanoid, root: BasePart, id
 		-- O passo foi medido pelo corpo; o golpe pode ter virado para um alvo
 		local mundo = frente * passo.frente + frente:Cross(Vector3.yAxis) * passo.lado
 		frenteGolpe, lado = mundo:Dot(olhar :: Vector3), mundo:Dot(direita)
-	elseif id ~= "Quebrada" and not Golpes[id].dePasso then
+	elseif not apanhou and not Golpes[id].dePasso then
 		if pedida then
 			local pedidaCerta = pedida :: Vector3
 			frenteGolpe, lado = pedidaCerta:Dot(olhar :: Vector3), pedidaCerta:Dot(direita)
@@ -277,7 +279,7 @@ local function assumir(personagem: Model, humanoid: Humanoid, root: BasePart, id
 		end
 	end
 	local direcao = (olhar :: Vector3) * frenteGolpe + direita * lado
-	local entrada = if id == "Quebrada" then 0 else math.clamp(root.AssemblyLinearVelocity:Dot(direcao), 0, EMBALO)
+	local entrada = if apanhou then 0 else math.clamp(root.AssemblyLinearVelocity:Dot(direcao), 0, EMBALO)
 	controle = {
 		id = id, personagem = personagem, humanoid = humanoid, root = root,
 		olhar = olhar, forca = forca, alvo = alvo, atingidos = {},
@@ -319,14 +321,14 @@ local function passoLibera(personagem: Model, pesado: boolean): boolean
 	return k >= (if lado > 0 then SAI_FRENTE elseif lado < 0 then SAI_TRAS else SAI_LADO)
 end
 
--- O clique venceu? Enquanto o que segura o golpe é o passo ou a pausa do combo, ele continua valendo:
+-- O clique venceu? Enquanto o que segura o golpe é o passo, a pausa do combo ou o fim de um tranco, ele continua valendo:
 -- quem clicou na hora certa não pode ficar sem resposta
 local function venceu(atual: Pedido, personagem: Model, emGolpe: boolean): boolean
 	local agora = os.clock()
 	if agora <= atual.ate or not passoLibera(personagem, atual.pesado) then
 		return false
 	end
-	return emGolpe or Cadencia.pode(folego, atual.pesado, 0) or agora > atual.desde + MEMORIA_PAUSA
+	return emGolpe or (Cadencia.pode(folego, atual.pesado, 0) and not Golpe.preso(personagem)) or agora > atual.desde + MEMORIA_PAUSA
 end
 
 -- Qual golpe o clique vira
@@ -443,7 +445,7 @@ RunService:BindToRenderStep("Ataque", Enum.RenderPriority.Input.Value + 3, funct
 	if atual and venceu(atual, personagem, t ~= nil) then
 		pedido, atual = nil, nil
 	end
-	if atual and (not t or t >= golpe.encadeia) and Saque.pronta(personagem) and not humanoid.Sit
+	if atual and (not t or t >= golpe.encadeia) and not Golpe.preso(personagem) and Saque.pronta(personagem) and not humanoid.Sit
 		and Vigor.pode() and Cadencia.pode(folego, atual.pesado, 0) and passoLibera(personagem, atual.pesado) and not Rolamento.instante(personagem)
 		and humanoid:GetState() ~= Enum.HumanoidStateType.Climbing then
 		local novo = escolher(atual.pesado, personagem, humanoid, root, t ~= nil)
@@ -470,8 +472,18 @@ RunService:BindToRenderStep("Ataque", Enum.RenderPriority.Input.Value + 3, funct
 		assumir(personagem, humanoid, root, id)
 		proximo, pedido = nil, nil
 	end
+	-- Levou um golpe: idem. O combo recomeça e o corpo é empurrado para longe de quem bateu
+	if id == "Tranco" and golpe ~= trancoVisto then
+		trancoVisto = golpe
+		assumir(personagem, humanoid, root, id)
+		if controle then
+			controle.frente, controle.lado = golpe.empurra[1], golpe.empurra[2]
+		end
+		proximo, pedido, segurando = nil, nil, false
+		Cadencia.interromper(folego)
+	end
 	-- Passada a lâmina, andar corta o resto do golpe
-	if t >= golpe.solta and not pedido and humanoid.MoveDirection.Magnitude > 0.05 then
+	if id ~= "Tranco" and t >= golpe.solta and not pedido and humanoid.MoveDirection.Magnitude > 0.05 then
 		Golpe.encerrar(personagem)
 		evento:FireServer("Fim")
 		return

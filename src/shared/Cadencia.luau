@@ -49,6 +49,12 @@ function Cadencia.esticar(folego: Folego, resta: number)
 	folego.pesadoEm = folego.fim + DESCANSO_PESADO
 end
 
+-- Um golpe recebido interrompeu o combo: a contagem recomeça
+function Cadencia.interromper(folego: Folego)
+	folego.golpes = 0
+	folego.antes = nil
+end
+
 -- O golpe foi trocado por outro antes de a lâmina sair: não conta
 function Cadencia.desfazer(folego: Folego)
 	local antes = folego.antes

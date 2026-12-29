@@ -17,6 +17,7 @@ local FOLGA = 5 -- studs a mais, pelo atraso da rede com os dois em movimento
 local RECUO_ABERTURA = 3 -- studs: o cone do acerto nasce atrás do corpo, pelo mesmo atraso
 local DEFASAGEM = 0.3 -- segundos: num golpe com impulso, a posição que o servidor vê está atrasada
 local FOLGA_CADENCIA = 0.15 -- segundos que a pausa entre golpes perdoa pela rede
+local TROCA = 0.3 -- segundos: quem acertou antes de saber que tinha apanhado ainda acerta, os dois se cortam
 local ATRASO = 0.4 -- segundos a mais para o aviso do acerto chegar
 
 local evento = Instance.new("RemoteEvent")
@@ -41,7 +42,7 @@ end
 local function comecar(jogador: Player, personagem: Model, id: any, frente: any, lado: any)
 	local golpe = if type(id) == "string" then Golpes[id] else nil
 	if not golpe or golpe.dano <= 0 or golpe.reservado or personagem:GetAttribute("EspadaSacada") ~= true
-		or personagem:GetAttribute("Atordoado") == true
+		or personagem:GetAttribute("Atordoado") == true or Andamentos.trancado(jogador)
 		or (golpe.punho ~= nil) ~= (personagem:GetAttribute("Arma") == nil) then -- soco só sem arma
 		return
 	end
@@ -103,7 +104,10 @@ end
 local function acertar(jogador: Player, personagem: Model, tocado: any, ponto: any)
 	local andamento = Andamentos.de(jogador)
 	local root = personagem:FindFirstChild("HumanoidRootPart")
-	if not andamento or andamento.cancelado or not root or not root:IsA("BasePart") or personagem:GetAttribute("Atordoado") == true then
+	-- O golpe interrompido só vale para o que já vinha pela rede
+	local cortado = andamento and andamento.cancelado
+		and not (andamento.interrompidoEm and os.clock() - andamento.interrompidoEm < TROCA)
+	if not andamento or cortado or not root or not root:IsA("BasePart") or personagem:GetAttribute("Atordoado") == true then
 		return
 	end
 	if typeof(tocado) ~= "Instance" then
@@ -139,9 +143,13 @@ local function acertar(jogador: Player, personagem: Model, tocado: any, ponto: a
 
 	andamento.atingidos[alvo] = true
 	local vezes = 1 + ((golpe.cargaDano or 1) - 1) * andamento.carga
-	local dano, resultado = Combate.causarDano(alvo, math.round(golpe.dano * vezes), root.Position, golpe.pesado)
+	local dano, resultado = Combate.causarDano(alvo, math.round(golpe.dano * vezes), root.Position, golpe.pesado, golpe.tranco)
 	if resultado == "Nada" then
 		return
+	end
+	local vitima = Players:GetPlayerFromCharacter(alvo)
+	if vitima and folegos[vitima] and resultado == "Normal" then
+		Cadencia.interromper(folegos[vitima])
 	end
 	-- O ponto só serve para as faíscas: longe do alvo, usa o centro dele
 	local onde = rootAlvo.Position

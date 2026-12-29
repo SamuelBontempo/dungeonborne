@@ -1,6 +1,6 @@
 --!strict
 -- Andamentos: o golpe que cada jogador está dando, visto pelo servidor. O AtaqueHandler registra, o
--- DashHandler cancela (o dash corta o golpe) e o EspadaHandler consulta antes de deixar bloquear.
+-- Combate interrompe quando ele apanha, o DashHandler cancela (o dash corta o golpe) e o EspadaHandler consulta antes de deixar bloquear.
 
 local Players = game:GetService("Players")
 
@@ -15,11 +15,19 @@ export type Andamento = {
 	carregaDesde: number?,
 	carga: number, -- 0 a 1
 	cancelado: boolean?,
+	interrompidoEm: number?, -- quando um golpe recebido o cortou
 	desfeito: boolean?, -- mal tinha começado: não conta no fôlego
 	vigor: number, -- SP que ele gastou, para devolver se for trocado pelo golpe do passo
 }
 
+-- Quem levou um golpe: até quando não ataca e até quando não bloqueia
+type Tranco = { ate: number, defesaAte: number, seguidos: number }
+
+local DEFESA = 0.25 -- segundos até poder bloquear ou esquivar, do segundo golpe seguido em diante
+local SEGUIDO = 0.1 -- apanhar até este tempo depois do tranco ainda é a mesma sequência
+
 local andamentos: { [Player]: Andamento } = {}
+local trancos: { [Player]: Tranco } = {}
 
 local Andamentos = {}
 
@@ -50,6 +58,34 @@ function Andamentos.cancelar(jogador: Player): number
 	return vigor
 end
 
+-- Levou um golpe: o ataque dele acaba aqui e o próximo só sai depois de "tempo". O primeiro golpe de uma
+-- sequência também segura a defesa até o fim, por isso o segundo entra; dali em diante dá para escapar.
+-- Devolve em quantos segundos a defesa volta
+function Andamentos.interromper(jogador: Player, tempo: number): number
+	local agora = os.clock()
+	local andamento, antes = andamentos[jogador], trancos[jogador]
+	if andamento and not andamento.cancelado then
+		andamento.cancelado = true
+		andamento.interrompidoEm = agora
+	end
+	local seguidos = if antes and agora < antes.ate + SEGUIDO then antes.seguidos + 1 else 1
+	local defesa = if seguidos > 1 then math.min(DEFESA, tempo) else tempo
+	trancos[jogador] = { ate = agora + tempo, defesaAte = agora + defesa, seguidos = seguidos }
+	return defesa
+end
+
+-- Ainda no tranco de um golpe recebido: não ataca
+function Andamentos.trancado(jogador: Player): boolean
+	local tranco = trancos[jogador]
+	return tranco ~= nil and os.clock() < tranco.ate - FOLGA
+end
+
+-- Segundos até poder bloquear: o golpe solta o corpo ou o tranco passa
+function Andamentos.ateDefender(jogador: Player): number
+	local tranco = trancos[jogador]
+	return math.max(Andamentos.falta(jogador), if tranco then tranco.defesaAte - FOLGA - os.clock() else 0)
+end
+
 -- Segundos até o golpe soltar o corpo; 0 = livre
 function Andamentos.falta(jogador: Player): number
 	local andamento = andamentos[jogador]
@@ -64,6 +100,7 @@ end
 
 Players.PlayerRemoving:Connect(function(jogador)
 	andamentos[jogador] = nil
+	trancos[jogador] = nil
 end)
 
 return Andamentos

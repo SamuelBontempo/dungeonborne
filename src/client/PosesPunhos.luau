@@ -228,4 +228,33 @@ GOLPES.SocoPesado = {
 	q(1, {}),
 }
 
+-- Levou um golpe: a guarda abre de um lado e o corpo dobra; logo os punhos voltam para o rosto
+GOLPES.TrancoR = {
+	q(0.22, {
+		pitch = 3, yaw = -12, chestX = 5, chestY = -20, headX = 6, headY = 14, headZ = -6, crouch = 0.12,
+		legXL = 22, legXR = -28, liftL = 0.05,
+		armXR = 74, armYR = -12, armZR = 20, armXL = 92, armYL = 16, armZL = 14,
+	}),
+	q(0.55, {
+		pitch = -8, yaw = -10, chestX = -8, chestY = -12, headX = 10, headY = 14, headZ = -2, crouch = 0.18,
+		legXL = 24, legXR = -28,
+		armXR = 104, armYR = 4, armZR = 10, armXL = 108, armYL = 10, armZL = 8,
+	}),
+	q(1, {}),
+}
+
+GOLPES.TrancoL = {
+	q(0.22, {
+		pitch = 2, yaw = 4, chestX = 3, chestY = 20, headX = 8, headY = -16, headZ = 6, crouch = 0.12,
+		legXL = 18, legXR = -30, liftL = 0.05,
+		armXR = 96, armYR = 14, armZR = 10, armXL = 62, armYL = -8, armZL = 24,
+	}),
+	q(0.55, {
+		pitch = -8, yaw = -4, chestX = -8, chestY = 8, headX = 10, headY = -4, headZ = 2, crouch = 0.18,
+		legXL = 22, legXR = -28,
+		armXR = 110, armYR = 12, armZR = 8, armXL = 96, armYL = 0, armZL = 12,
+	}),
+	q(1, {}),
+}
+
 return PosesPunhos
