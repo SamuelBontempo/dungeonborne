@@ -19,21 +19,22 @@ local GUARDA: Pose = {
 	chestX = -5, chestY = -12, chestZ = 0,
 	headX = 9, headY = 26, headZ = 0,
 	legXR = -22, legXL = 20, legZR = 8, legZL = 6, liftR = 0, liftL = 0, footR = 0, footL = 0,
-	armXR = 138, armYR = 38, armZR = 0, puxaR = -0.08,
-	armXL = 130, armYL = 4, armZL = 0, puxaL = -0.02,
+	armXR = 126, armYR = 40, armZR = 0, puxaR = -0.08,
+	armXL = 123, armYL = 8, armZL = 0, puxaL = -0.02,
 	laminaX = 0, laminaY = 0, laminaZ = 0, -- não há lâmina; o Golpe espera os campos
 }
 PosesPunhos.GUARDA = GUARDA
 
--- Bloqueio: braços cruzados na frente do rosto, o direito por cima, queixo para baixo
+-- Bloqueio: braços cruzados na frente do rosto, o direito por cima, corpo encolhido atrás deles.
+-- Precisa ser bem diferente da guarda: é assim que se vê, de longe e de costas, que ele bloqueou
 PosesPunhos.BLOQUEIO_CIMA = {
-	chestX = -6, chestY = 0, chestZ = 0, headZ = 0,
-	armXR = 142, armYR = 42, armZR = -4, puxaR = -0.28,
-	armXL = 126, armYL = -40, armZL = -4, puxaL = -0.28,
+	chestX = -10, chestY = 0, chestZ = 0, headZ = 0,
+	armXR = 141, armYR = 60, armZR = 0, puxaR = -0.42,
+	armXL = 121, armYL = -58, armZL = 0, puxaL = -0.42,
 } :: Pose
 PosesPunhos.BLOQUEIO_BASE = {
-	hop = 0.07, crouch = 0.15, pitch = -8, yaw = -6, roll = 0,
-	legXR = -27, legXL = 24, legZR = 9, legZL = 7,
+	hop = 0.05, crouch = 0.21, pitch = -8, yaw = -4, roll = 0,
+	legXR = -31, legXL = 27, legZR = 10, legZL = 8,
 } :: Pose
 
 local function guardaCom(mudancas: Pose): Pose
