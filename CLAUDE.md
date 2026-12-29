@@ -146,7 +146,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - O InventarioService publica o total nos Attributes `Armadura_<efeito>` do Player. Quem usa pergunta `Armadura.efeito(quem, id)` (0 sem armadura) ou `Armadura.vezes(quem, id)` (1 sem armadura). Um inimigo de armadura recebe os mesmos com `Armadura.publicar(modelo, itens)`.
 - O golpe nunca fica mais lento com o peso. Porcentagens iguais em todo nivel; o que cresce com o nivel da armadura e a `vida` do item (+5 no conjunto de nivel 1, uns +40 no 100). Forca so sera requisito da pesada: nao alivia o peso.
 - Item de armadura = entrada em Itens com `classe` ("Leve", "Media", "Pesada") e `vida`, mais o modelo em Equipamentos. Mudou numero: rodar as lutas simuladas de novo (nenhum confronto passava de 55%).
-- Nivel 1, com a cara da Espada de Madeira: linho de aprendiz (leve), couro cru (media), tabuas e corda (pesada).
+- Nivel 1, com a cara da Espada de Madeira: manto e capuz de la azul sobre linho (leve), couro cru com la (media), tabuas e corda (pesada). O Samuel achou feia a primeira versao da leve, toda de linho claro: um tecido so do pe a cabeca vira pijama; separar em camadas e cores.
 - Os modelos das armaduras saem de um gerador em Python nos arquivos do projeto (armaduras/modelos/gera.py). Tecido fica mais claro no jogo que no menu: usar cor um pouco mais escura.
 - Pecas vestem por cima das camisas (ate 0.62 na frente do Torso e 0.57 nos bracos). A cabeca gira na corrida: nada da cabeca abaixo de -0.38 atras, e gola do Torso ate Y 1.12.
 
