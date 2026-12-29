@@ -114,12 +114,13 @@ function Inventario.mover(dados: Dados, de: any, para: any): boolean
 	return true
 end
 
--- Equipa o item da posição "i"; o que estava equipado volta para a mochila
-function Inventario.equipar(dados: Dados, i: any): boolean
+-- Equipa o item da posição "i"; o que estava equipado volta para a mochila. "pode" recusa o item que o jogador
+-- ainda não consegue usar (Status)
+function Inventario.equipar(dados: Dados, i: any, pode: ((id: string) -> boolean)?): boolean
 	local pilha = posicaoValida(i) and dados.mochila[i]
 	local item = pilha and Itens.obter(pilha.id)
 	local espaco = item and item.espaco
-	if not pilha or not espaco then
+	if not pilha or not espaco or (pode and not pode(pilha.id)) then
 		return false
 	end
 	local anterior = dados.equipados[espaco]
@@ -137,7 +138,7 @@ end
 
 -- Guarda o que está equipado: na posição "i", se vier uma, ou na primeira vazia. Se em "i" houver
 -- outro item do mesmo espaço, os dois trocam
-function Inventario.desequipar(dados: Dados, espaco: any, i: any?): boolean
+function Inventario.desequipar(dados: Dados, espaco: any, i: any?, pode: ((id: string) -> boolean)?): boolean
 	local id = if type(espaco) == "string" then dados.equipados[espaco] else nil
 	if not id then
 		return false
@@ -149,7 +150,7 @@ function Inventario.desequipar(dados: Dados, espaco: any, i: any?): boolean
 		local ocupante = dados.mochila[i]
 		if ocupante then
 			local item = Itens.obter(ocupante.id)
-			return item ~= nil and item.espaco == espaco and Inventario.equipar(dados, i)
+			return item ~= nil and item.espaco == espaco and Inventario.equipar(dados, i, pode)
 		end
 		dados.mochila[i] = { id = id, n = 1 }
 	elseif Inventario.adicionar(dados, id) > 0 then

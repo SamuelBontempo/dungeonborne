@@ -12,6 +12,8 @@ local Aparencia = require(ReplicatedStorage:WaitForChild("CharacterAppearanceMod
 local Inventario = require(ReplicatedStorage:WaitForChild("Inventario")) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local JogadorStore = require(script.Parent:WaitForChild("JogadorStore")) :: any
+local RPGConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RPGConfig")) :: any
+local Status = require(ReplicatedStorage:WaitForChild("Status")) :: any
 local StatusService = require(script.Parent:WaitForChild("RPG"):WaitForChild("StatusService")) :: any
 
 local MEMBROS = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
@@ -102,6 +104,36 @@ local function sessaoPronta(player: Player): Sessao?
 	return if sessao and sessao.pronto then sessao else nil
 end
 
+-- Os status podem carregar depois do inventário: até lá tudo passa, e conferirEquipados revê quando chegarem
+local function podeUsar(player: Player, id: string): boolean
+	return StatusService.Get(player) == nil or Status.podeUsar(player, Itens.obter(id), RPGConfig.Atributos)
+end
+
+-- Guarda o que o jogador não pode mais usar, como depois de redistribuir os pontos
+local function conferirEquipados(player: Player)
+	local sessao = sessaoPronta(player)
+	if not sessao then
+		return
+	end
+	local guardou = false
+	for espaco, id in table.clone(sessao.dados.equipados) do
+		if not podeUsar(player, id) then
+			if not Inventario.desequipar(sessao.dados, espaco) then
+				-- Mochila cheia: fica guardado e volta quando houver lugar, na próxima entrada
+				sessao.dados.equipados[espaco] = nil
+				table.insert(sessao.dados.perdidos, { id = id, n = 1 })
+			end
+			guardou = true
+		end
+	end
+	if guardou then
+		mudou(player, sessao)
+		publicarEquipados(player, sessao)
+	end
+end
+
+StatusService.aoMudar(conferirEquipados)
+
 --------------------------------------------------------------------------------
 -- PARA OUTROS SCRIPTS (loot, loja, missões)
 --------------------------------------------------------------------------------
@@ -159,10 +191,13 @@ function InventarioService.pedido(player: Player, acao: any, a: any, b: any)
 		return
 	end
 	local feito = false
+	local function pode(id: string): boolean
+		return podeUsar(player, id)
+	end
 	if acao == "Equipar" then
-		feito = Inventario.equipar(sessao.dados, a)
+		feito = Inventario.equipar(sessao.dados, a, pode)
 	elseif acao == "Desequipar" then
-		feito = Inventario.desequipar(sessao.dados, a, b)
+		feito = Inventario.desequipar(sessao.dados, a, b, pode)
 	end
 	if feito then
 		mudou(player, sessao)
@@ -205,6 +240,7 @@ function InventarioService.entrar(player: Player)
 	sessao.pronto = true
 	publicar(player, sessao)
 	publicarEquipados(player, sessao)
+	conferirEquipados(player)
 end
 
 local function salvarSaida(player: Player, sessao: Sessao)

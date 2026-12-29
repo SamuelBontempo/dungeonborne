@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RPGConfig = require(ReplicatedStorage.Shared.RPGConfig)
+local Status = require(ReplicatedStorage:WaitForChild("Status")) :: any
 
 type StatDefinition = RPGConfig.StatDefinition
 type StatusData = RPGConfig.StatusData
@@ -18,6 +19,7 @@ local statusByPlayer: { [Player]: StatusData } = {}
 local bonusByPlayer: { [Player]: StatusData } = {} -- atributos somados pelo equipamento
 local characterConnections: { [Player]: { RBXScriptConnection } } = {}
 local applyingToHumanoid: { [Player]: boolean } = {}
+local ouvintes: { (Player) -> () } = {} -- ver StatusService.aoMudar
 
 -- Lookup por nome de variável (HP, MP, STR, LVL, EXP, ...).
 local definitions: { [string]: StatDefinition } = {}
@@ -90,6 +92,23 @@ local function applySavedData(status: StatusData, saved: StatusData)
 	end
 end
 
+-- Pontos que o jogador ainda não distribuiu. Não são salvos: saem do nível e do que já foi gasto
+local function pontosLivres(status: StatusData): number
+	return Status.livres(status.LVL, status, RPGConfig.Atributos)
+end
+
+-- Um save com valores impossíveis, ou de antes de os pontos existirem, recomeça a distribuição
+local function conferirAtributos(status: StatusData)
+	for _, nome in RPGConfig.Atributos do
+		status[nome] = math.clamp(math.floor(status[nome]), Status.BASE, Status.MAXIMO)
+	end
+	if pontosLivres(status) < 0 then
+		for _, nome in RPGConfig.Atributos do
+			status[nome] = Status.BASE
+		end
+	end
+end
+
 -- Atributo já com o bônus do equipamento: é o que o jogo usa e o que aparece no menu.
 local function withBonus(player: Player, statName: string, base: number): number
 	local bonus = bonusByPlayer[player]
@@ -102,8 +121,11 @@ local function syncAttributes(player: Player, status: StatusData)
 		if definition.Kind == "Vital" then
 			local maxName = maxNameFor(definition.Name)
 			player:SetAttribute(maxName, status[maxName])
+		elseif definition.Kind == "Attribute" then
+			player:SetAttribute(definition.Name .. "Base", status[definition.Name])
 		end
 	end
+	player:SetAttribute("Pontos", pontosLivres(status))
 end
 
 local function getHumanoid(player: Player): Humanoid?
@@ -143,6 +165,37 @@ local function applyHealthToHumanoid(player: Player, status: StatusData)
 	end
 end
 
+-- Refaz os máximos de vida, SP e mana. A parte cheia da barra continua a mesma: distribuir pontos no meio
+-- da luta não cura
+local function refazerMaximos(player: Player, status: StatusData)
+	for vital, atributo in Status.VITAIS do
+		local maximo = maxNameFor(vital)
+		local novo = Status.maximo(vital, definitions[vital].Default, withBonus(player, atributo, status[atributo]))
+		local antes = status[maximo]
+		if novo ~= antes then
+			status[vital] = if antes > 0 then status[vital] / antes * novo else novo
+			status[maximo] = novo
+			if vital == "HP" then
+				applyHealthToHumanoid(player, status)
+			end
+		end
+	end
+end
+
+-- Os pontos, o nível ou os atributos base mudaram
+local function mudou(player: Player, status: StatusData)
+	refazerMaximos(player, status)
+	syncAttributes(player, status)
+	for _, avisar in ouvintes do
+		task.spawn(avisar, player)
+	end
+end
+
+-- Chama fn(player) quando os status carregam e sempre que o nível ou um atributo base muda
+function StatusService.aoMudar(fn: (Player) -> ())
+	table.insert(ouvintes, fn)
+end
+
 -- Cria as variáveis do player (chamado quando o player entra).
 -- Se "savedData" for passado (dados carregados do DataStore), aplica em cima dos padrões.
 function StatusService.Create(player: Player, savedData: StatusData?): StatusData
@@ -155,8 +208,9 @@ function StatusService.Create(player: Player, savedData: StatusData?): StatusDat
 	if savedData then
 		applySavedData(status, savedData)
 	end
+	conferirAtributos(status)
 	statusByPlayer[player] = status
-	syncAttributes(player, status)
+	mudou(player, status)
 	return status
 end
 
@@ -173,6 +227,7 @@ function StatusService.SetBonus(player: Player, bonus: StatusData?)
 	bonusByPlayer[player] = if bonus then valid else nil
 	local status = statusByPlayer[player]
 	if status then
+		refazerMaximos(player, status)
 		syncAttributes(player, status)
 	end
 end
@@ -216,7 +271,11 @@ function StatusService.Set(player: Player, statName: string, value: number): boo
 	if definition.Kind ~= "Vital" then
 		local clamped = clampPlainValue(definition, value)
 		status[statName] = clamped
-		player:SetAttribute(statName, withBonus(player, statName, clamped))
+		if statName == "EXP" then
+			player:SetAttribute(statName, clamped)
+		else
+			mudou(player, status)
+		end
 		return true
 	end
 
@@ -265,6 +324,44 @@ function StatusService.AddExp(player: Player, amount: number): boolean
 	end
 	StatusService.Set(player, "EXP", exp)
 	return StatusService.Set(player, "LVL", level)
+end
+
+-- Gasta pontos livres: { STR = 2, END = 1 }. Ou vale tudo, ou nada
+function StatusService.Distribuir(player: Player, pontos: any): boolean
+	local status = statusByPlayer[player]
+	if not status or type(pontos) ~= "table" then
+		return false
+	end
+	local total = 0
+	for nome, quanto in pontos do
+		local definition = if type(nome) == "string" then definitions[nome] else nil
+		if not definition or definition.Kind ~= "Attribute" or Status.FECHADOS[nome]
+			or not isValidNumber(quanto) or quanto < 1 or quanto % 1 ~= 0 or status[nome] + quanto > Status.MAXIMO then
+			return false
+		end
+		total += quanto
+	end
+	if total < 1 or total > pontosLivres(status) then
+		return false
+	end
+	for nome, quanto in pontos do
+		status[nome] += quanto
+	end
+	mudou(player, status)
+	return true
+end
+
+-- Devolve todos os pontos para distribuir de novo
+function StatusService.Redistribuir(player: Player): boolean
+	local status = statusByPlayer[player]
+	if not status then
+		return false
+	end
+	for _, nome in RPGConfig.Atributos do
+		status[nome] = Status.BASE
+	end
+	mudou(player, status)
+	return true
 end
 
 -- Conecta os status ao personagem (Humanoid): MaxHP vira MaxHealth e HP vira Health.

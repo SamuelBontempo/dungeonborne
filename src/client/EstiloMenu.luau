@@ -45,6 +45,11 @@ function EstiloMenu.escrever(pai: Instance, nome: string, conteudo: string, tama
 	return rotulo
 end
 
+-- Número com uma casa, com vírgula
+function EstiloMenu.decimal(valor: number): string
+	return (string.gsub(string.format("%.1f", valor), "%.", ","))
+end
+
 function EstiloMenu.contorno(pai: Instance, cor: Color3, espessura: number): UIStroke
 	local traco = Instance.new("UIStroke")
 	traco.ApplyStrokeMode = Enum.ApplyStrokeMode.Border

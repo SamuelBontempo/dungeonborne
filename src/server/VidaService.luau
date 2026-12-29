@@ -5,7 +5,10 @@
 -- perseguido por um inimigo. Substitui o script Health do Roblox (ver src/character/Health.server.luau).
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local Status = require(ReplicatedStorage:WaitForChild("Status")) :: any
 
 local SAIR = 8 -- segundos sem luta até a vida voltar a subir
 local VOLTA = 0.01 -- parte da vida máxima por segundo, igual ao padrão do Roblox
@@ -38,7 +41,8 @@ RunService.Heartbeat:Connect(function(dt)
 		local personagem = jogador.Character
 		local humanoid = personagem and personagem:FindFirstChildOfClass("Humanoid")
 		if humanoid and humanoid.Health > 0 and humanoid.Health < humanoid.MaxHealth and not VidaService.emCombate(jogador) then
-			humanoid.Health = math.min(humanoid.Health + humanoid.MaxHealth * VOLTA * passou, humanoid.MaxHealth)
+			local vezes = if Status.marco(jogador, "VIT", 30) then Status.VIDA_VOLTA else 1
+			humanoid.Health = math.min(humanoid.Health + humanoid.MaxHealth * VOLTA * vezes * passou, humanoid.MaxHealth)
 		end
 	end
 end)

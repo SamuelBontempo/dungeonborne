@@ -9,6 +9,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 
 local Andamentos = require(script.Parent:WaitForChild("Andamentos")) :: any
 local Ataques = require(script.Parent:WaitForChild("Ataques")) :: any
+local Recompensas = require(script.Parent:WaitForChild("Recompensas")) :: any
 local BarraVida = require(script.Parent:WaitForChild("BarraVida")) :: any
 local Inimigo = require(script.Parent:WaitForChild("Inimigo")) :: any
 local Lutador = require(script.Parent:WaitForChild("Lutador"))
@@ -18,6 +19,7 @@ local CatalogoAparencia = require(ReplicatedStorage:WaitForChild("CatalogoAparen
 
 local NOME = "Espadachim"
 local VIDA, SP = 100, 100 -- como um jogador novo
+local EXP = 50 -- para quem o derrotou
 local ARMA = "EspadaMedieval"
 local LUGAR = Vector3.new(0, 0, -52) -- em relação ao SpawnLocation, depois dos bonecos de treino
 local CAIDO, VOLTA = 4, 2 -- segundos com o corpo no chão e até o próximo aparecer
@@ -87,6 +89,7 @@ while true do
 		cabeca:quadro(RunService.Heartbeat:Wait())
 	end
 	giro:Destroy() -- sem ele o corpo cai
+	Recompensas.pagar(personagem, EXP)
 	personagem:SetAttribute("Bloqueando", false)
 	task.wait(CAIDO)
 	personagem:Destroy()

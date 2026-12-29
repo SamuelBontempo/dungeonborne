@@ -12,6 +12,8 @@ local TweenService = game:GetService("TweenService")
 local Blocos = require(ReplicatedStorage:WaitForChild("Blocos")) :: any
 local Inventario = require(ReplicatedStorage:WaitForChild("Inventario")) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
+local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
+local Status = require(ReplicatedStorage:WaitForChild("Status")) :: any
 local RPGConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RPGConfig")) :: any
 local EstiloMenu = require(script.Parent:WaitForChild("EstiloMenu")) :: any
 local Icones = require(script.Parent:WaitForChild("Icones")) :: any
@@ -87,8 +89,13 @@ local function espacoDe(casa: Casa?): string?
 	return item and item.espaco
 end
 
+local function podeEquipar(id: string?): boolean
+	return Status.podeUsar(jogador, Itens.obter(id), RPGConfig.Atributos)
+end
+
 local function pintar(casa: Casa)
-	local cor = if casa.id then Itens.cor(casa.id) else COR_VAZIA
+	-- Vermelho = o jogador ainda não cumpre os requisitos
+	local cor = if not casa.id then COR_VAZIA elseif podeEquipar(casa.id) then Itens.cor(casa.id) else EstiloMenu.RUIM
 	local ativa = if arrasto and arrasto.fantasma then arrasto.casa else escolhida
 	-- O espaço certo acende quando o item está escolhido ou sendo arrastado
 	local destino = casa.espaco ~= nil and ativa ~= nil and ativa.espaco == nil and espacoDe(ativa) == casa.espaco
@@ -141,6 +148,43 @@ end
 -- DETALHE DO ITEM
 --------------------------------------------------------------------------------
 
+local nomes: { [string]: string } = {}
+for _, status in RPGConfig.Stats do
+	nomes[status.Name] = status.Nome
+end
+
+-- As linhas do detalhe: dano e notas da arma, bônus e o que ela exige. "bom" nil = cor comum
+local function ficha(item: any): { { nome: string, valor: string, bom: boolean? } }
+	local lista = {}
+	if item.arma then
+		table.insert(lista, { nome = "Dano do golpe leve", valor = EstiloMenu.decimal(Golpes.Leve1.dano * Status.dano(jogador, item)) })
+	end
+	if item.escala then
+		local notas = {}
+		for _, atributo in RPGConfig.Atributos do
+			if item.escala[atributo] then
+				table.insert(notas, `{nomes[atributo]} {item.escala[atributo]}`)
+			end
+		end
+		table.insert(lista, { nome = "Aproveita", valor = table.concat(notas, ", ") })
+	end
+	for _, atributo in RPGConfig.Atributos do
+		local valor = item.bonus and item.bonus[atributo] or 0
+		if valor ~= 0 then
+			table.insert(lista, { nome = nomes[atributo], valor = `{if valor > 0 then "+" else ""}{valor}`, bom = valor > 0 })
+		end
+	end
+	for _, requisito in Status.requisitos(jogador, item, RPGConfig.Atributos) do
+		local tem = requisito.tem >= requisito.precisa
+		table.insert(lista, {
+			nome = "Exige " .. nomes[requisito.atributo],
+			valor = if tem then tostring(requisito.precisa) else `{math.floor(requisito.tem)} / {requisito.precisa}`,
+			bom = tem,
+		})
+	end
+	return lista
+end
+
 local function mostrarDetalhe()
 	if not detalhe then
 		return
@@ -164,27 +208,21 @@ local function mostrarDetalhe()
 	detalhe.nome.Text = item.nome
 	detalhe.tipo.Text = raridade.nome
 		.. (if item.espaco then "  ·  " .. Itens.nomeDoEspaco(item.espaco) else "")
-		.. (if item.nivel then "  ·  LVL " .. item.nivel else "")
 	detalhe.tipo.TextColor3 = cor:Lerp(EstiloMenu.TEXTO, 0.3)
 	detalhe.descricao.Text = item.descricao
 	detalhe.vitrine.BackgroundColor3 = cor
 	detalhe.botao.Visible = item.espaco ~= nil
 	detalhe.botao.Text = if escolhida and escolhida.espaco then "Guardar" else "Equipar"
 
-	local bonus = item.bonus or {}
-	local usadas = 0
-	for _, status in RPGConfig.Stats do
-		local valor = bonus[status.Name]
-		local linha = detalhe.bonus[usadas + 1]
-		if valor and valor ~= 0 and linha then
-			usadas += 1
-			linha.nome.Text = status.Nome
-			linha.valor.Text = `{if valor > 0 then "+" else ""}{valor}`
-			linha.valor.TextColor3 = if valor > 0 then EstiloMenu.BOM else EstiloMenu.RUIM
+	local lista = ficha(item)
+	for i, linha in detalhe.linhas do
+		local info = lista[i]
+		linha.quadro.Visible = info ~= nil
+		if info then
+			linha.nome.Text = info.nome
+			linha.valor.Text = info.valor
+			linha.valor.TextColor3 = if info.bom == nil then EstiloMenu.TEXTO elseif info.bom then EstiloMenu.BOM else EstiloMenu.RUIM
 		end
-	end
-	for i, linha in detalhe.bonus do
-		linha.quadro.Visible = i <= usadas
 	end
 end
 
@@ -211,6 +249,15 @@ end
 -- AÇÕES
 --------------------------------------------------------------------------------
 
+local function equipar(casa: Casa)
+	if podeEquipar(casa.id) then
+		pedir("Equipar", casa.posicao)
+	else
+		escolher(casa) -- mostra em vermelho o que falta
+		avisar("Você ainda não cumpre os requisitos.")
+	end
+end
+
 -- Equipa o item da mochila ou guarda o que está equipado
 local function usar(casa: Casa)
 	if casa.espaco and casa.id then
@@ -220,7 +267,7 @@ local function usar(casa: Casa)
 			avisar("A mochila está cheia.")
 		end
 	elseif casa.posicao and espacoDe(casa) then
-		pedir("Equipar", casa.posicao)
+		equipar(casa)
 	end
 end
 
@@ -231,7 +278,7 @@ local function largar(origem: Casa, destino: Casa)
 		pedir("Mover", origem.posicao, destino.posicao)
 	elseif origem.posicao then
 		if espacoDe(origem) == destino.espaco then
-			pedir("Equipar", origem.posicao)
+			equipar(origem)
 		else
 			avisar("Este item não serve nesse espaço.")
 		end
@@ -428,14 +475,14 @@ local function montarDetalhe(pagina: Instance, x: number, largura: number, altur
 	EstiloMenu.degrade(vitrine, 90, { 1, 0.95, 0.78 })
 	EstiloMenu.linha(conteudo, UDim2.fromOffset(0, 258), largura)
 
-	local bonus = {}
-	for i = 1, 4 do
-		local linha = quadro(conteudo, "Bonus" .. i, UDim2.fromOffset(0, 266 + (i - 1) * 28), UDim2.new(1, 0, 0, 28), EstiloMenu.CASA)
+	local linhas = {}
+	for i = 1, 5 do
+		local linha = quadro(conteudo, "Linha" .. i, UDim2.fromOffset(0, 265 + (i - 1) * 23), UDim2.new(1, 0, 0, 23), EstiloMenu.CASA)
 		linha.BackgroundTransparency = 1
-		table.insert(bonus, {
+		table.insert(linhas, {
 			quadro = linha,
-			nome = escrever(linha, "Nome", "", 20, UDim2.fromOffset(8, 0), UDim2.new(1, -16, 1, 0)),
-			valor = escrever(linha, "Valor", "", 20, UDim2.fromOffset(8, 0), UDim2.new(1, -16, 1, 0), Enum.TextXAlignment.Right),
+			nome = escrever(linha, "Nome", "", 19, UDim2.fromOffset(8, 0), UDim2.new(1, -16, 1, 0)),
+			valor = escrever(linha, "Valor", "", 19, UDim2.fromOffset(8, 0), UDim2.new(1, -16, 1, 0), Enum.TextXAlignment.Right),
 		})
 	end
 	EstiloMenu.linha(conteudo, UDim2.fromOffset(0, 384), largura)
@@ -454,7 +501,7 @@ local function montarDetalhe(pagina: Instance, x: number, largura: number, altur
 
 	detalhe = {
 		vazio = vazio, conteudo = conteudo, vitrine = vitrine, nome = nome, tipo = tipo,
-		descricao = descricao, bonus = bonus, botao = botao, aviso = aviso,
+		descricao = descricao, linhas = linhas, botao = botao, aviso = aviso,
 	}
 end
 

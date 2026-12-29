@@ -8,9 +8,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Andamentos = require(script.Parent:WaitForChild("Andamentos")) :: any
 local Combate = require(script.Parent:WaitForChild("Combate")) :: any
 local Lutador = require(script.Parent:WaitForChild("Lutador"))
+local Recompensas = require(script.Parent:WaitForChild("Recompensas")) :: any
 local VidaService = require(script.Parent:WaitForChild("VidaService")) :: any
 local VigorService = require(script.Parent:WaitForChild("VigorService")) :: any
 local Cadencia = require(ReplicatedStorage:WaitForChild("Cadencia")) :: any
+local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
+local Status = require(ReplicatedStorage:WaitForChild("Status")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
 
 local ALCANCE = 5.2 -- do centro do corpo à ponta da espada
@@ -151,11 +154,15 @@ function Ataques.acertar(jogador: Quem, personagem: Model, tocado: any, ponto: a
 
 	andamento.atingidos[alvo] = true
 	local vezes = 1 + ((golpe.cargaDano or 1) - 1) * andamento.carga
-	local dano, resultado = Combate.causarDano(alvo, math.round(golpe.dano * vezes), root.Position, golpe.pesado, golpe.tranco)
+	vezes *= Status.dano(jogador, Itens.obter(personagem:GetAttribute("Arma")), golpe.pesado)
+	-- Uma casa decimal: arredondar para inteiro esconderia os pontos nos golpes leves
+	local bruto = math.round(golpe.dano * vezes * 10) / 10
+	local dano, resultado = Combate.causarDano(alvo, bruto, root.Position, golpe.pesado, golpe.tranco, jogador)
 	if resultado == "Nada" then
 		return
 	end
 	VidaService.lutou(jogador)
+	Recompensas.acertou(alvo, jogador, dano)
 	local vitima = Lutador.de(alvo)
 	if vitima and folegos[vitima] and resultado == "Normal" then
 		Cadencia.interromper(folegos[vitima])
