@@ -24,7 +24,7 @@ export type Item = {
 	raridade: string,
 	nivel: number?, -- nível mínimo para equipar (nil = 1)
 	requer: { [string]: number }?, -- atributos mínimos para equipar; só contam os pontos do jogador (Status)
-	dano: number?, -- arma: vezes o dano dos golpes (nil = 1, a espada de ferro)
+	dano: number?, -- arma: vezes o dano dos golpes (nil = 1)
 	escala: { [string]: string }?, -- arma: nota de A a D por atributo, quanto ela aproveita dele (Status.NOTAS)
 	espaco: string?, -- onde se equipa (ESPACOS); nil = não se equipa
 	modelo: string?, -- nome em Equipamentos
@@ -60,9 +60,12 @@ Itens.RARIDADES = table.freeze({
 }) :: { [string]: Raridade }
 
 local LISTA: { [string]: Item } = {
+	-- Espadas de uma mão: mesmos golpes, muda a força e o que cada uma exige. Os requisitos pedem menos da metade
+	-- dos pontos que o jogador tem naquele nível
+	-- Começo do jogo
 	EspadaMadeira = {
 		nome = "Espada de Madeira",
-		descricao = "De treino. Não corta, mas ensina.",
+		descricao = "De treino. Não corta, mas ensina. Aperte R para sacar.",
 		raridade = "Comum",
 		nivel = 1,
 		espaco = "MaoDireita",
@@ -75,11 +78,13 @@ local LISTA: { [string]: Item } = {
 	},
 	EspadaMedieval = {
 		nome = "Espada de Ferro",
-		descricao = "Ferro comum, bem equilibrado. Aperte R para sacar.",
+		descricao = "Ferro comum, bem equilibrado.",
 		raridade = "Comum",
-		nivel = 1,
+		nivel = 3,
 		espaco = "MaoDireita",
 		modelo = "EspadaMedieval",
+		requer = { STR = 11, DEX = 11 },
+		dano = 1,
 		escala = { STR = "C", DEX = "C" },
 		arma = true,
 		porte = "Cintura",
@@ -89,26 +94,41 @@ local LISTA: { [string]: Item } = {
 		nome = "Espada de Bronze",
 		descricao = "Antiga, com a lâmina larga em forma de folha.",
 		raridade = "Incomum",
-		nivel = 5,
+		nivel = 6,
 		espaco = "MaoDireita",
 		modelo = "EspadaBronze",
-		requer = { STR = 12, DEX = 14 },
+		requer = { STR = 11, DEX = 15 },
 		dano = 1.06,
 		escala = { DEX = "B", STR = "D" },
 		arma = true,
 		porte = "Cintura",
 		bainha = "BainhaBronze",
 	},
+	EspadaMercenario = {
+		nome = "Espada do Mercenário",
+		descricao = "Trocou de dono muitas vezes, quase nunca por dinheiro.",
+		raridade = "Incomum",
+		nivel = 10,
+		espaco = "MaoDireita",
+		modelo = "EspadaMercenario",
+		requer = { STR = 16, DEX = 16 },
+		dano = 1.12,
+		escala = { STR = "C", DEX = "C" },
+		arma = true,
+		porte = "Cintura",
+		bainha = "BainhaMercenario",
+	},
+	-- Meio do jogo
 	EspadaGuardaReal = {
 		nome = "Espada da Guarda Real",
 		descricao = "Asas de ouro na guarda e nenhuma mancha no aço.",
 		raridade = "Raro",
-		nivel = 10,
+		nivel = 16,
 		espaco = "MaoDireita",
 		modelo = "EspadaGuardaReal",
-		requer = { STR = 18, DEX = 14 },
-		dano = 1.12,
-		escala = { STR = "B", DEX = "C" },
+		requer = { STR = 16, DEX = 24 },
+		dano = 1.18,
+		escala = { DEX = "B", STR = "C" },
 		arma = true,
 		porte = "Cintura",
 		bainha = "BainhaGuardaReal",
@@ -117,15 +137,72 @@ local LISTA: { [string]: Item } = {
 		nome = "Espada Rúnica",
 		descricao = "Ninguém na superfície sabe ler o que está escrito nela.",
 		raridade = "Raro",
-		nivel = 10,
+		nivel = 20,
 		espaco = "MaoDireita",
 		modelo = "EspadaRunica",
-		requer = { STR = 12, INT = 20 },
-		dano = 1.12,
+		requer = { STR = 14, INT = 28 },
+		dano = 1.22,
 		escala = { INT = "B", STR = "D" },
 		arma = true,
 		porte = "Cintura",
 		bainha = "BainhaRunica",
+	},
+	EspadaCarrasco = {
+		nome = "Espada do Carrasco",
+		descricao = "Não tem ponta. Nunca precisou de uma.",
+		raridade = "Raro",
+		nivel = 24,
+		espaco = "MaoDireita",
+		modelo = "EspadaCarrasco",
+		requer = { STR = 32, DEX = 14 },
+		dano = 1.26,
+		escala = { STR = "B", DEX = "D" },
+		arma = true,
+		porte = "Cintura",
+		bainha = "BainhaCarrasco",
+	},
+	-- Fim do jogo
+	EspadaBrasa = {
+		nome = "Última Brasa",
+		descricao = "Queimou junto com o dono e nunca terminou de apagar.",
+		raridade = "Epico",
+		nivel = 34,
+		espaco = "MaoDireita",
+		modelo = "EspadaBrasa",
+		requer = { STR = 42, DEX = 16 },
+		dano = 1.34,
+		escala = { STR = "A", DEX = "D" },
+		arma = true,
+		porte = "Cintura",
+		bainha = "BainhaBrasa",
+	},
+	EspadaEclipse = {
+		nome = "Eclipse",
+		descricao = "A lâmina escurece a sala. O anel em volta dela, não.",
+		raridade = "Epico",
+		nivel = 40,
+		espaco = "MaoDireita",
+		modelo = "EspadaEclipse",
+		requer = { DEX = 18, INT = 46 },
+		dano = 1.36,
+		escala = { INT = "A", DEX = "D" },
+		arma = true,
+		porte = "Cintura",
+		bainha = "BainhaEclipse",
+	},
+	EspadaUltimoRei = {
+		nome = "Espada do Último Rei",
+		descricao = "Quebrou com o reino. Alguém juntou os pedaços com ouro.",
+		raridade = "Lendario",
+		nivel = 45,
+		espaco = "MaoDireita",
+		modelo = "EspadaUltimoRei",
+		requer = { STR = 30, DEX = 46 },
+		dano = 1.4,
+		escala = { DEX = "A", STR = "C" },
+		arma = true,
+		porte = "Cintura",
+		bainha = "BainhaUltimoRei",
 	},
 	EscudoMadeira = {
 		fora = true,
@@ -218,15 +295,19 @@ end
 -- O que todo jogador novo recebe. Provisório, para testar: quando houver loot ou loja, deixar só uma
 -- espada
 Itens.KIT_INICIAL = table.freeze({
-	equipados = { MaoDireita = "EspadaMedieval" } :: { [string]: string },
+	equipados = { MaoDireita = "EspadaMadeira" } :: { [string]: string },
 	mochila = {
-		"EspadaMadeira", "EspadaBronze", "EspadaGuardaReal", "EspadaRunica",
+		"EspadaMedieval", "EspadaBronze", "EspadaMercenario", "EspadaGuardaReal", "EspadaRunica", "EspadaCarrasco",
+		"EspadaBrasa", "EspadaEclipse", "EspadaUltimoRei",
 	},
 })
 
 -- Itens que entraram no kit depois: quem já tinha save recebe uma vez, na ordem da lista. Só
 -- acrescentar no fim: o save guarda quantos já foram entregues
-Itens.KIT_NOVOS = table.freeze({ "EspadaMadeira", "EspadaBronze", "EspadaGuardaReal", "EspadaRunica" })
+Itens.KIT_NOVOS = table.freeze({
+	"EspadaMadeira", "EspadaBronze", "EspadaGuardaReal", "EspadaRunica",
+	"EspadaMercenario", "EspadaCarrasco", "EspadaBrasa", "EspadaEclipse", "EspadaUltimoRei",
+})
 
 function Itens.obter(id: any): Item?
 	return if type(id) == "string" then LISTA[id] else nil
