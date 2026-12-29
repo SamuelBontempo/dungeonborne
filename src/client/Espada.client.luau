@@ -1,5 +1,6 @@
 --!strict
--- Espada: a tecla de sacar (R) saca a espada; apertar de novo guarda. A animação fica no Saque + Animacoes.
+-- Espada: a tecla de sacar (R) saca a espada; apertar de novo guarda. Sem arma equipada, levanta e
+-- baixa os punhos (combate desarmado). A animação fica no Saque + Animacoes.
 
 local RECARGA = 0.2 -- segundos entre dois apertos
 
@@ -26,9 +27,6 @@ Teclas.aoApertar("Sacar", function()
 	end
 	if humanoid.Sit or humanoid:GetState() == Enum.HumanoidStateType.Climbing then
 		return
-	end
-	if not personagem:GetAttribute(Saque.AtributoArma) then
-		return -- nada equipado na mão direita
 	end
 	liberadoEm = os.clock() + RECARGA
 	local sacada = not Saque.sacada(personagem)

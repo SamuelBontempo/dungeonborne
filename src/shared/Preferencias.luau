@@ -68,7 +68,7 @@ Preferencias.TECLAS = {
 	{ id = "Pular", grupo = "Movimento", nome = "Pular", padrao = "Space" },
 	{ id = "Correr", grupo = "Movimento", nome = "Correr", padrao = "LeftShift" },
 	{ id = "Esquivar", grupo = "Movimento", nome = "Esquivar", padrao = "Q" },
-	{ id = "Sacar", grupo = "Combate", nome = "Sacar e guardar a arma", padrao = "R" },
+	{ id = "Sacar", grupo = "Combate", nome = "Sacar arma ou punhos", padrao = "R" },
 	{ id = "AtaqueLeve", grupo = "Combate", nome = "Ataque leve", padrao = "MouseLeftButton" },
 	{ id = "AtaquePesado", grupo = "Combate", nome = "Ataque pesado", padrao = "MouseRightButton" },
 	{ id = "Bloquear", grupo = "Combate", nome = "Bloquear", padrao = "F" },

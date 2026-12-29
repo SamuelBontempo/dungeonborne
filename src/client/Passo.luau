@@ -1,11 +1,12 @@
 --!strict
--- Passo: o dash de quem está com a espada na mão, e o dash para trás com a trava de mira ligada,
+-- Passo: o dash de quem está com a espada na mão ou os punhos erguidos, e o dash para trás com a trava de mira ligada,
 -- com ou sem espada. Passo rápido para trás, para os lados ou para
 -- a frente, sem tirar os olhos do adversário. Mesmo papel do Rolamento: o Dash cuida do
 -- movimento, o Saque do corpo (sem espada, o Animacoes), e todos leem o instante (0 a 1) daqui.
 
 local Quadros = require(script.Parent:WaitForChild("Quadros")) :: any
 local PosesEspada = require(script.Parent:WaitForChild("PosesEspada")) :: any
+local PosesPunhos = require(script.Parent:WaitForChild("PosesPunhos")) :: any
 
 local Passo = {}
 
@@ -114,15 +115,16 @@ function Passo.velocidade(k: number, final: number, personagem: Model?): number
 end
 
 -- Pose do instante k. Na diagonal mistura o passo da frente (ou de trás) com o do lado
-function Passo.pose(personagem: Model, k: number): Pose
+function Passo.pose(personagem: Model, k: number, desarmado: boolean?): Pose
+	local poses = if desarmado then PosesPunhos else PosesEspada
 	local dados = passos[personagem]
 	local frente, lado = dados.frente, dados.lado
 	local total = math.max(frente * frente + lado * lado, 0.001)
 	local pesoLado = lado * lado / total
-	local reto = if frente >= 0 then PosesEspada.PASSO_FRENTE else PosesEspada.PASSO_TRAS
-	local deLado = if lado >= 0 then PosesEspada.PASSO_DIREITA else PosesEspada.PASSO_ESQUERDA
+	local reto = if frente >= 0 then poses.PASSO_FRENTE else poses.PASSO_TRAS
+	local deLado = if lado >= 0 then poses.PASSO_DIREITA else poses.PASSO_ESQUERDA
 	local pose: Pose = {}
-	for campo in PosesEspada.GUARDA do
+	for campo in poses.GUARDA do
 		pose[campo] = Quadros.valor(reto, k, campo) * (1 - pesoLado) + Quadros.valor(deLado, k, campo) * pesoLado
 	end
 	return pose

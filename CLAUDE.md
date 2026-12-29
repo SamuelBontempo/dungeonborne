@@ -50,7 +50,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `humanoid:Move` precisa rodar logo depois dos controles (BindToRenderStep); no PreSimulation e ignorado.
 
 ### Espada (R)
-- R saca e guarda a arma equipada na mao direita (sem arma, o R nao faz nada). Guardada ela fica na bainha, na cintura esquerda; sacada, a bainha fica vazia; desequipada, somem as duas. Todo jogador ja comeca com a espada equipada.
+- R saca e guarda a arma equipada na mao direita (sem arma, levanta os punhos: ver Combate desarmado). Guardada ela fica na bainha, na cintura esquerda; sacada, a bainha fica vazia; desequipada, somem as duas. Todo jogador ja comeca com a espada equipada.
 - O Attribute `Arma` do personagem (id do item) vem do InventarioService; o Saque monta arma e bainha por ele.
 - Como a arma guardada aparece depende do tipo, no `porte` do item: `src/client/Porte.luau` (tabela `LUGARES`). `Cintura` = espadas de uma mao. Os outros tipos (duas maos, arco) o Samuel quer de jeitos diferentes: entrada nova em `LUGARES` e o `porte` no item. A bainha e o modelo do campo `bainha` (`BainhaFerro`), na mesma origem da arma.
 - A espada e uma so: guardada, o motor dela prende no Torso; em punho, no Right Arm. A troca desliza pela boca da bainha.
@@ -78,6 +78,12 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - O clique fica guardado por 0.35 s. Depois do `impacto` o dash corta o golpe; depois de `solta`, andar e bloquear tambem.
 - Reacoes: `Reacao.luau` (tranco em quem apanha, Attributes `Atingido`, `AtingidoDe`, `AtingidoForte`), `Quebrada` em PosesGolpe (defesa quebrada, Attribute `DefesaQuebrada`), `Impactos.luau` (lascas, clarao, tranco da camera, balanco dos bonecos).
 - `src/server/BonecosTreino.server.luau`: dois bonecos perto do spawn, um deles com escudo. Qualquer Model com Humanoid e HumanoidRootPart ja pode apanhar.
+
+### Combate desarmado
+- Pedido do Samuel: R sem arma na mao direita = guarda com os punhos, com tudo o que a espada tem (F bloqueia, Q vira passo com as mesmas regras de direcao), combo de 4 socos no esquerdo (`Soco1` a `Soco4`: jab, direto, gancho, de baixo para cima) e `SocoPesado` no direito, que carrega e quebra a defesa.
+- Usa o mesmo Attribute `EspadaSacada`; o que diz se e desarmado e o `Arma` ser nil (`Saque.desarmado`). Equipar ou desequipar em combate baixa a guarda. O servidor so aceita soco sem arma e golpe de espada com arma.
+- Poses em `src/client/PosesPunhos.luau` (guarda, bloqueio, passos e `GOLPES`); a mistura e o `comPunhos` do Saque. `puxaR` e `puxaL` recuam o braco pelo ombro, no proprio eixo: e o que faz o braco sem cotovelo parecer dobrado e da impulso ao soco.
+- Em Golpes, `punho` = braco que acerta (o acerto varre uma caixa em volta da mao) e `fecha` = ultimo do combo, depois dele vem a pausa. Correndo ou saindo do passo saem os mesmos socos, no embalo: nao ha versao propria.
 
 ### SP (vigor)
 - `src/shared/CustosVigor.luau`: custos e recuperacao. O custo de cada golpe e o `vigor` em Golpes; o de segurar um golpe e SP por ponto de dano: 2 com o que nao foi feito para bloquear, ou o `bloqueio` do item na mao esquerda (escudo de madeira 1.4).

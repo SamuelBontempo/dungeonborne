@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Quadros = require(script.Parent:WaitForChild("Quadros")) :: any
 local PosesGolpe = require(script.Parent:WaitForChild("PosesGolpe")) :: any
+local PosesPunhos = require(script.Parent:WaitForChild("PosesPunhos")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
 
 local Golpe = {}
@@ -233,7 +234,7 @@ function Golpe.pose(personagem: Model, partida: Pose): Pose
 	local dados = ativos[personagem]
 	local quadros = dados.quadros
 	if not quadros then
-		local lista = PosesGolpe[dados.id]
+		local lista = PosesGolpe[dados.id] or PosesPunhos.GOLPES[dados.id]
 		local primeira = lista[1].pose
 		local inicio: Pose = {}
 		for campo in primeira do

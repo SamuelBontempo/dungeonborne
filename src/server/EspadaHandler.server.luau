@@ -1,5 +1,6 @@
 --!strict
--- EspadaHandler: guarda no personagem se a espada está em punho (Attribute "EspadaSacada") e se
+-- EspadaHandler: guarda no personagem se ele está em combate (Attribute "EspadaSacada"): com a
+-- espada em punho ou, sem arma equipada, com os punhos erguidos e se
 -- ele está bloqueando ("Bloqueando"). Os outros jogadores leem esses atributos para ver a
 -- animação, e o Combate para calcular o dano.
 
@@ -36,10 +37,6 @@ evento.OnServerEvent:Connect(function(jogador: Player, acao: any, ligado: any)
 		return
 	end
 	if acao == "Sacar" then
-		-- "Arma" vem do InventarioService: sem arma equipada não há o que sacar
-		if ligado and not personagem:GetAttribute("Arma") then
-			return
-		end
 		personagem:SetAttribute("EspadaSacada", ligado)
 		if not ligado then
 			bloquear(jogador, personagem, false)

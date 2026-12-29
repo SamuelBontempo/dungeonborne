@@ -1,6 +1,6 @@
 --!strict
--- AtaqueHandler: recebe os golpes de espada. O cliente de quem ataca avisa quando começa e em
--- quem a lâmina encostou; aqui se confere se era possível, dá o dano (Combate) e avisa todos.
+-- AtaqueHandler: recebe os golpes de espada e os socos. O cliente de quem ataca avisa quando começa e em
+-- quem a lâmina (ou o punho) encostou; aqui se confere se era possível, dá o dano (Combate) e avisa todos.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +12,7 @@ local Cadencia = require(ReplicatedStorage:WaitForChild("Cadencia")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
 
 local ALCANCE = 5.2 -- do centro do corpo à ponta da espada
+local ALCANCE_PUNHO = 3.4 -- e ao punho esticado
 local FOLGA = 5 -- studs a mais, pelo atraso da rede com os dois em movimento
 local DEFASAGEM = 0.3 -- segundos: num golpe com impulso, a posição que o servidor vê está atrasada
 local FOLGA_CADENCIA = 0.15 -- segundos que a pausa entre golpes perdoa pela rede
@@ -39,7 +40,8 @@ end
 local function comecar(jogador: Player, personagem: Model, id: any, frente: any, lado: any)
 	local golpe = if type(id) == "string" then Golpes[id] else nil
 	if not golpe or golpe.dano <= 0 or golpe.reservado or personagem:GetAttribute("EspadaSacada") ~= true
-		or personagem:GetAttribute("Atordoado") == true then
+		or personagem:GetAttribute("Atordoado") == true
+		or (golpe.punho ~= nil) ~= (personagem:GetAttribute("Arma") == nil) then -- soco só sem arma
 		return
 	end
 	local anterior, agora = Andamentos.de(jogador), os.clock()
@@ -120,7 +122,8 @@ local function acertar(jogador: Player, personagem: Model, tocado: any, ponto: a
 	end
 	local ate = rootAlvo.Position - root.Position
 	local plano = ate * Vector3.new(1, 0, 1)
-	local limite = ALCANCE + FOLGA + (golpe.alcance or 0) + math.abs(golpe.avanco[3]) * DEFASAGEM
+	local alcance = if golpe.punho then ALCANCE_PUNHO else ALCANCE
+	local limite = alcance + FOLGA + (golpe.alcance or 0) + math.abs(golpe.avanco[3]) * DEFASAGEM
 	if plano.Magnitude > limite or math.abs(ate.Y) > ALCANCE + FOLGA then
 		return
 	end
