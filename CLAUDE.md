@@ -151,7 +151,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
   - Nivel 12, Incomum, vida 2/5/2: `Peregrino` (leve, INT 14: chapeu de aba e poncho ferrugem), `Batedor` (media, DEX 14: gibao verde acolchoado, pele de lobo, lenco na boca), `Sentinela` (pesada, STR 16: malha, ferro escuro, sobreveste partida com a torre).
   - Nivel 28, Raro, vida 3/9/3: `Astrologo` (leve, INT 22: ameixa e ouro velho), `Veterano` (media, DEX 22: brigantina vinho com rebites, chapeu de ferro), `Cavaleiro` (pesada, STR 26: placa completa, rosto coberto, pano petroleo).
 - Conjunto novo: silhueta e cor proprias, de um jeito que se reconheca de longe. Nada pendurado na cintura esquerda (e o lugar da bainha).
-- Os modelos das armaduras saem de um gerador em Python nos arquivos do projeto (armaduras/modelos/gera.py). Tecido fica mais claro no jogo que no menu: usar cor um pouco mais escura.
+- Os modelos das armaduras saem de um gerador em Python nos arquivos do projeto (armaduras/modelos/gera.py). Tecido fica mais claro no jogo que no menu: usar cor um pouco mais escura. Metal em peca grande vira espelho do ceu e fica azul: chapa de aco e latao em SmoothPlastic, com cinza quente e escuro.
 - Pecas vestem por cima das camisas (ate 0.62 na frente do Torso e 0.57 nos bracos). A cabeca gira na corrida: nada da cabeca abaixo de -0.38 atras, e gola do Torso ate Y 1.12.
 
 ### Menu do jogo (M)
