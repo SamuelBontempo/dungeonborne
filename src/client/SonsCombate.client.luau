@@ -30,6 +30,7 @@ type Estado = {
 	golpe: any, -- golpe em andamento, o instante dele e se o vento já soou
 	t: number,
 	soou: boolean,
+	vento: Sound?,
 	carga: Sound?,
 	carregando: boolean,
 	cheia: boolean,
@@ -46,7 +47,7 @@ local quadro = 0
 local function novo(personagem: Model, vivo: boolean): Estado
 	return {
 		visto = quadro, saque = Saque.progresso(personagem), bloqueando = Saque.bloqueando(personagem),
-		golpe = nil, t = 0, soou = true, carga = nil, carregando = false, cheia = false,
+		golpe = nil, t = 0, soou = true, vento = nil, carga = nil, carregando = false, cheia = false,
 		passo = Passo.instante(personagem), rolamento = Rolamento.instante(personagem), ar = 0, subindo = false, vivo = vivo,
 	}
 end
@@ -85,6 +86,7 @@ local function golpear(personagem: Model, estado: Estado, root: BasePart)
 	local t, golpe = Golpe.atual(personagem)
 	if golpe ~= estado.golpe or (t and t < estado.t - 0.05) then
 		estado.golpe, estado.soou = golpe, golpe == nil or golpe.dano <= 0
+		estado.vento = nil
 	end
 	estado.t = t or 0
 
@@ -92,6 +94,11 @@ local function golpear(personagem: Model, estado: Estado, root: BasePart)
 	local tempo = if golpe and not golpe.aereo then Golpe.carregando(personagem) else nil
 	if tempo and not estado.carregando then
 		estado.carga = Sons.tocar("Carga", root)
+		if estado.soou then
+			-- Nos outros, o aviso da carga chega pela rede depois de o vento já ter saído: ele fica para o corte
+			Sons.calar(estado.vento, CALA)
+			estado.soou = false
+		end
 	elseif not tempo and estado.carregando then
 		Sons.calar(estado.carga, CALA)
 		estado.carga = nil
@@ -114,7 +121,7 @@ local function golpear(personagem: Model, estado: Estado, root: BasePart)
 	if t >= math.max(comeca, espera) then
 		estado.soou = true
 		if t < golpe.impacto[2] then
-			Sons.tocar(familia, root, { tom = tom, volume = if golpe.pesado then 1.2 else 1, pula = math.max(t - comeca, 0) * tom })
+			estado.vento = Sons.tocar(familia, root, { tom = tom, volume = if golpe.pesado then 1.2 else 1, pula = math.max(t - comeca, 0) * tom })
 		end
 	end
 end
