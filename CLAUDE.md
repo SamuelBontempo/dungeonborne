@@ -26,7 +26,7 @@ O Samuel autorizou mexer em tudo que envolva este projeto sem pedir permissao a 
 - `src/shared/Articulacoes.luau`: `articular(modelo)` divide cada braco e perna em tres. A de cima guarda o nome antigo (`Right Arm`), a de baixo e nova (`Right Forearm`, `Right Shin`) e no meio um cilindro (`Right Elbow`, `Right Knee`) gira metade da dobra e tapa o vao. Chamar antes de vestir (jogador: PlayerAppearanceHandler; inimigo: InimigoTreino; retrato do menu: `Boneco.aVontade`). Inimigo novo de blocos faz o mesmo.
 - O Humanoid mede a altura pela peca `Leg`, que ficou mais curta: por isso `articular` soma 1.07 no HipHeight.
 - Roupa e armadura continuam desenhadas para o membro INTEIRO, com `RelativeCFrame` do centro dele. `encaixar` decide a peca certa e corta em duas (mais um cilindro na dobra) a que passa pela articulacao. Quando ele erra: Attribute `Dobra` ("cima", "meio" ou "baixo") na peca, ou o comeco do nome em `PELO_NOME`. Conjunto novo: conferir com braco e joelho dobrados.
-- Poses: `armX/Y/Z` apontam a linha do ombro ate a MAO, e `legX/Z` a do quadril ate o PE; a dobra nao tira a mao nem o pe da linha, so aproxima. `elbowR/L` = quanto o cotovelo dobra, `cotR/L` = para que lado ele aponta (+ = para fora), `knee` = dobra minima do joelho. O resto da perna sai sozinho: o pe fica no chao e o joelho dobra (`solveLeg` no Animacoes).
+- Poses: `armX/Y/Z` apontam a linha do ombro ate a MAO, e `legX/Z` a do quadril ate o PE; a dobra nao tira a mao nem o pe da linha, so aproxima. `elbowR/L` = quanto o cotovelo dobra, `cotR/L` = para que lado ele aponta (+ = para fora), `knee` = dobra minima do joelho. O resto da perna sai sozinho: o pe fica no chao e o joelho dobra (`solveLeg` no Esqueleto).
 - Golpe novo: o cotovelo recolhe na preparacao e estica no corte. Mao, espada, escudo e soco ficam no antebraco (`Articulacoes.MAO`, `PUNHO`).
 - Ver roupas e poses dobradas sem Studio: `articulacoes/` nos arquivos do projeto.
 
@@ -49,7 +49,7 @@ Pedido do Samuel (30/12/2026): mais roupas, rostos e cabelos antes dos NPCs, que
 O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 
 ### Animacoes e corrida
-- `src/client/Animacoes.client.luau`: animacoes procedurais (por codigo, sem AnimationId) de andar, correr, parado, pular, cair, aterrissar, sentar e escalar. Ajustes no CONFIG do topo.
+- `src/client/Animacoes.client.luau`: animacoes procedurais (por codigo, sem AnimationId) de andar, correr, parado, pular, cair, aterrissar, sentar e escalar. As poses, o esqueleto e o CONFIG ficam em `src/client/Esqueleto.luau`, que os moradores da vila usam tambem.
 - Cada cliente anima todos os jogadores escrevendo em Motor6D.Transform no PreSimulation. AnimationTracks de prioridade Action sem loop (ataques) passam por cima em bracos, cabeca e cintura, nao nas pernas nem no Torso.
 - `src/client/Velocidade.luau`: unico lugar que escreve o WalkSpeed (andar 10, correr 21, bloquear 5). Ninguem guarda a velocidade antiga para devolver: `limitar` (teto, ex. bloqueio), `multiplicar` (peso da armadura e lentidao, quando vierem) e `impor` (dash e golpe), sempre com nome e `nil` para tirar. O impulso do dash e dos golpes nao muda com o multiplicador.
 - `src/client/Corrida.client.luau`: Shift alterna andar e correr. O Shift Lock foi desligado por usar a mesma tecla. Correr gasta SP; quando zera, o personagem volta a andar.
@@ -279,7 +279,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - Logo em imagem, fundo transparente: `assets/logo-dungeonborne.png`.
 
 ### Mapa e vila
-- Pedido do Samuel (30/12/2026): vila inicial medieval em blocos numa planicie, sem moradores e sem ligacao com nada (as areas novas vem depois). Nem gigante nem vazia; detalhe em cada construcao.
+- Pedido do Samuel (30/12/2026): vila inicial medieval em blocos numa planicie, sem ligacao com nada (as areas novas vem depois). Nem gigante nem vazia; detalhe em cada construcao.
 - `mapa/` (Python) e a fonte: `base.py` (cores e pecas: parede, telhado, janela, porta, moveis), `construcoes.py` (cada construcao), `natureza.py` (terreno, riacho, estradas, arvores), `leve.py` (sombras, regioes e distancias), `gera.py` (o que fica onde). Mudou algo: `cd mapa && python3 gera.py`, que reescreve `src/server/Mapa` e `src/shared/Mapa`. Nunca editar esses arquivos a mao.
 - O jogo PRECISA ser leve (Samuel, 30/12/2026: open world bem maior no futuro). O que pesa nao e montar por codigo (136 ms os 15 mil blocos), e sombra e quantidade de instancias. Por isso:
   - O servidor (`MapaHandler`) monta em `Workspace.Mapa` so o que colide (uns 4 mil). Quem coloca coisa no chao espera por ele, como BonecosTreino e InimigoTreino. Ele tambem abaixa o Baseplate (topo em -6), para o leito do riacho caber.
@@ -293,6 +293,16 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `src/client/VilaViva.client.luau`: pas do moinho, chamas e fumaca, pelas tags `VilaPas`, `VilaFogo` e `VilaFumaca`.
 - Conferir antes de publicar: `python3 confere.py piscam` (faces no mesmo plano; `planos.py` ja separa sozinho as que acha), `python3 confere.py encaixa` (pecas soltas no ar e moveis atravessados) e `python3 confere.py anda` (se da para chegar a pe a cada interior). Ver sem Studio: `vila/ver.js` nos arquivos do projeto.
 - No jogo a luz puxa para o azul: verde e palha mais quentes, pedra mais clara do que parece no visualizador.
+
+### Moradores da vila (NPCs)
+- Pedido do Samuel (30/12/2026): dois obrigatorios, o ferreiro forjando uma espada na ferraria (sem dialogo por enquanto) e o bandido encostado perto da chamine da casa de telhado vermelho da saida (`CasaDaEntrada`, parede norte). O resto e livre: que andem, facam coisas e deixem a vila viva.
+- So existem no cliente e em volta da camera (ate 150 studs), sem Humanoid nem fisica: o servidor nao gasta nada. O lugar de cada um sai do relogio do servidor, entao todos os jogadores veem a mesma cena. NPC com quem se fala ou que luta e outra coisa: esse precisa do servidor.
+- `src/client/Gente.luau`: quem sao (visual pelos ids do CatalogoAparencia, roupa de item em `veste`, rota e o que fazem). `Gestos.luau`: o que fazem com o corpo e o que carregam. `Roteiro.luau`: a conta da rota. `Moradores.client.luau`: monta e mexe.
+- Rota: pontos { x, z } do mapa em `vai`, paradas em `fica`; `volta` divide 240 para todos fecharem juntos, e as paradas esticam ou encolhem ate caber.
+- Quem anda para se um jogador esta na frente e recupera o atraso depois. As criancas nao colidem.
+- Gesto novo = funcao em `FAZER`: ajusta a pose e diz onde estao as maos e os itens (chao em Y -3, frente -Z, direita +X); o braco se dobra sozinho ate la. Cotovelo alto demais: baixar `cotR/L`.
+- O martelo e a espada em brasa sao do Ferreiro, nao do mapa; a altura da bigorna, dos bancos onde alguem senta e dos estrados foi feita para eles.
+- Mexeu em rota ou no mapa perto delas: `npcs/` nos arquivos do projeto (`rotas.py` acusa quem encosta em parede, movel ou outro morador; `v.sh` mostra a pose sem Studio).
 
 ### Observacoes
 - As calcas sao as pecas mais simples (camisa e bota cobrem boa parte das pernas); candidatas ao proximo polimento.

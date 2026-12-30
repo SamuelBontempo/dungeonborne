@@ -223,13 +223,15 @@ def taberna(x, z, giro):
     o.barril(-19.2, 2.6, D / 2 + 3.3, a=20)
     o.caixote(19.4, 0, D / 2 + 3.3, 2.4, 12)
     for cx in (-13, 14):  # mesas na rua
-        o.mesa(cx, 0.28, D / 2 + 7.8, 6, 3)
-        o.banco(cx, 0.28, D / 2 + 10.3, 5.6)
-        o.banco(cx, 0.28, D / 2 + 5.3, 5.6)
-        o.caneca(cx - 1.4, 3.28, D / 2 + 8.2)
-        o.caneca(cx + 1.6, 3.28, D / 2 + 7.4, 90)
-        o.d(1.3, 0.16, 1.3, cx + 0.2, 3.28, D / 2 + 7.8, "D9CBB0", a=30, sombra=False)
-        o.d(0.9, 0.5, 0.6, cx + 0.2, 3.43, D / 2 + 7.8, "B5682A", a=15, sombra=False)
+        # baixas, para quem senta alcancar o chao com os pes (Gestos: 1.15 de assento)
+        o.mesa(cx, 0.28, D / 2 + 7.8, 6, 3, h=2.4)
+        o.banco(cx, 0.28, D / 2 + 10.3, 5.6, h=1.15)
+        o.banco(cx, 0.28, D / 2 + 5.3, 5.6, h=1.15)
+        o.caneca(cx + 2.2, 2.68, D / 2 + 8.3)
+        if cx > 0:
+            o.caneca(cx - 1.6, 2.68, D / 2 + 7.4, 90)
+        o.d(1.3, 0.16, 1.3, cx + 0.1, 2.68, D / 2 + 7.8, "D9CBB0", a=30, sombra=False)
+        o.d(0.9, 0.5, 0.6, cx + 0.1, 2.83, D / 2 + 7.8, "B5682A", a=15, sombra=False)
     # ---- salao: bar na esquerda
     with o.em(-15.2, 0.7, 1.5, a=90):  # +Z = para o salao
         for i in range(9):
@@ -244,6 +246,7 @@ def taberna(x, z, giro):
         o.vela(-2, 3.75, -0.3, 0.8)
         o.vela(4.1, 3.75, 0, 0.6)
         o.barril(6.2, 3.75, -0.3, True, 0.6)
+    o.b(2.2, 0.9, 8.8, -17.42, 0.7, 0.1, C["movel"], MAD)  # estrado do taberneiro, senao o balcao tapa ele
     with o.em(-W / 2 + 1.0, 0.7, 0, a=90):
         o.estante(4.6, 0, 0, 0, 7, 8, "potes")
         o.estante(-1.6, 0, 0, 0, 5, 8, "potes")
@@ -394,18 +397,15 @@ def ferreiro(x, z, giro):
         for i in (-0.6, 0.6):
             o.d(0.3, 2.2, 0.3, i, -2.1, 0.8, viga, MAD)
             o.d(0.3, 2.2, 0.3, i, -2.1, -0.8, viga, MAD)
-    # bigorna no cepo
+    # bigorna no cepo, na altura da mao do Ferreiro (a espada em brasa e o martelo sao dele: ver Gestos no cliente)
     with o.em(6.2, 0.62, 2.2, a=25):
-        o.b(2.2, 1.7, 2.2, 0, 0, 0, C["vigaClara"], MAD)
-        o.d(2.3, 0.25, 2.3, 0, 0.9, 0, C["ferro"])
-        o.b(1.7, 0.45, 1.1, 0, 1.7, 0, "4A4C55")
-        o.b(0.95, 0.5, 0.75, 0, 2.15, 0, "4A4C55")
-        o.b(2.5, 0.65, 1.05, 0, 2.65, 0, "5A5D67")
-        o.d(0.9, 0.42, 0.7, 1.6, 2.8, 0, "5A5D67")
-        o.d(0.5, 0.25, 0.4, 2.2, 2.9, 0, "5A5D67")
-        o.d(2.6, 0.12, 0.34, -0.3, 3.3, 0.1, "FF8A3A", NEON, a=20, sombra=False)  # lamina em brasa
-        o.d(0.7, 0.5, 0.5, -0.6, 3.42, 0.35, C["aco"], a=-30)
-        o.d(0.2, 0.2, 1.7, -0.95, 3.55, 1.05, C["movelClaro"], MAD, a=-30, sombra=False)
+        o.b(2.2, 0.92, 2.2, 0, 0, 0, C["vigaClara"], MAD)
+        o.d(2.3, 0.25, 2.3, 0, 0.45, 0, C["ferro"])
+        o.b(1.7, 0.45, 1.1, 0, 0.92, 0, "4A4C55")
+        o.b(0.95, 0.5, 0.75, 0, 1.37, 0, "4A4C55")
+        o.b(2.5, 0.65, 1.05, 0, 1.87, 0, "5A5D67")
+        o.d(0.9, 0.42, 0.7, 1.6, 2.02, 0, "5A5D67")
+        o.d(0.5, 0.25, 0.4, 2.2, 2.12, 0, "5A5D67")
     # tina de tempera, rebolo, bancada, suporte de armas
     with o.em(12.8, 0.62, 3.8):
         for l in (-1, 1):
@@ -852,7 +852,8 @@ def barraca(o, x, z, giro, cores, produtos, y=0.0):
         for i, cor in enumerate(produtos):
             px = -W / 2 + 1.4 + i * (W - 2.8) / max(1, len(produtos) - 1)
             o.caixote(px, 3.05, D / 2 - 1.2, 1.9, o.u(-6, 6), cor)
-        o.caixote(-3, 0, -1.6, 2.2, 10)
+        o.b(3.4, 1.1, 2.4, 0, 0, -0.9, C["movelClaro"], MAD)  # estrado do feirante
+        o.caixote(-3.2, 0, -1.6, 2.2, 10)
         o.saco(2.6, 0, -1.6, 20, aberto=produtos[0][0])
 
 
@@ -929,7 +930,7 @@ def praca():
         o.b(8.2, 1.1, 8.2, 0, 0, 0, "86A640", GRAMA)
         o.flores(0, 0, 16, 3.8, ["E8C04A", "F2EDE0", "D9534F"], 1.0, 2.7)
         o.carvalho(0, 0, 1.35, 1.0, ["7A9C36", "88AA40", "6C8E2E"])
-        o.banco(0, 0.25, 7.2, 5, 0, True)
+        o.banco(0, 0.25, 7.2, 5, 0, True, h=1.15)  # aqui senta o Velho
         o.banco(7.2, 0.25, 0, 5, 90, True)
     # mural de avisos
     with o.em(18, 0.2, -41, a=-20):
