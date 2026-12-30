@@ -99,6 +99,8 @@ def altura(x, z):
     d = math.hypot(x - MORRO[0], z - MORRO[1])
     if d < 48:
         h = max(h, min(8, round((46 - d) / 4.2)))
+        if 104 < x < 132 and -128 < z < -116:  # terreiro na frente do moinho, onde o Moleiro trabalha
+            h = 8
     d = math.hypot(x - RUINA[0], z - RUINA[1])
     if d < 48:
         h = max(h, min(6, round((44 - d) / 4.4)))

@@ -74,7 +74,7 @@ end
 --------------------------------------------------------------------------------
 
 local function montarItem(nome: string, modelo: Model)
-	local dados = Gestos.ITENS[nome]
+	local dados = Gestos.ITENS[string.match(nome, "%a+")] -- Saco1, Saco2... são todos Saco
 	local cabo = bloco(Vector3.one * 0.1, Color3.new(), Enum.Material.SmoothPlastic)
 	cabo.Name = nome
 	cabo.Transparency = 1
@@ -198,7 +198,7 @@ end
 --------------------------------------------------------------------------------
 
 -- Um gesto por cima da pose, com o peso "w": números, mãos e itens
-local function camada(m, estado, nome: string?, tempo: number, w: number, dura: number)
+local function camada(m, estado, nome: string?, tempo: number, w: number, dura: number, onde: CFrame?)
 	local gesto = nome and Gestos.FAZER[nome]
 	if not gesto or w <= 0.001 then
 		return
@@ -207,20 +207,22 @@ local function camada(m, estado, nome: string?, tempo: number, w: number, dura: 
 	for campo, valor in pose do
 		outra[campo] = valor
 	end
-	local c = { maos = {}, itens = {}, livre = true, dura = dura }
+	local c = { maos = {}, itens = {}, livre = true, dura = dura, onde = onde }
 	gesto(outra, tempo, c)
 	Esqueleto.blendInto(pose, outra, w)
 	for lado, alvo in c.maos do
 		local antes = estado.maos[lado]
+		local quanto = w * (c.segura or 1)
 		estado.maos[lado] = if antes
-			then { alvo = antes.alvo:Lerp(alvo, w), peso = math.max(antes.peso, w) }
-			else { alvo = alvo, peso = w }
+			then { alvo = antes.alvo:Lerp(alvo, w), peso = lerp(antes.peso, 1, quanto) }
+			else { alvo = alvo, peso = quanto }
 	end
 	for item, cf in c.itens do
 		local antes = estado.itens[item]
 		estado.itens[item] = if antes then antes:Lerp(cf, w) else cf
 	end
 	if w > 0.5 then
+		estado.preso = c.preso
 		estado.cara = c.cara
 		estado.senta, estado.some, estado.calor, estado.faiscas = c.senta, c.some, c.calor, c.faiscas
 	end
@@ -311,8 +313,14 @@ local function mover(m, agora: number, dt: number, distancia: number)
 		Esqueleto.blendInto(pose, m.outra, anda)
 	end
 	local estado = { maos = {}, itens = {}, livre = 1, pulo = 0 }
+	-- O que ele vai pegar ou largar tem lugar certo no mapa: aqui, visto por ele
+	local carga = i.carga
+	local parada = carga and (carga.de or carga.para)
+	local onde = if parada
+		then (CFrame.new(i.lugar.X, (m.altura or dados.chao or 0) + 3.04, i.lugar.Z) * CFrame.Angles(0, i.angulo, 0)):ToObjectSpace(parada)
+		else nil
 	camada(m, estado, dados.sempre or i.com, i.tempo, 1, i.dura)
-	camada(m, estado, i.faz, i.tempo, i.peso, i.dura)
+	camada(m, estado, i.faz, i.tempo, i.peso, i.dura, onde)
 
 	-- Repara em quem chega perto
 	local lado = 0
@@ -353,8 +361,15 @@ local function mover(m, agora: number, dt: number, distancia: number)
 	workspace:BulkMoveTo(m.partes, lugares, Enum.BulkMoveMode.FireCFrameChanged)
 
 	for _, item in m.itens do
-		local cf = estado.itens[item.nome]
-		if cf then
+		local daVez = carga ~= nil and carga.nome == item.nome
+		local cf = estado.itens[if daVez then "Carga" else item.nome]
+		local pousado = i.lugares[item.nome] or if daVez and estado.preso ~= 1 then parada else nil
+		if daVez and estado.preso == 1 then
+			pousado = nil
+		end
+		if pousado then
+			cf = pousado
+		elseif cf then
 			cf = raiz * (cf.Rotation + cf.Position * e)
 		elseif item.mao then
 			local braco = m.rig.arm[if string.sub(item.mao, -1) == "D" then 1 else -1].lower

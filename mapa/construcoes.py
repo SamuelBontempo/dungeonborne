@@ -716,9 +716,15 @@ def moinho(x, y, z, giro):
     o.luz(0, 8.5, 2, "FFDDB8", 0.43, 18)
     o.lampiao(3, 11.36, 2.4, 0.8)
     # fora
-    o.saco(-6.5, 0, 11.2, 15)
-    o.saco(-8.4, 0, 10.4, 60)
-    o.barril(7, 0, 10.6)
+    # os dois estrados entre os quais o Moleiro leva os sacos (que sao dele, nao do mapa: ver Gente.luau)
+    with o.em(a=-giro):
+        for px in (107.5, 128.5):
+            with o.em(px - x, 0, -121.5 - z):
+                for pz in (-1.65, 1.65):
+                    o.b(2.1, 0.2, 0.36, 0, 0, pz, viga, MAD)
+                for k in range(4):
+                    o.b(0.46, 0.15, 4.1, -0.84 + 0.56 * k, 0.2, 0, C["movelClaro"], MAD)
+        o.barril(130.7 - x, 0, -125.6 - z)
     return o
 
 
