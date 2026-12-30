@@ -1,5 +1,5 @@
 --!strict
--- TelaAtributos: a coluna dos atributos na aba STATUS. O + e o - mexem em uma prévia; "Confirmar" gasta os pontos
+-- TelaAtributos: a coluna dos atributos na aba STATUS. O + e o - mexem em uma prévia (segurar repete, cada vez mais rápido); "Confirmar" gasta os pontos
 -- (StatusEvent, quem decide é o servidor). Embaixo, o que o atributo escolhido faz, quanto muda e os marcos.
 -- As contas são as do Status (shared), as mesmas da luta.
 
@@ -17,6 +17,8 @@ local Icones = require(script.Parent:WaitForChild("Icones")) :: any
 local TelaInventario = require(script.Parent:WaitForChild("TelaInventario")) :: any
 
 local ALTURA_LINHA = 40
+-- Segurar o + ou o -: segundos até começar a repetir, entre os primeiros pontos e, já embalado, entre os últimos
+local ESPERA, LENTO, RAPIDO, EMBALO = 0.35, 0.12, 0.03, 0.85
 local TEMPO_CERTEZA = 3 -- segundos para o segundo clique em "Redistribuir"
 
 local jogador = Players.LocalPlayer
@@ -30,6 +32,7 @@ local linhas: { Linha } = {}
 local previa: { [string]: number } = {} -- pontos ainda não confirmados
 local escolhido = RPGConfig.Atributos[1] :: string
 local certezaAte = 0
+local segurando: InputObject? = nil -- o clique que está repetindo um + ou -
 local detalhe: any = nil
 
 local definicoes: { [string]: any } = {}
@@ -138,14 +141,16 @@ local function escolher(nome: string)
 	end
 end
 
-local function mexer(nome: string, quanto: number)
+-- Devolve se ainda dá para mexer mais
+local function mexer(nome: string, quanto: number): boolean
 	escolhido = nome
 	if quanto > 0 and (livres() <= 0 or Status.base(jogador, nome) + (previa[nome] or 0) >= Status.MAXIMO) then
-		return
+		return false
 	end
 	local novo = (previa[nome] or 0) + quanto
 	previa[nome] = if novo > 0 then novo else nil
 	mostrar()
+	return if quanto > 0 then livres() > 0 and Status.base(jogador, nome) + novo < Status.MAXIMO else novo > 0
 end
 
 local function pedir(...: any)
@@ -173,10 +178,38 @@ function TelaAtributos.montar(pagina: Frame, largura: number, acompanhar: ({ str
 
 	local function botaoDe(pai: Instance, nome: string, texto: string, x: number, atributo: string, quanto: number): TextButton
 		local botao = EstiloMenu.botao(pai, nome, texto, UDim2.fromOffset(x, 6), UDim2.fromOffset(30, ALTURA_LINHA - 12))
+		-- O toque rápido vale um ponto ao soltar; segurando, os pontos entram em sequência e soltar não soma mais um
+		local repetiu = false
+		botao.InputBegan:Connect(function(input)
+			local tipo = input.UserInputType
+			if tipo ~= Enum.UserInputType.MouseButton1 and tipo ~= Enum.UserInputType.Touch and input.KeyCode ~= Enum.KeyCode.ButtonA then
+				return
+			end
+			repetiu = false
+			segurando = input
+			task.spawn(function()
+				task.wait(ESPERA)
+				local intervalo = LENTO
+				while segurando == input and input.UserInputState ~= Enum.UserInputState.End and usavel() do
+					repetiu = true
+					if not mexer(atributo, quanto) then
+						break
+					end
+					task.wait(intervalo)
+					intervalo = math.max(intervalo * EMBALO, RAPIDO)
+				end
+			end)
+		end)
+		botao.InputEnded:Connect(function(input)
+			if segurando == input then
+				segurando = nil
+			end
+		end)
 		botao.Activated:Connect(function()
-			if usavel() then
+			if usavel() and not repetiu then
 				mexer(atributo, quanto)
 			end
+			repetiu = false
 		end)
 		botao.SelectionGained:Connect(function()
 			escolher(atributo)
@@ -279,6 +312,7 @@ end
 function TelaAtributos.fechar()
 	table.clear(previa)
 	certezaAte = 0
+	segurando = nil
 end
 
 return TelaAtributos

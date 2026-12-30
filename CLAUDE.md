@@ -128,7 +128,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `StatusService`: os maximos de vida, SP e mana saem dos atributos (nao gravar MaxHP direto). `Distribuir`, `Redistribuir` (de graca por enquanto, so fora de luta) e `aoMudar`. Publica `<ATRIBUTO>Base` (sem equipamento) e `Pontos`. Os pontos livres nao sao salvos: saem do nivel menos o que foi gasto.
 - Arma: `dano` (vezes o dano dos golpes), `escala` (nota A a D por atributo) e, em qualquer item, `nivel` e `requer`. Sem cumprir nao equipa; bonus de item nao conta para requisito. Quem deixa de cumprir tem o item guardado na mochila (`conferirEquipados`).
 - `src/server/Recompensas.luau`: EXP de quem tirou 20% ou mais da vida do inimigo. O Espadachim da 50. Inimigo novo chama `Recompensas.pagar(modelo, exp)` ao morrer. Matar jogador nao da EXP.
-- Tela: `src/client/TelaAtributos.luau` (previa com + e -, Confirmar). Pedidos: `StatusHandler` (`StatusEvent`). So no Studio, o chat `/nivel 20` muda o nivel e devolve os pontos.
+- Tela: `src/client/TelaAtributos.luau` (previa com + e -, segurar repete cada vez mais rapido, Confirmar). Pedidos: `StatusHandler` (`StatusEvent`). So no Studio, o chat `/nivel 20` muda o nivel e devolve os pontos.
 
 ### Pouca vida (ferido) e regeneracao
 - Pedido do Samuel: com pouca vida a tela fica com as bordas vermelhas e todas as animacoes ganham uma pequena variacao ferida. Limite: 30% (`Ferido.VIDA`). Vale tambem para os inimigos.
@@ -153,7 +153,8 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `src/shared/Itens.luau`: catalogo (espacos, raridades, itens, `KIT_INICIAL`). Item novo = uma entrada la + um modelo em `src/shared/Equipamentos`; menu, validacao, personagem e bonus saem dai. Nao precisa de icone: o menu mostra o modelo em 3D (`src/client/Miniatura.luau`).
 - Modelo de vestir: pastas com o nome do membro e pecas com `RelativeCFrame`, como na customizacao. Arma: Model com a peca `Cabo` na origem e a ponta em +Y.
 - Espacos: Cabeca, Torso, Botas, Acessorio, MaoDireita, MaoEsquerda. Mochila de 60 posicoes (`Inventario.CAPACIDADE`), com 24 a vista e rolagem no menu; `pilha` no item permite juntar varios em uma.
-- `src/shared/Inventario.luau`: regras puras (equipar, mover, sanear). Item que sai do catalogo vai para `perdidos` e volta se o id voltar: nao renomear ids sem necessidade.
+- Ordenar a mochila (pedido do Samuel, 30/12/2026): raridade, nivel, tipo, peso ou nome; clicar de novo no mesmo inverte. Quem arruma e salva e o servidor (`Inventario.ordenar`), so quando o jogador pede: equipar ou arrastar depois tira da ordem. Criterio novo = uma linha em `ORDENS` e outra em `CHAVES`.
+- `src/shared/Inventario.luau`: regras puras (equipar, mover, ordenar, sanear). Item que sai do catalogo vai para `perdidos` e volta se o id voltar: nao renomear ids sem necessidade.
 - `src/server/InventarioService.luau`: carrega, salva (DataStore `PlayerInventory_v1`), veste e publica o Attribute `Inventario` do Player (JSON). Para loot ou loja: `InventarioService.dar`, `tirar` e `contar`. Pedidos do menu chegam pelo RemoteEvent `InventarioEvent`.
 - `CharacterAppearanceModule.ApplyEquipment` veste por cima do visual; `cobre` no item esconde cabelo ou botas do visual. Na taverna o personagem fica sem equipamento.
 - `StatusService.SetBonus` soma o bonus aos atributos publicados, sem entrar no valor salvo.

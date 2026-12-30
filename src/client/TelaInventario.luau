@@ -22,6 +22,7 @@ local Icones = require(script.Parent:WaitForChild("Icones")) :: any
 local Miniatura = require(script.Parent:WaitForChild("Miniatura")) :: any
 
 local COLUNAS, FILEIRAS = 4, 6 -- à vista; o resto da mochila rola
+local TOPO_CASAS = 70 -- abaixo do título e da linha de ordenar
 local FOLGA = 4 -- em volta das casas, para o contorno não ser cortado
 local LARGURA_MOCHILA = 330
 local VAO = 40 -- entre a mochila e o detalhe
@@ -65,6 +66,10 @@ local avisoAte = 0
 local contagem: TextLabel? = nil
 local rolagem: ScrollingFrame? = nil -- as casas da mochila
 local detalhe: any = nil
+-- Ordenar: um texto por critério. "ordem" é a última pedida; a seta só aparece enquanto a mochila segue nela
+type Ordenador = { id: string, botao: TextButton, seta: { Frame }, emFoco: boolean }
+local ordenadores: { Ordenador } = {}
+local ordem: { id: string, invertido: boolean }? = nil
 local podeUsar: () -> boolean = function()
 	return true
 end
@@ -132,21 +137,22 @@ local function semModelo(pai: Instance): TextLabel
 	return escrever(pai, "SemModelo", "?", 34, UDim2.new(), UDim2.fromScale(1, 1), Enum.TextXAlignment.Center)
 end
 
-local function preencher(casa: Casa, id: string?, n: number)
+-- "soltas" = desenhos que saíram de outras casas, por item: mudar de lugar não monta o modelo de novo
+local function preencher(casa: Casa, id: string?, n: number, soltas: { [string]: { GuiObject } })
 	casa.quantidade.Text = if n > 1 then tostring(n) else ""
 	if casa.id == id then
 		return
 	end
 	casa.id = id
-	if casa.figura then
-		casa.figura:Destroy()
-		casa.figura = nil
-	end
 	if casa.silhueta then
 		casa.silhueta.Visible = id == nil
 	end
 	if id then
-		casa.figura = Miniatura.nova(casa.miolo, id) or semModelo(casa.miolo)
+		local pronta = soltas[id] and table.remove(soltas[id])
+		if pronta then
+			pronta.Parent = casa.miolo
+		end
+		casa.figura = pronta or Miniatura.nova(casa.miolo, id) or semModelo(casa.miolo)
 		casa.escala.Scale = 1.08
 		TweenService:Create(casa.escala, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	end
@@ -436,6 +442,112 @@ function TelaInventario.soltou(input: InputObject)
 end
 
 --------------------------------------------------------------------------------
+-- ORDENAR
+--------------------------------------------------------------------------------
+
+-- A mochila ainda está na última ordem pedida? Equipar ou arrastar um item pode ter mudado isso
+local function emOrdem(): boolean
+	return ordem ~= nil and dados ~= nil and not Inventario.ordenar({ mochila = table.clone(dados.mochila) }, ordem.id, ordem.invertido)
+end
+
+local function pintarOrdem()
+	local atual = if emOrdem() then ordem else nil
+	for _, ordenador in ordenadores do
+		local ativo = atual ~= nil and atual.id == ordenador.id
+		ordenador.botao.TextColor3 = if ativo then EstiloMenu.LUZ elseif ordenador.emFoco then EstiloMenu.TEXTO else EstiloMenu.APAGADO
+		for i, traco in ordenador.seta do
+			traco.Visible = ativo
+			-- Aponta para baixo na ordem normal e para cima na invertida
+			local fileira = if atual and atual.invertido then #ordenador.seta - i else i - 1
+			traco.Position = UDim2.new(1, i - 8, 0.5, fileira * 2 - 3)
+		end
+	end
+end
+
+-- De novo no mesmo critério inverte
+local function ordenar(id: string)
+	local inverter = ordem ~= nil and ordem.id == id and emOrdem() and not ordem.invertido
+	ordem = { id = id, invertido = inverter }
+	if rolagem then
+		rolagem.CanvasPosition = Vector2.zero
+	end
+	pedir("Ordenar", id, inverter)
+	pintarOrdem()
+end
+
+local function montarOrdem(pagina: Instance)
+	local ALTURA, SETA = 26, 11 -- a seta fica no vão depois do texto
+	local rotulo = escrever(pagina, "Ordenar", "Ordenar", 17, UDim2.fromOffset(0, 37), UDim2.fromOffset(60, ALTURA))
+	rotulo.TextColor3 = EstiloMenu.OURO
+	-- Vãos iguais entre os textos, do tamanho que a letra realmente ocupa
+	local function alinhar()
+		local escala = rotulo.AbsoluteSize.X / rotulo.Size.X.Offset
+		if escala <= 0 then
+			return
+		end
+		local ocupado = rotulo.TextBounds.X / escala
+		local larguras = {}
+		for i, ordenador in ordenadores do
+			larguras[i] = ordenador.botao.TextBounds.X / escala + SETA
+			ocupado += larguras[i]
+		end
+		local vao = math.max((LARGURA_MOCHILA - ocupado) / #ordenadores, 0)
+		local x = rotulo.TextBounds.X / escala + vao
+		for i, ordenador in ordenadores do
+			ordenador.botao.Position = UDim2.fromOffset(x, 37)
+			ordenador.botao.Size = UDim2.fromOffset(larguras[i], ALTURA)
+			x += larguras[i] + vao
+		end
+	end
+	for _, info in Inventario.ORDENS do
+		local botao = Instance.new("TextButton")
+		botao.Name = "Ordem" .. info.id
+		botao.Position = UDim2.fromOffset(0, 37)
+		botao.Size = UDim2.fromOffset(60, ALTURA)
+		botao.BackgroundTransparency = 1
+		botao.AutoButtonColor = false
+		botao.FontFace = EstiloMenu.LETRA
+		botao.Text = info.nome
+		botao.TextSize = 17
+		botao.TextXAlignment = Enum.TextXAlignment.Left
+		Blocos.semMoldura(botao)
+		botao.Parent = pagina
+
+		local seta = {}
+		for fileira = 1, 4 do
+			seta[fileira] = quadro(botao, "Seta", UDim2.new(), UDim2.fromOffset(9 - fileira * 2, 2), EstiloMenu.LUZ)
+		end
+		local ordenador: Ordenador = { id = info.id, botao = botao, seta = seta, emFoco = false }
+		table.insert(ordenadores, ordenador)
+		local function focar(emFoco: boolean)
+			ordenador.emFoco = emFoco
+			pintarOrdem()
+		end
+		botao.MouseEnter:Connect(function()
+			focar(true)
+		end)
+		botao.MouseLeave:Connect(function()
+			focar(false)
+		end)
+		botao.SelectionGained:Connect(function()
+			focar(true)
+		end)
+		botao.SelectionLost:Connect(function()
+			focar(false)
+		end)
+		botao.Activated:Connect(function()
+			if podeUsar() then
+				ordenar(info.id)
+			end
+		end)
+		botao:GetPropertyChangedSignal("TextBounds"):Connect(alinhar)
+	end
+	rotulo:GetPropertyChangedSignal("AbsoluteSize"):Connect(alinhar)
+	alinhar()
+	pintarOrdem()
+end
+
+--------------------------------------------------------------------------------
 -- MONTAGEM
 --------------------------------------------------------------------------------
 
@@ -566,16 +678,17 @@ function TelaInventario.montarMochila(pagina: Instance, largura: number, altura:
 	podeUsar = usavel
 	EstiloMenu.titulo(pagina, "Mochila", UDim2.new(), LARGURA_MOCHILA)
 	contagem = escrever(pagina, "Contagem", "", 20, UDim2.new(), UDim2.fromOffset(LARGURA_MOCHILA, 26), Enum.TextXAlignment.Right)
+	montarOrdem(pagina)
 
 	-- A última fileira à vista encosta no fim da página, e a última coluna no fim da mochila
-	local passoY = (altura - 42 + 8) / FILEIRAS
+	local passoY = (altura - TOPO_CASAS + 8) / FILEIRAS
 	local lado = math.floor(passoY - 8)
 	local passoX = (LARGURA_MOCHILA - lado) / (COLUNAS - 1)
 	local fileiras = math.ceil(Inventario.CAPACIDADE / COLUNAS)
 	local rolo = Instance.new("ScrollingFrame")
 	rolo.Name = "Casas"
-	rolo.Position = UDim2.fromOffset(-FOLGA, 42 - FOLGA)
-	rolo.Size = UDim2.fromOffset(LARGURA_MOCHILA + FOLGA + 18, altura - 42 + 2 * FOLGA)
+	rolo.Position = UDim2.fromOffset(-FOLGA, TOPO_CASAS - FOLGA)
+	rolo.Size = UDim2.fromOffset(LARGURA_MOCHILA + FOLGA + 18, altura - TOPO_CASAS + 2 * FOLGA)
 	rolo.CanvasSize = UDim2.fromOffset(0, fileiras * passoY - 8 + 2 * FOLGA)
 	rolo.BackgroundTransparency = 1
 	rolo.ScrollingDirection = Enum.ScrollingDirection.Y
@@ -605,17 +718,39 @@ function TelaInventario.atualizar()
 	local espacoAntes = espacoDe(antes)
 	dados = ler()
 	local ocupadas = 0
-	for _, casa in casas do
+	local function conteudo(casa: Casa): (string?, number)
 		if casa.espaco then
-			preencher(casa, dados.equipados[casa.espaco], 1)
-		else
-			local pilha = dados.mochila[casa.posicao :: number]
-			preencher(casa, if pilha then pilha.id else nil, if pilha then pilha.n else 0)
-			if pilha then
-				ocupadas += 1
-			end
+			return dados.equipados[casa.espaco], 1
+		end
+		local pilha = dados.mochila[casa.posicao :: number]
+		if pilha then
+			return pilha.id, pilha.n
+		end
+		return nil, 0
+	end
+	local soltas: { [string]: { GuiObject } } = {}
+	for _, casa in casas do
+		local id = conteudo(casa)
+		if casa.id and casa.id ~= id and casa.figura then
+			casa.figura.Parent = nil
+			soltas[casa.id] = soltas[casa.id] or {}
+			table.insert(soltas[casa.id], casa.figura)
+			casa.figura = nil
 		end
 	end
+	for _, casa in casas do
+		local id, n = conteudo(casa)
+		preencher(casa, id, n, soltas)
+		if casa.posicao and id then
+			ocupadas += 1
+		end
+	end
+	for _, figuras in soltas do
+		for _, figura in figuras do
+			figura:Destroy()
+		end
+	end
+	pintarOrdem()
 	if contagem then
 		contagem.Text = `{ocupadas} / {Inventario.CAPACIDADE}`
 	end
