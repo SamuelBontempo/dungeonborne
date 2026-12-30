@@ -1,5 +1,5 @@
 --!strict
--- Impactos: o que se vê quando um golpe acerta: lascas em cubinhos, clarão no alvo, tranco na
+-- Impactos: o que se vê (e se ouve, pelo Sons) quando um golpe acerta: lascas em cubinhos, clarão no alvo, tranco na
 -- câmera de quem bateu e o balanço dos bonecos de treino (Attribute "Treino").
 
 local Debris = game:GetService("Debris")
@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
+local Sons = require(script.Parent:WaitForChild("Sons")) :: any
 
 local LASCAS = 7 -- num golpe comum
 local CLARAO = 0.16
@@ -81,6 +82,7 @@ end
 
 local function mostrar(de: BasePart?, alvo: Model, ponto: Vector3, pesado: boolean, bloqueado: boolean)
 	local para = direcao(de, ponto)
+	Sons.impacto(if de then de.Parent :: Model? else nil, alvo, ponto, pesado, bloqueado)
 	if bloqueado then
 		lascas(ponto, -para * 0.5, LASCAS, FAISCA, 13) -- faísca volta para quem bateu
 	else
@@ -108,6 +110,7 @@ function Impactos.resultado(atacante: Model, alvo: Model, ponto: Vector3, result
 	if resultado == "Quebrou" then
 		lascas(ponto, Vector3.yAxis * 0.4, LASCAS * 2, QUEBRA, 17)
 		clarao(alvo, QUEBRA)
+		Sons.tocar("QuebraDefesa", ponto)
 	end
 end
 

@@ -37,6 +37,7 @@ export type Item = {
 	classe: string?, -- armadura: "Leve", "Media" ou "Pesada" (Armadura.CLASSES)
 	vida: number?, -- armadura: vida máxima que soma. É o que cresce com o nível dela
 	bonus: { [string]: number }?, -- atributos do RPGConfig (VIT, END, STR, DEX, INT, LCK). Arma usa "escala"
+	som: string?, -- arma ou escudo: "madeira" muda o barulho; sem nada, aço (Sons)
 	arma: boolean?, -- na mão direita: só aparece ao sacar (R), animada pelo Saque
 	porte: string?, -- arma: como ela aparece guardada no corpo (Porte); "Cintura" = de uma mão
 	bainha: string?, -- arma: modelo da bainha em Equipamentos, com a peça "Boca"
@@ -83,6 +84,7 @@ local LISTA: { [string]: Item } = {
 		nivel = 1,
 		espaco = "MaoDireita",
 		modelo = "EspadaMadeira",
+		som = "madeira",
 		dano = 0.9,
 		escala = { STR = "D", DEX = "D" },
 		arma = true,
@@ -717,6 +719,7 @@ local LISTA: { [string]: Item } = {
 		nivel = 1,
 		espaco = "MaoEsquerda",
 		modelo = "EscudoMadeira",
+		som = "madeira",
 		escudo = { segura = 0.83, vigor = 1.4, angulo = 80, dano = 0.9, escala = { STR = "D", DEX = "D" } },
 		efeitos = { defesa = 0.01, volta = -0.05, dash = 0.05, velocidade = -0.01 },
 	},

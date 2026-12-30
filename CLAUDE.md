@@ -159,6 +159,13 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `src/client/IconeMira.luau`: o icone, um losango pequeno (14 px em 1080p) com um ponto no meio, desenhado em Frames. O Samuel pediu discreto: nao aumentar.
 - `src/client/Giro.luau`: unico lugar que mexe no AutoRotate. Quem quiser virar o personagem usa `Giro.pedir(nome, olhar, prioridade, rapidez)`: trava 1, bloqueio 2, dash 3.
 
+### Sons do combate
+- Pedido do Samuel (30/12/2026): todos os sons do combate, com variacoes para nao repetir. So combate por enquanto (sem musica, passos nem ambiente). Sem voz nem gemido: por conta fica artificial.
+- `sons/` (Python: numpy, scipy, ffmpeg) e a fonte, nada e gravado de fora: `sons.py` (uma funcao por som), `base.py` (ferramentas), `gera.py` (escreve `assets/sons/*.ogg` e `src/shared/SonsLista.luau`, nunca editar esses a mao), `confere.py` (volume, atraso, variacoes parecidas), `previa.py <pasta>` (mp3 para ouvir fora do jogo).
+- Um audio por familia, com as variacoes em fila, tocadas por `PlaybackRegion` (o Roblox limita os envios de audio por mes). Mudou um som: `gera.py`, enviar de novo o .ogg dele (Open Cloud, `assetType` Audio), trocar o id em `sons/ids.json` e rodar `gera.py` outra vez. Id e trechos mudam juntos: trocar so um corta o som no lugar errado.
+- `src/client/Sons.luau`: volume de cada um (`VOLUME`) e a escolha pelo material. `src/client/SonsCombate.client.luau`: percebe cada momento lendo o estado das animacoes; o vento comeca antes, para o auge cair com a passagem da lamina. Os acertos saem do `Impactos`.
+- Arma ou escudo novo: aco e o padrao; de madeira leva `som = "madeira"` no item. Estocada nova: acrescentar no `doVento`.
+
 ### Inventario e equipamentos
 - `src/shared/Itens.luau`: catalogo (espacos, raridades, itens, `KIT_INICIAL`). Item novo = uma entrada la + um modelo em `src/shared/Equipamentos`; menu, validacao, personagem e bonus saem dai. Nao precisa de icone: o menu mostra o modelo em 3D (`src/client/Miniatura.luau`).
 - Modelo de vestir: pastas com o nome do membro e pecas com `RelativeCFrame`, como na customizacao. Arma: Model com a peca `Cabo` na origem e a ponta em +Y.
