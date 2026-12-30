@@ -19,7 +19,7 @@ local QUANTAS = 6 -- cada uma refaz a sombra em volta dela: só as mais perto da
 local ALCANCE = 70
 local OLHADA = 0.3
 
-local completas = false
+local avancada, reflexos = false, false
 
 local function escolherLuzes()
 	local camera = workspace.CurrentCamera
@@ -36,7 +36,7 @@ local function escolherLuzes()
 		local onde = if dono:IsA("Attachment") then dono.WorldPosition elseif dono:IsA("BasePart") then dono.Position else nil
 		-- A que já faz sombra ganha uma folga, para duas quase à mesma distância não ficarem se revezando
 		local distancia = if onde then (onde - olho).Magnitude - (if luz.Shadows then 5 else 0) else math.huge
-		if completas and distancia < ALCANCE then
+		if avancada and distancia < ALCANCE then
 			table.insert(perto, { luz = luz, distancia = distancia })
 		elseif luz.Shadows then
 			luz.Shadows = false
@@ -58,7 +58,6 @@ local MAIS_FORTE = 1.35 -- na iluminação avançada as paredes seguram a luz: c
 local AGUA_ESPELHO = { Material = Enum.Material.Glass, Reflectance = 0.18, Transparency = 0.35, Color = Color3.fromHex("4A93A6") }
 local POEIRA = { Poucas = 0, Normais = 7, Muitas = 16 } -- grãos por segundo em volta da câmera
 
-local avancada, reflexos = false, false
 local aguas: { [BasePart]: { [string]: any } } = {} -- como cada uma veio do mapa
 
 -- As dos fogos do mapa são do VilaViva, que as faz tremer
@@ -135,7 +134,6 @@ end)
 --------------------------------------------------------------------------------
 
 Ajustes.acompanhar(function()
-	completas = Ajustes.valor("Sombras") == "Completas"
 	avancada, reflexos = Ajustes.ligado("LuzAvancada"), Ajustes.ligado("Reflexos")
 	poeira.Rate = POEIRA[Ajustes.valor("Particulas")]
 	for agua in aguas do
@@ -146,7 +144,7 @@ Ajustes.acompanhar(function()
 	end
 	Iluminacao.configurar({
 		avancada = avancada,
-		sombras = Ajustes.valor("Sombras") ~= "Desligadas",
+		sombras = Ajustes.ligado("Sombras"),
 		reflexos = reflexos,
 		brilho = Ajustes.ligado("BrilhoLuz"),
 		ceu = Ajustes.ligado("CeuNeblina"),

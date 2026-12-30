@@ -45,23 +45,23 @@ local MODO: { Escolha } = { { id = "Alternar", nome = "Alternar" }, { id = "Segu
 -- valor dela em cada nível
 Preferencias.NIVEIS = {
 	{ id = "MuitoBaixo", nome = "Muito baixo", valores = {
-		LuzAvancada = "Nao", Sombras = "Desligadas", Reflexos = "Nao", BrilhoLuz = "Nao", CeuNeblina = "Nao",
+		LuzAvancada = "Nao", Sombras = "Nao", Reflexos = "Nao", BrilhoLuz = "Nao", CeuNeblina = "Nao",
 		Desfoque = "Nao", Particulas = "Poucas", DistanciaDetalhes = 40,
 	} },
 	{ id = "Baixo", nome = "Baixo", valores = {
-		LuzAvancada = "Nao", Sombras = "Sol", Reflexos = "Nao", BrilhoLuz = "Nao", CeuNeblina = "Nao",
+		LuzAvancada = "Nao", Sombras = "Sim", Reflexos = "Nao", BrilhoLuz = "Nao", CeuNeblina = "Nao",
 		Desfoque = "Nao", Particulas = "Poucas", DistanciaDetalhes = 70,
 	} },
 	{ id = "Medio", nome = "Médio", valores = {
-		LuzAvancada = "Nao", Sombras = "Sol", Reflexos = "Nao", BrilhoLuz = "Sim", CeuNeblina = "Sim",
+		LuzAvancada = "Nao", Sombras = "Sim", Reflexos = "Nao", BrilhoLuz = "Sim", CeuNeblina = "Sim",
 		Desfoque = "Nao", Particulas = "Normais", DistanciaDetalhes = 100,
 	} },
 	{ id = "Alto", nome = "Alto", valores = {
-		LuzAvancada = "Sim", Sombras = "Completas", Reflexos = "Sim", BrilhoLuz = "Sim", CeuNeblina = "Sim",
+		LuzAvancada = "Sim", Sombras = "Sim", Reflexos = "Sim", BrilhoLuz = "Sim", CeuNeblina = "Sim",
 		Desfoque = "Nao", Particulas = "Normais", DistanciaDetalhes = 100,
 	} },
 	{ id = "Ultra", nome = "Ultra", valores = {
-		LuzAvancada = "Sim", Sombras = "Completas", Reflexos = "Sim", BrilhoLuz = "Sim", CeuNeblina = "Sim",
+		LuzAvancada = "Sim", Sombras = "Sim", Reflexos = "Sim", BrilhoLuz = "Sim", CeuNeblina = "Sim",
 		Desfoque = "Sim", Particulas = "Muitas", DistanciaDetalhes = 150,
 	} },
 }
@@ -74,8 +74,8 @@ table.insert(QUALIDADES, { id = "Personalizado", nome = "Personalizado" })
 
 Preferencias.OPCOES = {
 	{ id = "Graficos", secao = "Graficos", nome = "Qualidade", ajuda = "Automático: o jogo mede o seu aparelho e escolhe", padrao = "Automatico", escolhas = QUALIDADES },
-	{ id = "LuzAvancada", secao = "Graficos", nome = "Iluminação avançada", ajuda = "Luz e sombras realistas; é o que mais pesa", padrao = "Sim", escolhas = LIGA, doNivel = true },
-	{ id = "Sombras", secao = "Graficos", nome = "Sombras", ajuda = "Completas: tochas e lampiões também fazem sombra", padrao = "Completas", escolhas = { { id = "Desligadas", nome = "Desligadas" }, { id = "Sol", nome = "Só do sol" }, { id = "Completas", nome = "Completas" } }, doNivel = true },
+	{ id = "LuzAvancada", secao = "Graficos", nome = "Iluminação avançada", ajuda = "Tochas e lampiões fazem sombra; é o que mais pesa", padrao = "Sim", escolhas = LIGA, doNivel = true },
+	{ id = "Sombras", secao = "Graficos", nome = "Sombras do sol", ajuda = "Desligar alivia bastante um computador fraco", padrao = "Sim", escolhas = LIGA, doNivel = true },
 	{ id = "Reflexos", secao = "Graficos", nome = "Reflexos", ajuda = "O céu na água, no metal e nas janelas", padrao = "Sim", escolhas = LIGA, doNivel = true },
 	{ id = "BrilhoLuz", secao = "Graficos", nome = "Brilho e raios de sol", ajuda = "O halo em volta do fogo e do sol", padrao = "Sim", escolhas = LIGA, doNivel = true },
 	{ id = "CeuNeblina", secao = "Graficos", nome = "Nuvens e neblina", ajuda = "O ar que clareia as colinas ao longe", padrao = "Sim", escolhas = LIGA, doNivel = true },

@@ -2,7 +2,8 @@
 -- Iluminacao: único lugar que mexe no Lighting e nos efeitos dele. Cada cena (o mapa, o portão do menu inicial, a
 -- taverna) tem o seu clima, e as opções de gráficos dizem quanto dele aparece. Quem troca a cena é o MenuController;
 -- quem passa as opções é o Graficos. Vale só no cliente: a luz é de cada jogador.
--- Lugar novo com clima próprio (masmorra, noite) = uma entrada em CENAS e Iluminacao.cena(nome).
+-- O estilo da luz (LightingStyle = Realistic) é o mesmo para todos e fica no default.project.json: o Roblox não deixa
+-- script nenhum trocar. Lugar novo com clima próprio (masmorra, noite) = uma entrada em CENAS e Iluminacao.cena(nome).
 
 local Lighting = game:GetService("Lighting")
 
@@ -91,11 +92,7 @@ end
 
 local function aplicar()
 	local clima = CENAS[cena]
-	por(Lighting, {
-		LightingStyle = if opcoes.avancada then Enum.LightingStyle.Realistic else Enum.LightingStyle.Soft,
-		PrioritizeLightingQuality = opcoes.avancada,
-		GlobalShadows = opcoes.sombras,
-	})
+	por(Lighting, { GlobalShadows = opcoes.sombras })
 	local luz = table.clone(clima.luz)
 	if opcoes.avancada then
 		for nome, valor in clima.avancada do
