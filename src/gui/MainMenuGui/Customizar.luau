@@ -17,6 +17,9 @@ local COR_OURO = Color3.fromHex("E2A93B")
 local CARTAO = Vector2.new(92, 104)
 local FOLGA = 10
 local AMOSTRA = 48 -- quadrado de cor
+-- Altura máxima do painel: o que passar disso rola. Em pé sobra menos espaço embaixo do personagem
+local ALTURA_DEITADO, ALTURA_EM_PE = 590, 388
+local MINIATURAS_POR_QUADRO = 3 -- montadas aos poucos, para a troca de aba não engasgar
 
 -- Como cada categoria aparece na miniatura. Boneco com o Torso na origem, de frente para -Z.
 local MINIATURAS: { [string]: { olhar: Vector3, de: Vector3, membros: { string } } } = {
@@ -311,10 +314,37 @@ local function grade(pai: Instance, nome: string, y: number, altura: number, cel
 	return f
 end
 
+-- Moldura que rola quando as peças não cabem na altura dada
+local function rolagem(pai: Instance, y: number, util: number, altura: number, visivel: number): ScrollingFrame
+	local f = Instance.new("ScrollingFrame")
+	f.Name = "Rolagem"
+	f.BackgroundTransparency = 1
+	f.BorderSizePixel = 0
+	-- Uma folga em volta para a borda do cartão em foco, e a barra na margem do painel
+	f.Position = UDim2.fromOffset(0, y - 3)
+	f.Size = UDim2.fromOffset(util + 28 - 3, visivel + 6)
+	f.CanvasSize = UDim2.fromOffset(0, altura + 6)
+	f.ScrollingDirection = Enum.ScrollingDirection.Y
+	f.ScrollBarThickness = if altura > visivel then 8 else 0
+	f.ScrollBarImageColor3 = COR_OURO
+	f.ScrollBarImageTransparency = 0
+	f.ScrollingEnabled = altura > visivel
+	for _, ponta in { "TopImage", "MidImage", "BottomImage" } do
+		(f :: any)[ponta] = "rbxasset://textures/ui/Scroll/scroll-middle.png" -- pontas retas
+	end
+	f.Parent = pai
+	return f
+end
+
 -- Monta o painel da categoria aberta e ajusta a altura dele ao conteúdo
 function Customizar:_preencher()
 	local antigo = self.fundo:FindFirstChild("Conteudo")
+	local rolado: number? = nil -- a mesma aba remontada continua onde estava
 	if antigo then
+		local lista = antigo:FindFirstChild("Rolagem")
+		if lista and antigo:GetAttribute("Categoria") == self.categoria.id then
+			rolado = (lista :: ScrollingFrame).CanvasPosition.Y
+		end
 		antigo:Destroy()
 	end
 	self.marcadores = {} :: { Marcador }
@@ -324,6 +354,7 @@ function Customizar:_preencher()
 
 	local conteudo = Instance.new("Frame")
 	conteudo.Name = "Conteudo"
+	conteudo:SetAttribute("Categoria", categoria.id)
 	conteudo.BackgroundTransparency = 1
 	conteudo.Size = UDim2.fromScale(1, 1)
 	conteudo.Parent = self.fundo
@@ -338,19 +369,57 @@ function Customizar:_preencher()
 		local colunas = math.floor((util + FOLGA) / (CARTAO.X + FOLGA))
 		local linhas = math.ceil(#categoria.opcoes / colunas)
 		local altura = linhas * (CARTAO.Y + FOLGA) - FOLGA
-		local pecas = grade(conteudo, "Pecas", y, altura, CARTAO, FOLGA)
+		-- As cores ficam sempre à vista, embaixo da lista
+		local embaixo = 20
+		if categoria.cores then
+			local porLinha = math.min(math.floor((util + 12) / (AMOSTRA + 12)), #categoria.cores)
+			embaixo += 26 + 16 + math.ceil(#categoria.cores / porLinha) * (AMOSTRA + 12) - 12
+		end
+		local visivel = math.min(altura, (if self.retrato then ALTURA_EM_PE else ALTURA_DEITADO) - y - embaixo)
+		local lista = rolagem(conteudo, y, util, altura, visivel)
+		local pecas = grade(lista, "Pecas", 3, altura, CARTAO, FOLGA)
+		pecas.Size = UDim2.fromOffset(util, altura)
+		local areas: { { area: Frame, id: string } } = {}
+		local escolhida = 1
 		for ordem, opcao in categoria.opcoes do
 			local miolo = self:_cartao(pecas, categoria.id, opcao.id, CARTAO, ordem)
 			local area = Instance.new("Frame")
 			area.BackgroundTransparency = 1
 			area.Size = UDim2.new(1, 0, 1, -20)
 			area.Parent = miolo
-			self:_miniatura(area, categoria, opcao.id)
+			table.insert(areas, { area = area, id = opcao.id })
+			if self.visual[categoria.id] == opcao.id then
+				escolhida = ordem
+			end
 			local nome = Blocos.texto(miolo, "Nome", opcao.nome, 11)
 			nome.Position = UDim2.new(0, 0, 1, -20)
 			nome.Size = UDim2.new(1, 0, 0, 16)
 		end
-		y += altura + 16
+		-- Abre com a peça em uso à vista
+		local linha = math.floor((escolhida - 1) / colunas) * (CARTAO.Y + FOLGA)
+		local inicio = rolado or math.max(0, linha - (visivel - CARTAO.Y) / 2)
+		lista.CanvasPosition = Vector2.new(0, math.clamp(inicio, 0, math.max(0, altura - visivel)))
+		-- Primeiro as miniaturas mais perto do que está à vista
+		local meio = lista.CanvasPosition.Y + visivel / 2
+		local distancia: { [Frame]: number } = {}
+		for ordem, item in areas do
+			distancia[item.area] = math.abs(math.floor((ordem - 1) / colunas) * (CARTAO.Y + FOLGA) + CARTAO.Y / 2 - meio) + ordem / 100
+		end
+		table.sort(areas, function(p, q)
+			return distancia[p.area] < distancia[q.area]
+		end)
+		task.spawn(function()
+			for i, item in areas do
+				if not conteudo.Parent then
+					return -- trocou de aba no meio
+				end
+				self:_miniatura(item.area, categoria, item.id)
+				if i % MINIATURAS_POR_QUADRO == 0 then
+					task.wait()
+				end
+			end
+		end)
+		y += visivel + 16
 	end
 
 	if categoria.cores and categoria.corId then
