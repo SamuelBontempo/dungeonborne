@@ -156,8 +156,8 @@ local function escolhido(peca: BasePart): string?
 	return nil
 end
 
--- Onde cada pedaço de uma peça de roupa se prende. "cf" é a posição dela em relação ao membro inteiro
-function Articulacoes.encaixar(personagem: Instance, nome: string, peca: BasePart, cf: CFrame): { Pedaco }
+-- Onde cada pedaço de uma peça de roupa (ou de armadura) se prende. "cf" é a posição dela em relação ao membro inteiro
+function Articulacoes.encaixar(personagem: Instance, nome: string, peca: BasePart, cf: CFrame, armadura: boolean?): { Pedaco }
 	local cima = personagem:FindFirstChild(nome) :: BasePart
 	local dados = MEMBROS[nome]
 	local meio = dados and personagem:FindFirstChild(dados.meio) :: BasePart?
@@ -206,8 +206,9 @@ function Articulacoes.encaixar(personagem: Instance, nome: string, peca: BasePar
 	local passa = math.min(acima, abaixo)
 	if passa <= SOBRA then
 		local pedacos = inteira(maior)
-		-- Manga que acaba rente à dobra: dobrado, a roupa de baixo apareceria entre ela e a peça seguinte
-		if passa > -RENTE_A_DOBRA and reto and envolve and altura >= 0.25 and largura > 0.9 and fundo > 0.9 then
+		-- Manga de armadura que acaba rente à dobra: dobrada, a camisa apareceria entre ela e a peça seguinte. Na
+		-- camisa não precisa, e sobraria uma meia-lua de pano em cima da pele
+		if armadura and passa > -RENTE_A_DOBRA and reto and envolve and altura >= 0.25 and largura > 0.9 and fundo > 0.9 then
 			table.insert(pedacos, cotovelo)
 		end
 		return pedacos
@@ -232,6 +233,12 @@ function Articulacoes.encaixar(personagem: Instance, nome: string, peca: BasePar
 		{ peca = baixo, cf = CFrame.new(0, -centroBaixo, 0) * cfBaixo, tamanho = tamanhoBaixo },
 	}
 	if envolve then
+		-- Manga curta: o cilindro passa da barra dela, então fica por dentro da largura do braço, senão apareceria
+		-- uma meia-lua de pano na pele
+		if not armadura and abaixo < fundo / 2 then
+			cotovelo.cf = CFrame.identity
+			cotovelo.tamanho = Vector3.new(1 - FINO - RENTE / 2, fundo - RENTE, fundo - RENTE)
+		end
 		table.insert(pedacos, cotovelo)
 	end
 	return pedacos

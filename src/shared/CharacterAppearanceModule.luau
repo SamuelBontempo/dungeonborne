@@ -363,7 +363,7 @@ local function attachPartToLimb(
 	tagInstance(clone, folderName, itemName)
 
 	-- A peça é desenhada para o membro inteiro: com cotovelo e joelho ela vai para o lado certo da dobra, ou é cortada
-	local pieces = Articulacoes.encaixar(targetLimb.Parent :: Instance, targetLimb.Name, sourcePart, relCF)
+	local pieces = Articulacoes.encaixar(targetLimb.Parent :: Instance, targetLimb.Name, sourcePart, relCF, folderName == EQUIPMENT)
 	for i, piece in pieces do
 		local copy: any = if i == #pieces then clone else clone:Clone()
 		if piece.tamanho then
