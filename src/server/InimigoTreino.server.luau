@@ -70,6 +70,7 @@ local function montar(lugar: CFrame): (Model?, Humanoid?, BasePart?, AlignOrient
 	return personagem, humanoid, root, giro
 end
 
+workspace:WaitForChild("Mapa", 10) -- o chão vem do MapaHandler
 local spawn = workspace:WaitForChild("SpawnLocation", 10)
 local centro = if spawn and spawn:IsA("BasePart") then spawn.Position else Vector3.zero
 

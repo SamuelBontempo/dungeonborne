@@ -122,6 +122,7 @@ local function cuidar(boneco: Model, escudo: Model?)
 	end
 end
 
+workspace:WaitForChild("Mapa", 10) -- o chão vem do MapaHandler
 local spawn = workspace:WaitForChild("SpawnLocation", 10)
 local centro = if spawn and spawn:IsA("BasePart") then spawn.Position else Vector3.zero
 for _, dados in LUGARES do

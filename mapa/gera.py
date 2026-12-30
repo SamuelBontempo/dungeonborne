@@ -1,11 +1,10 @@
-"""Gera o mapa da vila: python3 gera.py [--rojo caminho] [--ver dados.json]
-Escreve src/mapa/<Grupo>/<Obra>.rbxm, que o Rojo poe no Workspace."""
+"""Gera o mapa da vila: python3 gera.py [--ver dados.json]
+Escreve src/server/Mapa/<Grupo>/<Obra>.luau; quem monta no jogo e o MapaHandler."""
 import json
+import math
 import os
 import shutil
-import subprocess
 import sys
-import tempfile
 
 import construcoes as K
 import natureza as V
@@ -43,50 +42,62 @@ def pronto():
     return obras
 
 
-def rgb(h):
-    return [round(int(h[i:i + 2], 16) / 255, 4) for i in (0, 2, 4)]
+def quat(r):
+    """Matriz de giro -> quaternion (x, y, z, w)."""
+    w = math.sqrt(max(0, 1 + r[0, 0] + r[1, 1] + r[2, 2])) / 2
+    x = math.sqrt(max(0, 1 + r[0, 0] - r[1, 1] - r[2, 2])) / 2
+    y = math.sqrt(max(0, 1 - r[0, 0] + r[1, 1] - r[2, 2])) / 2
+    z = math.sqrt(max(0, 1 - r[0, 0] - r[1, 1] + r[2, 2])) / 2
+    m = max(w, x, y, z)
+    if m == w:
+        q = (r[2, 1] - r[1, 2], r[0, 2] - r[2, 0], r[1, 0] - r[0, 1], 4 * w * w)
+    elif m == x:
+        q = (4 * x * x, r[0, 1] + r[1, 0], r[0, 2] + r[2, 0], r[2, 1] - r[1, 2])
+    elif m == y:
+        q = (r[0, 1] + r[1, 0], 4 * y * y, r[1, 2] + r[2, 1], r[0, 2] - r[2, 0])
+    else:
+        q = (r[0, 2] + r[2, 0], r[1, 2] + r[2, 1], 4 * z * z, r[1, 0] - r[0, 1])
+    q = [v / (4 * m) for v in q]
+    return tuple(round(v * 1e5) + 0 for v in q)
 
 
-def instancia(q):
-    r, p = q["r"], q["p"]
-    pr = {
-        "Size": [round(float(v), 3) for v in q["s"]],
-        "CFrame": {"CFrame": {"position": [round(float(v), 3) for v in p], "orientation": [[round(float(v), 6) for v in l] for l in r]}},
-        "Color": rgb(q["cor"]), "Material": q["mat"], "Anchored": True, "TopSurface": "Smooth", "BottomSurface": "Smooth", "CanTouch": False,
-    }
-    if q.get("colide") is False:
-        pr["CanCollide"], pr["CanQuery"] = False, False
-    if q.get("sombra") is False or q.get("invisivel") or q["mat"] == "Neon":
-        pr["CastShadow"] = False
-    if q.get("invisivel"):
-        pr["Transparency"] = 1
-    elif q.get("transp"):
-        pr["Transparency"] = q["transp"]
-    nome = "Bloco"
-    filhos = []
-    if q.get("agua"):
-        nome = "Agua"
-    if q.get("eixo"):
-        nome = "Eixo"
-    if q.get("tag"):
-        nome = q["tag"]
-        pr["Tags"] = {"Tags": [q["tag"]]}
-        pr["Attributes"] = {"Attributes": {"Escala": {"Float64": q["escala"]}}}
-    if q.get("luz"):
-        cor, brilho, alcance = q["luz"]
-        nome = nome if q.get("tag") else "Luz"
-        filhos = [{"Name": "Luz", "ClassName": "PointLight", "Properties": {"Color": {"Color3": rgb(cor)}, "Brightness": brilho, "Range": alcance, "Shadows": False}}]
-    return {"Name": nome, "ClassName": "WedgePart" if q.get("forma") == "W" else "Part", "Properties": pr, "Children": filhos}
-
-
-def modelo(o):
-    filhos, subs = [], {}
-    for q in o.pecas:
-        (subs.setdefault(q["sub"], []) if q["sub"] else filhos).append(instancia(q))
-    for nome, lista in subs.items():
-        filhos.append({"Name": nome, "ClassName": "Model", "Properties": {"Tags": {"Tags": ["VilaPas"]}}, "Children": lista})
-    # Persistent: a vila inteira ja esta la quando o jogador aperta PLAY
-    return {"Name": o.nome, "ClassName": "Model", "Properties": {"ModelStreamingMode": "Persistent" if o.grupo in ("Vila", "Planicie") else "Default"}, "Children": filhos}
+def modulo(o):
+    """Um ModuleScript com as pecas da obra em numeros inteiros (milesimos de stud), para o MapaHandler montar."""
+    def num(lista, v):
+        if v not in lista:
+            lista.append(v)
+        return lista.index(v) + 1
+    cores, mats, giros, linhas, extras = [], [], [], [], []
+    for i, q in enumerate(o.pecas, 1):
+        r = quat(q["r"])
+        sem = r in ((0, 0, 0, 100000), (0, 0, 0, -100000))
+        f = 0
+        f |= 1 if q.get("colide") is False else 0
+        f |= 2 if q.get("sombra") is False or q.get("invisivel") or q["mat"] == "Neon" else 0
+        f |= 4 if q.get("forma") == "W" else 0
+        v = [round(float(x) * 1000) for x in (*q["s"], *q["p"])] + [0 if sem else num(giros, r), num(cores, q["cor"]), num(mats, q["mat"]), f]
+        linhas.append(",".join(map(str, v)))
+        e = []
+        if q.get("invisivel") or q.get("transp"):
+            e.append(f"transparencia = {1 if q.get('invisivel') else q['transp']}")
+        if q.get("agua") or q.get("eixo") or q.get("tag"):
+            e.append('nome = "%s"' % ("Agua" if q.get("agua") else "Eixo" if q.get("eixo") else q["tag"]))
+        if q.get("tag"):
+            e.append(f'tag = "{q["tag"]}", escala = {q["escala"]:g}')
+        if q.get("luz"):
+            e.append('luz = {{ "{}", {:g}, {:g} }}'.format(*q["luz"]))
+        if q.get("sub"):
+            e.append(f'dentroDe = "{q["sub"]}"')
+        if e:
+            extras.append(f"\t\t[{i}] = {{ {', '.join(e)} }},")
+    blocos = "\n".join(";".join(linhas[i:i + 6]) + ";" for i in range(0, len(linhas), 6))
+    return "\n".join([
+        "-- Gerado por mapa/gera.py: nao editar a mao", "return {",
+        "\tcores = { " + ", ".join(f'"{c}"' for c in cores) + " },",
+        "\tmateriais = { " + ", ".join(f'"{m}"' for m in mats) + " },",
+        "\tgiros = [[" + ";".join(",".join(map(str, r)) for r in giros) + "]],",
+        "\tsempre = " + ("true" if o.grupo in ("Vila", "Planicie") else "false") + ",",
+        "\textras = {", *extras, "\t},", "\tpecas = [[", blocos + "]],", "}", ""])
 
 
 def main():
@@ -99,17 +110,14 @@ def main():
                     "f": q.get("tag"), "a": bool(q.get("agua"))}
                    for o in obras for q in o.pecas], open(arg("--ver"), "w"))
         return
-    destino = os.path.join(AQUI, "..", "src", "mapa")
+    destino = os.path.join(AQUI, "..", "src", "server", "Mapa")
     shutil.rmtree(destino, ignore_errors=True)
-    with tempfile.TemporaryDirectory() as tmp:
-        for o in obras:
-            pasta = os.path.join(destino, o.grupo)
-            os.makedirs(pasta, exist_ok=True)
-            f = os.path.join(tmp, o.nome + ".model.json")
-            json.dump(modelo(o), open(f, "w"))
-            proj = os.path.join(tmp, o.nome + ".project.json")
-            json.dump({"name": o.nome, "tree": {"$path": o.nome + ".model.json"}}, open(proj, "w"))
-            subprocess.run([arg("--rojo", "rojo"), "build", proj, "-o", os.path.join(pasta, o.nome + ".rbxm")], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for o in obras:
+        pasta = os.path.join(destino, o.grupo)
+        os.makedirs(pasta, exist_ok=True)
+        texto = modulo(o)
+        assert len(texto) < 190000, (o.nome, len(texto))  # limite de um script no Roblox: 200 mil letras
+        open(os.path.join(pasta, o.nome + ".luau"), "w", newline="\n").write(texto)
 
 
 if __name__ == "__main__":

@@ -90,7 +90,7 @@ def altura(x, z):
         h *= suave(8, 34, abs(z - rio_z(x))) if x < LAGO[0] else 1
     cx, cz, a, b = LAGO
     h *= suave(1.15, 1.7, math.hypot((x - cx) / a, (z - cz) / b))
-    if x < NASCENTE - 5:  # a serra de onde o riacho cai
+    if x < NASCENTE - 8:  # a serra de onde o riacho cai
         h = max(h, 25 - 0.85 * max(0, math.hypot(x + 286, (z - rio_z(NASCENTE)) / 1.5) - 9))
     # so 0, 2, 4...: cada degrau da para pular
     h = 2 * round(h / 2)
@@ -294,7 +294,7 @@ def cachoeira():
     """O riacho nasce numa parede de pedra, no oeste."""
     o = Obra("Cachoeira", semente=251, grupo="Arredores")
     pedra = ["7C7974", "8A867F", "6D6A66", "95918A"]
-    x0, z0 = NASCENTE, rio_z(NASCENTE)
+    x0, z0 = NASCENTE + 3.4, rio_z(NASCENTE)
     for i in range(7):
         for j in range(-3, 4):
             if abs(j) <= 1 and i < 6:
