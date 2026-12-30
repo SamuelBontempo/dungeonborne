@@ -190,6 +190,15 @@ function Saque.pedirBloqueio(personagem: Model, bloqueando: boolean)
 	estadoDe(personagem).pedidoBloqueio = bloqueando
 end
 
+-- Para os sons: de 0 (guardada) a 1 (em punho), e se o que sobe são os punhos
+function Saque.progresso(personagem: Model): number
+	return estadoDe(personagem).progresso
+end
+
+function Saque.comPunhos(personagem: Model): boolean
+	return estadoDe(personagem).punhos
+end
+
 -- Para o Escudo: o quanto corre para a frente, o quanto bloqueia, o tranco do golpe segurado e quantos graus a
 -- ponta da lâmina está para a esquerda
 function Saque.sinais(personagem: Model): (number, number, number, number)
