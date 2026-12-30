@@ -559,10 +559,10 @@ local LISTA: { [string]: Item } = {
 		modelo = "BotasVeterano",
 		cobre = { "Boots" },
 	},
-	-- Caçador: couro escuro, pele de cervo e osso, nível 45. Combina com a Espada do Caçador
+	-- Caçador: pele de lobo cinza, couro com tachas e braçal de arqueiro, nível 45. Combina com a Espada do Caçador
 	CapuzCacador = {
-		nome = "Galhada do Caçador",
-		descricao = "A mata para de cantar quando ele chega.",
+		nome = "Capuz de Lobo do Caçador",
+		descricao = "Era o líder da alcateia. Agora quem usa é ele.",
 		raridade = "Epico",
 		nivel = 45,
 		requer = { DEX = 36 },
@@ -574,7 +574,7 @@ local LISTA: { [string]: Item } = {
 	},
 	CasacoCacador = {
 		nome = "Casaco do Caçador",
-		descricao = "Cada osso foi de uma caçada que quase deu errado.",
+		descricao = "Três invernos, três lobos. O couro grosso no peito é por causa da corda do arco.",
 		raridade = "Epico",
 		nivel = 45,
 		requer = { DEX = 36 },
@@ -585,7 +585,7 @@ local LISTA: { [string]: Item } = {
 	},
 	BotasCacador = {
 		nome = "Botas do Caçador",
-		descricao = "Forradas de pele. O cervo nunca as ouviu.",
+		descricao = "Forradas de pele de lobo. A caça nunca as ouviu.",
 		raridade = "Epico",
 		nivel = 45,
 		requer = { DEX = 36 },
