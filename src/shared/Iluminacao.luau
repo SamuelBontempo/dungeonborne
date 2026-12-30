@@ -6,6 +6,7 @@
 -- script nenhum trocar. Lugar novo com clima próprio (masmorra, noite) = uma entrada em CENAS e Iluminacao.cena(nome).
 
 local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
 
 local Iluminacao = {}
 
@@ -51,9 +52,9 @@ local CENAS: { [string]: Cena } = {
 		nuvens = { Cover = 0.56, Density = 0.35, Color = Color3.fromRGB(255, 246, 232) },
 		noite = {
 			luz = {
-				Brightness = 1.4, ExposureCompensation = 0.15,
-				Ambient = Color3.fromRGB(48, 46, 62), OutdoorAmbient = Color3.fromRGB(54, 60, 98),
-				ColorShift_Top = Color3.new(), EnvironmentDiffuseScale = 0.4,
+				Brightness = 2.6, ExposureCompensation = 0.35,
+				Ambient = Color3.fromRGB(84, 82, 108), OutdoorAmbient = Color3.fromRGB(96, 108, 164),
+				ColorShift_Top = Color3.new(), EnvironmentDiffuseScale = 0.6,
 			},
 			ar = {
 				Offset = 0, Glare = 0, Haze = 1,
@@ -162,7 +163,10 @@ local function aplicar()
 	por(nuvens, dasNuvens)
 end
 
-workspace:GetAttributeChangedSignal(Iluminacao.HORA):Connect(aplicar)
+-- O servidor também carrega este módulo (HoraTeste), mas não mexe na luz
+if RunService:IsClient() then
+	workspace:GetAttributeChangedSignal(Iluminacao.HORA):Connect(aplicar)
+end
 
 function Iluminacao.cena(nome: string)
 	cena = nome
