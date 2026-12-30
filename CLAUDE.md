@@ -111,6 +111,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
   - `src/server/Ataques.luau`: regras dos golpes (o AtaqueHandler so recebe os pedidos dos jogadores). `src/shared/Impulso.luau`: velocidade do corpo no golpe e no passo, igual para jogador (cliente) e inimigo (servidor).
   - Quem confere se o golpe do inimigo encostou e o cliente de quem apanha (`levar` no Ataque, pedido `Levou`): vale o que ele viu na tela. Um cliente adulterado pode nao avisar; quando houver recompensa, conferir tambem no servidor.
   - O inimigo anda em linha reta, sem desviar de paredes.
+- Vila segura (Samuel, 30/12/2026): entre jogadores ninguem da dano se um dos dois esta na vila (com fazenda, moinho e campo de treino). `src/shared/ZonaSegura.luau`: um retangulo por zona em `ZONAS`. Fora dali o PvP e livre; inimigos e bonecos nao mudam. A vila cresceu = aumentar o retangulo.
 - `src/server/BonecosTreino.server.luau`: dois bonecos no campo de treino da vila (a oeste da praca), um deles com escudo. Qualquer Model com Humanoid e HumanoidRootPart ja pode apanhar.
 
 ### Combate desarmado
@@ -315,7 +316,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - Laco que passa por todos os personagens a cada quadro (Animacoes, Moradores, inimigos) chama cada um com `pcall`: um com defeito nao para os outros. O erro aparece uma vez no Output.
 - Estado do servidor guardado por jogador (golpe, tranco) zera no `CharacterAdded`, nao so ao sair.
 - Pedido de cliente que le DataStore tem intervalo minimo (`ENTRE_PEDIDOS` na guilda): a cota e uma so para o servidor inteiro, a mesma dos saves.
-- Ainda falta, por fase: trava de sessao nos saves (antes de loot e troca), conferir no servidor a velocidade, o dash e o golpe que o inimigo acerta (antes de PvP valendo algo), desvio de paredes do inimigo, comandos na tela para celular e controle (hoje o combate e so teclado e mouse).
+- Ainda falta, por fase: trava de sessao nos saves (antes de loot e troca), conferir no servidor a velocidade, o dash e o golpe que o inimigo acerta (antes de PvP valendo algo), desvio de paredes do inimigo, comandos na tela para celular e controle, perto do lancamento (escolha do Samuel: PC primeiro; hoje o combate e so teclado e mouse).
 
 ### Observacoes
 - As calcas sao as pecas mais simples (camisa e bota cobrem boa parte das pernas); candidatas ao proximo polimento.

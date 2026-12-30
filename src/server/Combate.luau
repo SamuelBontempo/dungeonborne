@@ -10,6 +10,7 @@ local Armadura = require(ReplicatedStorage:WaitForChild("Armadura")) :: any
 local CustosVigor = require(ReplicatedStorage:WaitForChild("CustosVigor")) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local Status = require(ReplicatedStorage:WaitForChild("Status")) :: any
+local ZonaSegura = require(ReplicatedStorage:WaitForChild("ZonaSegura")) :: any
 local Andamentos = require(script.Parent:WaitForChild("Andamentos")) :: any
 local Lutador = require(script.Parent:WaitForChild("Lutador"))
 local VidaService = require(script.Parent:WaitForChild("VidaService")) :: any
@@ -82,6 +83,9 @@ function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: 
 	local jogador = Lutador.de(alvo)
 	if jogador and jogador:GetAttribute("NoMenu") then
 		return 0, "Nada" -- ainda no menu inicial
+	end
+	if atacante and ZonaSegura.impede(Lutador.corpo(atacante), alvo) then
+		return 0, "Nada" -- entre jogadores, na vila não
 	end
 	VidaService.lutou(jogador)
 	local resultado: Resultado = "Normal"

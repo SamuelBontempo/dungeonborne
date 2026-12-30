@@ -34,6 +34,7 @@ local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
 local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 local Articulacoes = require(ReplicatedStorage:WaitForChild("Articulacoes")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
+local ZonaSegura = require(ReplicatedStorage:WaitForChild("ZonaSegura")) :: any
 local Cadencia = require(ReplicatedStorage:WaitForChild("Cadencia")) :: any
 local Giro = require(script.Parent:WaitForChild("Giro")) :: any
 local Impactos = require(script.Parent:WaitForChild("Impactos")) :: any
@@ -183,7 +184,7 @@ local function alvoPerto(eu: Model, root: BasePart, olhar: Vector3): BasePart?
 	local melhor: BasePart?, menor = nil, math.huge
 	for _, peca in workspace:GetPartBoundsInRadius(root.Position, AJUDA_ALCANCE) do
 		local modelo, rootAlvo = donoDe(peca, eu)
-		if modelo and rootAlvo and rootAlvo ~= melhor then
+		if modelo and rootAlvo and rootAlvo ~= melhor and not ZonaSegura.impede(eu, modelo) then
 			local ate = rootAlvo.Position - root.Position
 			local direcao = Giro.noPlano(ate)
 			if direcao and direcao:Dot(olhar) > math.cos(math.rad(AJUDA_ANGULO)) and ate.Magnitude < menor then
@@ -238,7 +239,7 @@ local acertouEm: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 local function cortar(atual: Controle, golpe: any)
 	atual.lamina = varrer(atual.personagem, golpe, atual.lamina, function(modelo, ponto)
-		if atual.atingidos[modelo] then
+		if atual.atingidos[modelo] or ZonaSegura.impede(atual.personagem, modelo) then
 			return
 		end
 		atual.atingidos[modelo] = true
