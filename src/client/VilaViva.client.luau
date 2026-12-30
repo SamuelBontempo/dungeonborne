@@ -1,6 +1,6 @@
 --!strict
 -- VilaViva: o que se mexe na vila. O moinho gira, as chamas tremem e a fumaça sai das chaminés.
--- O mapa (src/mapa, feito pelo gerador em mapa/) só marca os lugares com tags; os cubinhos existem apenas aqui
+-- O mapa (montado pelo MapaHandler) só marca os lugares com tags; os cubinhos existem apenas aqui
 -- no cliente, e só perto da câmera.
 
 local CollectionService = game:GetService("CollectionService")
