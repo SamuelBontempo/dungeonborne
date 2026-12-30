@@ -96,9 +96,9 @@ def casa(nome, x, z, giro, W=22, D=18, h=10.5, reboco="D8C7A3", viga=None, telha
     o.vela(s * 1.2, 3.7, zmesa, 0.7)
     o.caneca(s * 1.2 + 1.2, 3.7, zmesa + 0.4)
     o.d(1.1, 0.5, 0.8, s * 1.2 - 1.2, 3.7, zmesa, "C98F4A", LISO, a=20, sombra=False)
-    o.cama(-s * (W / 2 - 3.2), 0.7, -D / 2 + 4.6, 0, cama)
-    o.estante(-s * 1.4, 0.7, -D / 2 + 0.75, 0, 3.4, 6, "potes") if W < 24 else o.estante(0, 0.7, -D / 2 + 0.75, 0, 4.4, 6.4, "livros")
-    o.bau(-s * (W / 2 - 2.3), 0.7, D / 2 - 5.0, s * 90) if lado_livre == "direita" else o.bau(W / 2 * -1 + 1.7, 0.7, 2.2, 90)
+    o.cama(-s * (W / 2 - 3.2), 0.7, -D / 2 + 4.85, 0, cama)
+    o.estante(-s * 1.0 if s > 0 else 0.6, 0.7, -D / 2 + 0.8, 0, 3.2, 6, "potes") if W < 24 else o.estante(0, 0.7, -D / 2 + 0.8, 0, 4.4, 6.4, "livros")
+    o.bau(-s * (W / 2 - 2.3), 0.7, D / 2 - 5.0, s * 90) if lado_livre == "direita" else o.bau(W / 2 * -1 + 1.9, 0.7, 2.2, 90)
     o.luz(0, h - 2, 0, "FFDDB8", 0.43, 22)
     o.lampiao(0, h, 1.5, 0.9)
     # fora
@@ -120,7 +120,8 @@ def casa(nome, x, z, giro, W=22, D=18, h=10.5, reboco="D8C7A3", viga=None, telha
                     o.dc(1.75, 0.4, 3.2, -2.7 + 1.8 * k, 0, 1.5, C[telha if telha != "palha" else "tabua"], SLA if telha != "palha" else MAD)
             for l in (-1, 1):
                 o.dc(0.4, 0.4, 3.0, l * 3.0, 7.75, 1.05, viga, MAD, b=-48, sombra=False)
-        o.lampiao_parede(4.3, 7.4, 0, (0.5, 12))
+        o.d(0.7, 1.7, 0.75, 3.55, 6.15, -0.36, viga, MAD, sombra=False)  # calco: leva o braco ate a parede
+        o.lampiao_parede(3.55, 7.4, 0, (0.5, 12))
     return o
 
 
@@ -222,13 +223,13 @@ def taberna(x, z, giro):
     o.barril(-19.2, 2.6, D / 2 + 3.3, a=20)
     o.caixote(19.4, 0, D / 2 + 3.3, 2.4, 12)
     for cx in (-13, 14):  # mesas na rua
-        o.mesa(cx, 0.1, D / 2 + 9.2, 6, 3)
-        o.banco(cx, 0.1, D / 2 + 11.8, 5.6)
-        o.banco(cx, 0.1, D / 2 + 6.6, 5.6)
-        o.caneca(cx - 1.4, 3.1, D / 2 + 9.6)
-        o.caneca(cx + 1.6, 3.1, D / 2 + 8.8, 90)
-        o.d(1.3, 0.16, 1.3, cx + 0.2, 3.1, D / 2 + 9.2, "D9CBB0", a=30, sombra=False)
-        o.d(0.9, 0.5, 0.6, cx + 0.2, 3.25, D / 2 + 9.2, "B5682A", a=15, sombra=False)
+        o.mesa(cx, 0.28, D / 2 + 7.8, 6, 3)
+        o.banco(cx, 0.28, D / 2 + 10.3, 5.6)
+        o.banco(cx, 0.28, D / 2 + 5.3, 5.6)
+        o.caneca(cx - 1.4, 3.28, D / 2 + 8.2)
+        o.caneca(cx + 1.6, 3.28, D / 2 + 7.4, 90)
+        o.d(1.3, 0.16, 1.3, cx + 0.2, 3.28, D / 2 + 7.8, "D9CBB0", a=30, sombra=False)
+        o.d(0.9, 0.5, 0.6, cx + 0.2, 3.43, D / 2 + 7.8, "B5682A", a=15, sombra=False)
     # ---- salao: bar na esquerda
     with o.em(-15.2, 0.7, 1.5, a=90):  # +Z = para o salao
         for i in range(9):
@@ -241,14 +242,14 @@ def taberna(x, z, giro):
         o.caneca(1.2, 3.75, 0.6, 40)
         o.caneca(2.1, 3.75, 0.2)
         o.vela(-2, 3.75, -0.3, 0.8)
-        o.vela(5.6, 3.75, 0, 0.6)
+        o.vela(4.1, 3.75, 0, 0.6)
         o.barril(6.2, 3.75, -0.3, True, 0.6)
-    with o.em(-W / 2 + 0.6, 0.7, 0, a=90):
+    with o.em(-W / 2 + 1.0, 0.7, 0, a=90):
         o.estante(4.6, 0, 0, 0, 7, 8, "potes")
         o.estante(-1.6, 0, 0, 0, 5, 8, "potes")
         for i in range(2):
-            o.barril(-6.0 - i * 2.5, 0, 1.4)
-        o.barril(-7.2, 2.6, 1.4)
+            o.barril(-5.8 - i * 2.4, 0, 1.4)
+        o.barril(-7.0, 2.6, 1.4)
     # lareira e mesas
     o.lareira(W / 2 - 0.6, 1, -90, 0.7, 8.6, 6.6)
     with o.em(W / 2 - 1.2, 9.2, 1, a=-90):  # espadas cruzadas em cima
@@ -265,7 +266,7 @@ def taberna(x, z, giro):
         o.caneca(mx + 1.1, 3.7, mz - 0.8, 70)
         o.vela(mx, 3.7, mz, 0.7)
     for lx, lz in ((8, 5), (-6, 3)):  # lustres de roda
-        o.d(0.16, 1.6, 0.16, lx, h1 - 1.6, lz, C["ferro"], sombra=False)
+        o.d(0.16, 1.95, 0.16, lx, h1 - 1.95, lz, C["ferro"], sombra=False)
         for l in (-1, 1):
             o.d(4.2, 0.36, 0.42, lx, h1 - 2.0, lz + l * 1.9, viga, MAD, sombra=False)
             o.d(0.42, 0.34, 4.2, lx + l * 1.9, h1 - 1.98, lz, viga, MAD, sombra=False)
@@ -279,7 +280,7 @@ def taberna(x, z, giro):
     for i in range(n):
         alto = (y2 - 0.7) * (i + 1) / n
         o.b(1.55, 0.35, 4.6, 9.4 - i * 1.45, 0.7 + alto - 0.35, -11.0, C["movelClaro"], MAD)
-        o.b(0.2, alto - 0.35, 4.4, 9.4 - i * 1.45 + 0.6, 0.7, -11.0, C["movel"], MAD, sombra=False)
+        o.b(1.47, alto - 0.35, 4.4, 9.4 - i * 1.45, 0.7, -11.0, C["movel"], MAD, sombra=False)
         if i % 3 == 1:
             o.d(0.3, 3, 0.3, 9.4 - i * 1.45, 0.7 + alto, -8.9, viga, MAD, sombra=False)
     ang = math.degrees(math.atan2((y2 - 0.7) / n, 1.45))
@@ -298,7 +299,7 @@ def taberna(x, z, giro):
         vv = [(L / 2 + p, y2, 4.6, 7.4) for p in portas]
         o.cheio(L, y2, topo - y2, 0.7, vv, "CDB78A", REBOCO)
         for c, y, w, a in vv:
-            o.porta(c, w, y + a, 0.7, viga, y=y2, abre=1, angulo=95)
+            o.porta(c, w, y + a, 0.7, viga, y=y2, fechada=True)
     # porta abre para o corredor: o muro foi desenhado com a frente (+Z) nos quartos
     for xx in (-7.1, 7.1):
         o.b(0.7, topo - y2, zf - zc - 0.35, xx, y2, (zf + zc + 0.35) / 2, "CDB78A", REBOCO)
@@ -313,7 +314,7 @@ def taberna(x, z, giro):
         o.lampiao(cx, topo, 5, 0.8)
     o.luz(-15, topo - 2, -9, "FFDDB8", 0.37, 20)
     o.lampiao(-16, topo, -9, 0.8)
-    o.estante(13, y2, -zf + 0.05, 0, 6, 6.6, "livros")
+    o.estante(10.6, y2, -zf + 0.3, 0, 5.4, 6.6, "livros")
     return o
 
 
@@ -335,7 +336,7 @@ def ferreiro(x, z, giro):
     t = 1.2
     muros = [
         ((-W / 2 - t / 2, D / 2, xm + t / 2, D / 2), [(-3.2, 0.7, 5, 7.8, "p"), (4.4, 4.0, 3.6, 3.8, "j")]),
-        ((xm, D / 2 - t / 2, xm, -D / 2 + t / 2), [(2.5, 0.7, 5, 7.8, "p")]),
+        ((xm, D / 2 - t / 2, xm, -D / 2 + t / 2), [(-1.6, 0.7, 5, 7.8, "p")]),
         ((W / 2 + t / 2, -D / 2, -W / 2 - t / 2, -D / 2), [(12, 4.4, 3.4, 3.6, "j")]),
         ((-W / 2, -D / 2 + t / 2, -W / 2, D / 2 - t / 2), [(0, 4.2, 3.6, 3.8, "j")]),
     ]
@@ -348,7 +349,7 @@ def ferreiro(x, z, giro):
             o.d(L - 0.2, 0.9, t + 0.4, L / 2, h - 0.9, 0, viga, MAD)
             for v, (c, y, w, a) in zip(vaos, vv):
                 if v[4] == "p":
-                    o.porta(c, w, y + a, t + 0.2, viga, "5A3B28", y=0.7, abre=-1 if k == 0 else 1)
+                    o.porta(c, w, y + a, t + 0.2, viga, "5A3B28", y=0.7, abre=1)
                 else:
                     o.janela(c, y, w, a, t, viga, folhas="4A4E57")
     for i, j in ((-1, -1), (-1, 1), (1, -1)):
@@ -440,9 +441,9 @@ def ferreiro(x, z, giro):
             o.b(0.45, 3.9, 0.7, l * 3.1, 0, 0, viga, MAD)
         for i in range(4):
             xx = -2.2 + i * 1.1
-            o.dc(0.34, 3.4, 0.12, xx, 2.5, 0.36, [C["aco"], "C2C6CC"], b=-6, sombra=False)
-            o.dc(0.95, 0.2, 0.24, xx, 4.2, 0.18, [C["latao"], C["ferro"]], b=-6, sombra=False)
-            o.dc(0.2, 0.8, 0.2, xx, 4.7, 0.12, "5A3A26", b=-6, sombra=False)
+            o.dc(0.34, 3.4, 0.12, xx, 2.5, 0.23, [C["aco"], "C2C6CC"], b=-6, sombra=False)
+            o.dc(0.95, 0.2, 0.24, xx, 4.2, 0.05, [C["latao"], C["ferro"]], b=-6, sombra=False)
+            o.dc(0.2, 0.8, 0.2, xx, 4.7, -0.01, "5A3A26", b=-6, sombra=False)
         with o.em(2.2, 2.2, 0.55, b=-6):
             o.dc(1.6, 2.2, 0.26, 0, 0, 0, C["azul"], LISO)
             o.dc(1.76, 0.24, 0.34, 0, 1.0, 0, C["aco"], sombra=False)
@@ -469,14 +470,14 @@ def ferreiro(x, z, giro):
     o.caneca(-6, 3.7, -5)
     o.vela(-7.6, 3.7, -5.4)
     o.estante(-W / 2 + 0.6, 0.7, 6.6, 90, 4.4, 6.4, "potes")
-    o.bau(-10.4, 0.7, -D / 2 + 1.9, 0)
+    o.bau(-9.6, 0.7, -D / 2 + 1.9, 0)
     o.tapete(-9.4, 0.7, 2.4, 6, 4.4, "4A5668", "A9AEB6")
     o.lampiao(-9, h, 0, 0.9)
     o.luz(-9, h - 2, 0, "FFDDB8", 0.43, 20)
     # ---- fachada
     degraus(o, -12.7 + 0.0, D / 2 + 1.9)
     o.placa(-5.0, 9.6, D / 2 + 0.6, [(0, 0.55, 2.0, 0.55, "3A3C45"), (0, 0.05, 0.8, 0.5, "3A3C45"), (0, -0.5, 1.5, 0.45, "3A3C45"), (1.2, 0.6, 0.5, 0.3, "3A3C45")], 3.6, 3.0, 5)
-    o.lampiao(8, h - 0.9, D / 2, 1.0, (0.7, 18))
+    o.lampiao(12.4, h - 0.9, D / 2, 1.0, (0.7, 18))
     return o
 
 
@@ -564,6 +565,11 @@ def capela(x, z, giro):
                     o.d(0.6, 6.4, t + 0.5, L / 2 + l * 2.6, ht - 8, 0, pedra[3], SLA)
                 o.d(6.6, 0.6, t + 0.9, L / 2, ht - 8.5, 0, pedra[3], SLA)
     with o.em(0, 0, zt):
+        o.b(T + 2.6, 0.86, T + 1.2, 0, -0.5, 0.7, "8E877B", SLA)
+        for i in range(3):  # piso da torre e da passagem para a nave
+            for j in range(4):
+                wx, wz = (T - t) / 3, (T - t + 3.4) / 4
+                o.b(wx - 0.06, 0.3, wz - 0.06, -(T - t) / 2 + wx * (i + 0.5), 0.4, -(T - t) / 2 - 2.6 + wz * (j + 0.5), ["978F82", "A79F91"][(i + j) % 2], SLA, sombra=False)
         for i in (-1, 1):
             for j in (-1, 1):
                 for k in range(13):
@@ -577,8 +583,8 @@ def capela(x, z, giro):
         o.b(T + 3.0, 0.8, T + 3.0, 0, ht, 0, pedra[3], SLA)
         o.b(T + 2.0, 0.6, T + 2.0, 0, ht + 0.8, 0, viga, MAD)
         # sino
-        o.d(T - 1.6, 0.7, 0.7, 0, ht - 1.6, 0, viga, MAD)
-        for w, a, yy in ((1.3, 0.6, -2.3), (1.9, 1.3, -3.5), (2.5, 0.8, -4.2), (3.0, 0.4, -4.6)):
+        o.d(T - t + 0.2, 0.7, 0.7, 0, ht - 1.6, 0, viga, MAD)
+        for w, a, yy in ((1.3, 0.75, -2.3), (1.9, 1.3, -3.5), (2.5, 0.8, -4.2), (3.0, 0.4, -4.6)):
             o.d(w, a, w, 0, ht + yy, 0, C["latao"])
         o.d(0.5, 0.7, 0.5, 0, ht - 5.2, 0, C["ferro"])
         # agulha
@@ -707,7 +713,7 @@ def moinho(x, y, z, giro):
     o.barril(5.4, 0.72, -2.4)
     o.caixote(4.8, 0.72, -5.0, 2, 30)
     o.luz(0, 8.5, 2, "FFDDB8", 0.43, 18)
-    o.lampiao(3, 11.2, 2.4, 0.8)
+    o.lampiao(3, 11.36, 2.4, 0.8)
     # fora
     o.saco(-6.5, 0, 11.2, 15)
     o.saco(-8.4, 0, 10.4, 60)
@@ -796,15 +802,17 @@ def celeiro(x, z, giro):
     o.luz(0, 9, 0, "FFDDB8", 0.37, 24)
     o.lampiao(0, h - 0.8, 3, 1.0)
     for i, a in enumerate((8, -6)):  # forcado e enxada
-        o.dc(0.24, 6, 0.24, -13.1 + i, 3.2, 4 + i * 2, C["movelClaro"], MAD, g=8, sombra=False)
-        o.dc(0.24, 0.9, 1.1, -12.7 + i, 6.2, 4 + i * 2, C["ferro"], g=8, sombra=False)
+        o.dc(0.24, 6, 0.24, -13.05, 3.2, 4 + i * 2, C["movelClaro"], MAD, g=8, sombra=False)
+        o.dc(0.24, 0.9, 1.1, -13.4, 6.0, 4 + i * 2, C["ferro"], g=8, sombra=False)
     return o
 
 
 def carroca(o, x, z, a=0, carga=None):
     with o.em(x, 0, z, a=a):
         o.b(4.6, 0.4, 7, 0, 2.1, 0, C["movel"], MAD)
+        o.d(5.8, 0.36, 0.36, 0, 1.32, -0.6, C["viga"], MAD, sombra=False)  # eixo das rodas
         for l in (-1, 1):
+            o.d(0.5, 0.6, 1.2, l * 1.5, 1.58, -0.6, C["viga"], MAD, sombra=False)
             o.b(0.3, 1.5, 7, l * 2.3, 2.4, 0, C["movelClaro"], MAD)
             o.d(0.4, 0.4, 5.4, l * 1.5, 1.9, 5.8, C["viga"], MAD, b=9)
             for g in (0, 45, 90, 135):  # quatro faixas cruzadas fecham um octogono
@@ -849,12 +857,12 @@ def barraca(o, x, z, giro, cores, produtos, y=0.0):
 
 
 def feira():
-    o = Obra("Feira", semente=61)
+    o = Obra("Feira", y=0.28, semente=61)
     barraca(o, 25, 11, -90, (C["vermelho"], C["creme"]), [["B8322C", "C9423A"], ["6E9A3E", "7DAA4A"], ["D9862E", "E39A44"], ["8C4FA0", "7A4390"]])
     barraca(o, -25, 12, 90, (C["azul"], C["creme"]), [["C98F4A", "B87A3A"], ["E3C27A", "D8B262"], ["C98F4A", "A86C30"]])
     barraca(o, -25, -2.5, 90, (C["verde"], C["creme"]), [["9FB4C2", "8AA3B4"], ["7E97A8", "A9BCC8"], ["C97B6A", "B96A5A"]])
     carroca(o, 27.5, -6.6, 20, "barris")
-    o.caixote(-29.8, 0, 5, 2.4, 14)
+    o.caixote(-29.8, 0, 4.4, 2.4, 14)
     o.caixote(-30.2, 0, 7.6, 2.2, -8, ["6E9A3E", "7DAA4A"])
     o.barril(29.4, 0, 18.6)
     o.saco(27, 0, 19.4, 30)
@@ -864,7 +872,7 @@ def feira():
 def praca():
     """Calcamento, marco de chegada (por cima do SpawnLocation), poco, carvalho, bancos e postes."""
     o = Obra("Praca", semente=71)
-    X0, X1, Z0, Z1 = -36, 36, -50, 24
+    X0, X1, Z0, Z1 = -36, 36, -52.4, 24
     o.b(X1 - X0, 0.4, Z1 - Z0, 0, -0.2, (Z0 + Z1) / 2, C["argamassa"], TERRA, sombra=False)
 
     def livre(x, z):
@@ -919,12 +927,12 @@ def praca():
                 o.b(10.4, 1.4, 1.2, -0.6, 0, 4.6, C["pedra"], SLA)
                 o.d(10.5, 0.3, 1.5, -0.6, 1.4, 4.6, C["pedraClara"], SLA)
         o.b(8.2, 1.1, 8.2, 0, 0, 0, "86A640", GRAMA)
-        o.flores(0, 0, 16, 3.8, ["E8C04A", "F2EDE0", "D9534F"], 1.0)
+        o.flores(0, 0, 16, 3.8, ["E8C04A", "F2EDE0", "D9534F"], 1.0, 2.7)
         o.carvalho(0, 0, 1.35, 1.0, ["7A9C36", "88AA40", "6C8E2E"])
         o.banco(0, 0.25, 7.2, 5, 0, True)
         o.banco(7.2, 0.25, 0, 5, 90, True)
     # mural de avisos
-    with o.em(17, 0.2, -44, a=-20):
+    with o.em(18, 0.2, -41, a=-20):
         for l in (-1, 1):
             o.b(0.6, 7.4, 0.6, l * 3.2, 0, 0, C["viga"], MAD)
         o.b(6, 4, 0.35, 0, 2.4, 0, C["movel"], MAD)
@@ -939,7 +947,7 @@ def praca():
         o.poste_luz(px, pz, a, 0.1)
     o.banco(13, 0.25, -22, 5, -60, True)
     o.banco(13.4, 0.25, -32, 5, -120, True)
-    for px, pz in ((8.4, -45), (-9.4, -45.5)):  # vasos na frente da taberna
+    for px, pz in ((6.6, -50.2), (-6.6, -50.2)):  # vasos na frente da taberna
         o.b(2.4, 1.6, 2.4, px, 0.2, pz, C["movel"], MAD)
         o.d(2.6, 0.3, 2.6, px, 1.6, pz, C["viga"], MAD)
         o.arbusto(px, pz, 0.8, 1.8, ["D9534F", "F2EDE0"])
@@ -959,7 +967,7 @@ def portal():
         with o.em(l * 8.6, 0, 1.8):
             o.lampiao_parede(0, 8, 0, (0.7, 18))
         # estandartes
-        with o.em(l * 5.2, 0, 0.0):
+        with o.em(l * 5.2, 0.25, -0.18):
             o.d(2.5, 0.3, 0.36, 0, 14.2, 0.9, C["ouro"], sombra=False)
             o.d(2.2, 4.6, 0.16, 0, 9.7, 0.9, C["vermelho"], PANO)
             for q in (-1, 1):
@@ -1015,7 +1023,7 @@ def ponte(z, comp):
             zz = q * (comp / 2 + 0.6)
             o.b(2.6, 5.6, 2.6, l * 6.0, -1, zz, C["pedra"], SLA)
             o.d(3.1, 0.5, 3.1, l * 6.0, 4.6, zz, C["pedraClara"][1], SLA)
-            o.lampiao(l * 6.0, 7.1, zz, 1.05, (0.7, 18) if l == q else None)
+            o.lampiao(l * 6.0, 6.87, zz, 1.05, (0.7, 18) if l == q else None)
     return o
 
 
@@ -1056,7 +1064,8 @@ def cemiterio(x, z, giro):
         for a, h, c, g in ((0, 6.4, 5, 48), (130, 7.4, 4.4, 40), (240, 5.4, 4, 55), (70, 8.4, 3, 22)):
             with o.em(0, h, 0, a=a):
                 o.dc(0.6, c, 0.6, c * 0.36, c * 0.32, 0, "5A4B40", MAD, g=-g)
-                o.dc(0.34, c * 0.5, 0.34, c * 0.72, c * 0.72, 0, "665648", MAD, g=g * 0.4, sombra=False)
+                p, q = math.radians(g), math.radians(g * 0.4)  # o raminho sai da ponta do galho
+                o.dc(0.34, c * 0.5, 0.34, c * (0.36 + 0.48 * math.sin(p) - 0.24 * math.sin(q)), c * (0.32 + 0.48 * math.cos(p) + 0.24 * math.cos(q)), 0, "665648", MAD, g=g * 0.4, sombra=False)
     return o
 
 

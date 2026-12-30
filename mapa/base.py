@@ -41,6 +41,20 @@ def rz(a):
     return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
 
 
+def objeto(f):
+    """Marca as pecas de um movel ou de uma planta como um objeto so."""
+    def g(self, *a, **k):
+        if self.obj:
+            return f(self, *a, **k)
+        self.quantos += 1
+        self.obj = f"{f.__name__}{self.quantos}"
+        try:
+            return f(self, *a, **k)
+        finally:
+            self.obj = None
+    return g
+
+
 class Obra:
     """Um Model do mapa. `em` abre uma moldura nova dentro da atual."""
 
@@ -48,7 +62,8 @@ class Obra:
         self.nome, self.grupo, self.pecas = nome, grupo, []
         self.pilha = [(np.array([x, y, z], float), ry(giro))]
         self.r = random.Random(semente)
-        self.sub = None  # nome do Model de dentro (pas do moinho)
+        self.sub, self.portas = None, 0  # nome do Model de dentro (pas do moinho, portas)
+        self.obj, self.quantos = None, 0  # objeto a que a peca pertence (mesa 3...): o confere.py usa
 
     # ---- molduras
     def em(self, x=0.0, y=0.0, z=0.0, a=0.0, b=0.0, c=0.0):
@@ -69,7 +84,7 @@ class Obra:
             cor = self.r.choice(cor)
         p, r = self.pilha[-1]
         q = dict(s=(sx, sy, sz), p=p + r @ np.array([x, y, z], float), r=r @ ry(a) @ rx(b) @ rz(g),
-                 cor=cor, mat=mat, sub=self.sub)
+                 cor=cor, mat=mat, sub=self.sub, obj=self.obj)
         q.update(op)
         assert min(sx, sy, sz) >= 0.05, (self.nome, sx, sy, sz)
         self.pecas.append(q)
@@ -181,6 +196,7 @@ class Obra:
             comp = math.hypot(alto, w) - 0.7
             self.dc(comp, 0.55, t + 0.24, meio_x, y0 + h / 2, 0, self.tom(cor), MAD, g=lado * ang, sombra=False)
 
+    @objeto
     def janela(self, x, y, w, h, t, cor, folhas=None, flores=False, aceso=True):
         """Preenche um vao de janela: moldura, vidro, cruzeta, peitoril, folhas abertas e floreira."""
         p = t + 0.62
@@ -208,24 +224,41 @@ class Obra:
                 self.d(0.5, alto, 0.5, fx, y - 0.3, zf, ["6E9034", "7C9E3C"], GRAMA, sombra=False)
                 self.d(0.36, 0.3, 0.36, fx, y - 0.35 + alto, zf, flores, LISO, a=self.u(0, 45), sombra=False)
 
-    def porta(self, x, w, h, t, cor, folha=None, y=0.0, abre=1, angulo=100, dupla=False):
-        """Batentes e folha aberta para dentro. O vao da parede tem o mesmo w e h."""
+    @objeto
+    def porta(self, x, w, h, t, cor, folha=None, y=0.0, abre=1, angulo=100, dupla=False, fechada=False):
+        """Batentes e folha aberta para dentro. O vao da parede tem o mesmo w e h.
+        fechada = porta de verdade: comeca fechada no meio do vao e o jogador abre com a tecla (ver Portas.luau)."""
         for l in (-1, 1):
             self.b(0.6, h - y, t + 0.72, x + l * (w / 2 + 0.05), y, 0, cor, MAD)
         self.b(w + 1.4, 0.9, t + 0.84, x, h - 0.15, 0, cor, MAD)
         folha = folha or C["porta"]
+        if fechada:  # o eixo fica na borda da folha; ela abre para +Z da moldura
+            self.portas += 1
+            self.sub = f"Porta{self.portas}"
+            fw, alto = w - 0.72, h - y - 0.24
+            with self.em(x + w / 2 - 0.45, y + 0.06, 0, a=180):
+                self.c(0.2, 0.2, 0.2, 0, alto / 2, 0, folha, colide=False, invisivel=True, eixo=True, angulo=88)
+                pw = (fw + 0.17) / 4
+                for i in range(4):
+                    self.b(pw, alto, 0.3 - 0.05 * (i % 2), -0.17 + pw * (i + 0.5), 0, 0, self.tom(folha), MAD, sombra=False)
+                for yy in (1.1, alto - 1.7):
+                    self.d(fw - 0.3, 0.35, 0.42, fw / 2 - 0.05, yy, 0, C["ferro"], LISO, sombra=False)
+                self.d(0.3, 0.5, 0.75, fw - 0.5, alto * 0.45, 0, C["latao"], LISO, sombra=False)
+            self.sub = None
+            return
         fw = (w - 0.7) / (2 if dupla else 1)
         for lado in ((-1, 1) if dupla else (abre,)):
             with self.em(x + lado * (w / 2 - 0.35), y + 0.1, -t / 2 - 0.2, a=angulo if lado < 0 else 180 - angulo):
                 n = 4 if fw > 3 else 3
                 pw = fw / n
                 for i in range(n):
-                    self.d(pw - 0.05, h - y - 0.4, 0.3, pw * (i + 0.5), 0, 0, self.tom(folha), MAD, sombra=False)
+                    self.d(pw, h - y - 0.35, 0.3 - 0.05 * (i % 2), pw * (i + 0.5), 0, 0, self.tom(folha), MAD, sombra=False)
                 for yy in (1.1, h - y - 2.1):
                     self.d(fw - 0.1, 0.35, 0.42, fw / 2, yy, 0, C["ferro"], LISO, sombra=False)
                 self.d(0.3, 0.5, 0.75, fw - 0.5, (h - y) * 0.45, 0, C["latao"], LISO, sombra=False)
 
     # ---- telhado de duas aguas, cumeeira em X
+    @objeto
     def telhado(self, W, D, y, ang, t, tipo="telha", beiral=1.8, ponta=1.6, cor_viga=None, cumeeira=None, caibros=True, fecha=None, viga_frontao=True):
         """W x D = contorno das paredes (por fora); y = topo delas. Devolve a altura da cumeeira."""
         cv = cor_viga or C["viga"]
@@ -275,6 +308,7 @@ class Obra:
                         self.dc(t + 0.26, xx, 0.6, x, y + xx * 0.42 + 0.2, s * D * 0.15, cv, MAD, b=s * 38, sombra=False)
         return yr
 
+    @objeto
     def chamine(self, x, z, y0, y1, w=3.0, d=3.0, cores=None, fumaca=True):
         cores = cores or C["pedra"]
         y, i = y0, 0
@@ -294,6 +328,7 @@ class Obra:
             self.fumaca(x, y1 + 1.2, z, w / 3)
 
     # ---- moveis e objetos
+    @objeto
     def lareira(self, x, z, giro, y=0.0, w=7.0, h=6.0):
         """Encostada na parede; +Z da moldura e a sala."""
         with self.em(x, y, z, a=giro):
@@ -314,10 +349,12 @@ class Obra:
             self.vela(-w / 2 + 1.4, h * 0.7 + 0.6, 2.1, 0.45)
             self.caneca(w / 2 - 0.9, h * 0.7 + 0.6, 2.0)
 
+    @objeto
     def vela(self, x, y, z, h=0.7):
         self.d(0.24, h, 0.24, x, y, z, C["cera"], sombra=False)
         self.d(0.16, 0.3, 0.16, x, y + h, z, C["luz"], NEON, a=45, sombra=False)
 
+    @objeto
     def caneca(self, x, y, z, a=0):
         with self.em(x, y, z, a=a):
             self.d(0.55, 0.65, 0.55, 0, 0, 0, C["movelClaro"], MAD, sombra=False)
@@ -325,6 +362,7 @@ class Obra:
             self.d(0.45, 0.14, 0.45, 0, 0.61, 0, "FFF6E3", sombra=False)
             self.d(0.14, 0.36, 0.18, 0.36, 0.14, 0, C["movelClaro"], MAD, sombra=False)
 
+    @objeto
     def barril(self, x, y, z, deitado=False, e=1.0, a=0):
         with self.em(x, y + (1.15 * e if deitado else 1.3 * e), z, a=a, b=90 if deitado else 0):
             self.c(2 * e, 2.6 * e, 2 * e, 0, 0, 0, C["movel"], MAD)
@@ -332,6 +370,7 @@ class Obra:
             for yy in (-0.85, 0.85):
                 self.dc(2.12 * e, 0.22 * e, 2.12 * e, 0, yy * e, 0, C["ferro"], sombra=False)
 
+    @objeto
     def caixote(self, x, y, z, e=2.2, a=0, cheio=None):
         with self.em(x, y, z, a=a):
             h = e * (0.5 if cheio else 0.9)
@@ -346,6 +385,7 @@ class Obra:
                         k = (e - 0.7) / m
                         self.d(k * 0.86, k * self.u(0.6, 0.95), k * 0.86, (i - 1) * k, h - 0.05, (j - 1) * k, cheio, LISO, a=self.u(-14, 14), sombra=False)
 
+    @objeto
     def saco(self, x, y, z, a=0, cor="B59A6A", aberto=None):
         with self.em(x, y, z, a=a):
             self.b(1.7, 1.5, 1.3, 0, 0, 0, self.tom(cor), PANO)
@@ -356,6 +396,7 @@ class Obra:
                 self.d(0.6, 0.3, 0.5, 0, 1.95, 0, C["movel"], PANO, sombra=False)
                 self.d(0.9, 0.3, 0.7, 0, 2.2, 0, self.tom(cor), PANO, sombra=False)
 
+    @objeto
     def mesa(self, x, y, z, w=5.0, d=3.2, a=0, h=3.0):
         with self.em(x, y, z, a=a):
             self.b(w, 0.4, d, 0, h - 0.4, 0, C["movelClaro"], MAD)
@@ -363,7 +404,10 @@ class Obra:
                 self.b(0.5, h - 0.4, 0.5, i * (w / 2 - 0.6), 0, d / 2 - 0.6, C["viga"], MAD)
                 self.b(0.5, h - 0.4, 0.5, i * (w / 2 - 0.6), 0, -d / 2 + 0.6, C["viga"], MAD)
             self.d(w - 1.4, 0.35, 0.3, 0, 0.8, 0, C["viga"], MAD, sombra=False)
+            for i in (-1, 1):  # prende os pes de cada ponta e segura a travessa
+                self.d(0.3, 0.35, d - 1.6, i * (w / 2 - 0.6), 0.8, 0, C["viga"], MAD, sombra=False)
 
+    @objeto
     def banco(self, x, y, z, w=4.0, a=0, encosto=False, h=1.7):
         with self.em(x, y, z, a=a):
             self.b(w, 0.35, 1.3, 0, h - 0.35, 0, C["movel"], MAD)
@@ -375,6 +419,7 @@ class Obra:
                 self.d(w, 0.55, 0.24, 0, h + 0.9, -0.58, C["movel"], MAD)
                 self.d(w, 0.4, 0.24, 0, h + 0.25, -0.58, C["movel"], MAD)
 
+    @objeto
     def banqueta(self, x, y, z, a=0):
         with self.em(x, y, z, a=a):
             self.b(1.5, 0.35, 1.5, 0, 1.5, 0, C["movel"], MAD)
@@ -382,6 +427,7 @@ class Obra:
                 for j in (-0.5, 0.5):
                     self.d(0.28, 1.5, 0.28, i, 0, j, C["viga"], MAD, sombra=False)
 
+    @objeto
     def cama(self, x, y, z, a=0, cor=None, w=4.0):
         cor = cor or C["vermelho"]
         with self.em(x, y, z, a=a):  # cabeceira em -Z
@@ -393,6 +439,7 @@ class Obra:
             self.d(w - 0.06, 0.66, 0.6, 0, 1.36, -1.3, C["creme"], PANO, sombra=False)
             self.d(w - 1.2, 0.5, 1.3, 0, 1.75, -2.6, "F3EBDA", PANO, b=-8)
 
+    @objeto
     def estante(self, x, y, z, a=0, w=5.0, h=6.5, coisas="livros"):
         with self.em(x, y, z, a=a):  # encosta em -Z
             for l in (-1, 1):
@@ -417,6 +464,7 @@ class Obra:
                         self.d(0.24, 0.26, 0.24, xx + lw / 2, yy + 0.22 + ha, 0.76, C["movelClaro"], MAD, sombra=False)
                     xx += lw
 
+    @objeto
     def bau(self, x, y, z, a=0):
         with self.em(x, y, z, a=a):
             self.b(3, 1.3, 1.9, 0, 0, 0, C["movel"], MAD)
@@ -425,12 +473,14 @@ class Obra:
                 self.d(0.3, 2.06, 2.1, l * 1.0, 0, 0, C["ferro"], sombra=False)
             self.d(0.5, 0.6, 0.2, 0, 1.0, 1.0, C["latao"], sombra=False)
 
+    @objeto
     def tapete(self, x, y, z, w, d, cor, borda=None, a=0):
         with self.em(x, y, z, a=a):
             self.d(w, 0.08, d, 0, 0, 0, borda or C["ouro"], PANO, sombra=False)
             self.d(w - 0.6, 0.12, d - 0.6, 0, 0, 0, cor, PANO, sombra=False)
             self.d(w * 0.3, 0.15, w * 0.3, 0, 0, 0, borda or C["ouro"], PANO, a=45, sombra=False)
 
+    @objeto
     def lampiao(self, x, y, z, e=1.0, luz=None):
         """y = topo, de onde ele pende."""
         self.d(0.12, 0.5 * e, 0.12, x, y - 0.5 * e, z, C["ferro"], sombra=False)
@@ -443,12 +493,14 @@ class Obra:
         if luz:
             self.luz(x, y - 1.2 * e, z, "FFC088", luz[0], luz[1])
 
+    @objeto
     def lampiao_parede(self, x, y, z, luz=(0.6, 14)):
         """Braco de ferro saindo da parede em +Z."""
         self.d(0.5, 1.2, 0.2, x, y - 1, z + 0.1, C["ferro"], sombra=False)
         self.d(0.2, 0.2, 1.5, x, y, z + 0.75, C["ferro"], sombra=False)
         self.lampiao(x, y, z + 1.3, 0.9, luz)
 
+    @objeto
     def placa(self, x, y, z, desenho, w=3.4, h=3.0, comp=4.6):
         """Placa pendurada num braco que sai da parede em +Z; o desenho aparece dos dois lados."""
         self.d(0.35, 0.35, comp, x, y, z + comp / 2, C["ferro"])
@@ -493,6 +545,7 @@ class Obra:
                 self.d(w - 0.1, 0.4, t + 0.4, w * (i + 0.5), hh, 0, C["pedraClara"], SLA)
             self.pedras_soltas(L, 0, h, t, [], C["pedra"], int(L / 4), dentro=True)
 
+    @objeto
     def poste_luz(self, x, z, a=0, y=0.0, luz=(0.7, 20)):
         with self.em(x, y, z, a=a):
             self.b(1.5, 0.7, 1.5, 0, 0, 0, C["pedra"], SLA)
@@ -501,13 +554,14 @@ class Obra:
             self.dc(1.7, 0.3, 0.3, 0.75, 8.5, 0, C["viga"], MAD, g=45, sombra=False)
             self.lampiao(1.9, 9.02, 0, 1.0, luz)
 
-    def flores(self, x, z, n, raio, cores, y=0.0):
+    def flores(self, x, z, n, raio, cores, y=0.0, vazio=0.0):
         for _ in range(n):
-            a, d = self.u(0, 360), raio * math.sqrt(self.r.random())
+            a, d = self.u(0, 360), max(vazio, raio * math.sqrt(self.r.random()))
             fx, fz, h = x + d * math.cos(a), z + d * math.sin(a), self.u(0.5, 1.1)
             self.d(0.14, h, 0.14, fx, y, fz, "4F7A3A", LISO, sombra=False)
             self.d(0.46, 0.26, 0.46, fx, y + h - 0.05, fz, cores, LISO, a=self.u(0, 90), sombra=False)
 
+    @objeto
     def arbusto(self, x, z, e=1.0, y=0.0, flor=None):
         cores = ["678C30", "759B38", "5B7E2A"]
         self.d(2.6 * e, 1.7 * e, 2.4 * e, x, y - 0.2, z, cores, GRAMA, a=self.u(0, 90))
@@ -516,6 +570,7 @@ class Obra:
             for _ in range(4):
                 self.d(0.34, 0.34, 0.34, x + self.u(-1, 1) * e, y + 1.35 * e, z + self.u(-0.9, 0.9) * e, flor, LISO, a=self.u(0, 90), sombra=False)
 
+    @objeto
     def carvalho(self, x, z, e=1.0, y=0.0, cores=None):
         cores = cores or self.r.choice([["6C9130", "7AA038", "5F832A"], ["7C9A32", "8AA83C", "6F8C2C"], ["5A832F", "688F37", "4E7529"]])
         with self.em(x, y, z, a=self.u(0, 360)):
@@ -533,6 +588,7 @@ class Obra:
                 self.dc(t, t * 0.85, t, 4 * e * math.cos(math.radians(a)), h + self.u(0.8, 3.4) * e, 4 * e * math.sin(math.radians(a)), cores, GRAMA, a=self.u(0, 90))
             self.dc(5.4 * e, 3.6 * e, 5.4 * e, self.u(-1, 1) * e, h + 6.2 * e, self.u(-1, 1) * e, cores, GRAMA, a=30)
 
+    @objeto
     def pinheiro(self, x, z, e=1.0, y=0.0):
         cores = ["446F33", "4F7C3A", "3B632C"]
         with self.em(x, y, z, a=self.u(0, 360)):
@@ -544,6 +600,7 @@ class Obra:
                 w *= 0.76
             self.d(w * 0.55, 2.2 * e, w * 0.55, 0, yy - 0.1, 0, cores, GRAMA, a=20)
 
+    @objeto
     def betula(self, x, z, e=1.0, y=0.0):
         cores = ["B3B03C", "C0BC48", "A3A234"]
         with self.em(x, y, z, a=self.u(0, 360)):
@@ -554,6 +611,7 @@ class Obra:
                 self.dc(w * e, 3 * e, w * 0.9 * e, self.u(-0.7, 0.7) * e, yy * e, self.u(-0.7, 0.7) * e, cores, GRAMA, a=i * 31)
             self.dc(2.6 * e, 2 * e, 2.6 * e, 2.6 * e, 8 * e, 1.4 * e, cores, GRAMA, a=20)
 
+    @objeto
     def rocha(self, x, z, e=1.0, y=0.0):
         cores = ["7E7B7C", "8B8886", "716E71"]
         with self.em(x, y, z, a=self.u(0, 360)):
@@ -562,6 +620,7 @@ class Obra:
             if self.r.random() < 0.5:
                 self.dc(1.6 * e, 0.3, 1.4 * e, -0.2 * e, 1.85 * e, 0, C["musgo"], GRAMA, sombra=False)
 
+    @objeto
     def capim(self, x, z, y=0.0):
         cor = ["8DB040", "9ABD4A", "80A238"]
         with self.em(x, y, z, a=self.u(0, 180)):

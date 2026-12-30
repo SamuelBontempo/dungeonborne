@@ -3,7 +3,6 @@ return {
 	cores = { "8CAE42", "96B84B" },
 	materiais = { "Grass" },
 	giros = [[]],
-	sempre = true,
 	extras = {
 	},
 	pecas = [[

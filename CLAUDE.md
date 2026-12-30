@@ -260,11 +260,17 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 
 ### Mapa e vila
 - Pedido do Samuel (30/12/2026): vila inicial medieval em blocos numa planicie, sem moradores e sem ligacao com nada (as areas novas vem depois). Nem gigante nem vazia; detalhe em cada construcao.
-- `mapa/` (Python) e a fonte: `base.py` (cores e pecas: parede, telhado, janela, moveis), `construcoes.py` (cada construcao), `natureza.py` (terreno, riacho, estradas, arvores), `gera.py` (o que fica onde). Mudou algo: `cd mapa && python3 gera.py`, que reescreve `src/server/Mapa/<Grupo>/<Obra>.luau`. Nunca editar esses arquivos a mao.
-- `src/server/MapaHandler.server.luau` monta tudo em `Workspace.Mapa` (uns 15 mil blocos). Quem coloca coisa no chao espera por ele, como BonecosTreino e InimigoTreino. Ele tambem abaixa o Baseplate (topo em -6), para o leito do riacho caber.
+- `mapa/` (Python) e a fonte: `base.py` (cores e pecas: parede, telhado, janela, porta, moveis), `construcoes.py` (cada construcao), `natureza.py` (terreno, riacho, estradas, arvores), `leve.py` (sombras, regioes e distancias), `gera.py` (o que fica onde). Mudou algo: `cd mapa && python3 gera.py`, que reescreve `src/server/Mapa` e `src/shared/Mapa`. Nunca editar esses arquivos a mao.
+- O jogo PRECISA ser leve (Samuel, 30/12/2026: open world bem maior no futuro). O que pesa nao e montar por codigo (136 ms os 15 mil blocos), e sombra e quantidade de instancias. Por isso:
+  - O servidor (`MapaHandler`) monta em `Workspace.Mapa` so o que colide (uns 4 mil). Quem coloca coisa no chao espera por ele, como BonecosTreino e InimigoTreino. Ele tambem abaixa o Baseplate (topo em -6), para o leito do riacho caber.
+  - O resto existe so no cliente, em `Workspace.MapaDetalhes` (`MapaDetalhes.client.luau`): regioes montadas aos poucos em volta da camera, por tamanho de peca. `Longe` ate 900 studs, `Medio` ate 230, `Perto` ate 90 (luzes e fogo tambem). `MontarMapa.luau` le os numeros nos dois lados.
+  - `leve.py` tira o que esta enterrado e deixa sombra so em quem sai mais de 0.45 das outras pecas e pega sol. Nao precisa marcar `sombra=False` a mao.
+  - Area nova = obra nova no `gera.py`: regioes, distancias e sombras saem sozinhas. Codigo do servidor nunca conta com uma peca que nao colide.
+- Portas que abrem (pedido do Samuel, comecam fechadas): `o.porta(..., fechada=True)` no gerador e so. `src/shared/Portas.luau` (regras), `PortasHandler` (quem manda, Attribute `Aberta`), `src/client/Portas.client.luau` (gira a folha). Aberta nao colide; nao fecha com alguem na passagem.
+- Tecla Interagir (E): `src/client/Interacao.luau`. Coisa nova que se usa de perto = `Interacao.por(item, { lugar, alcance, texto, agir })`; o aviso em baixo da tela sai dali.
 - Nunca mandar milhares de instancias pelo Rojo (`.model.json`): travou o Studio por 10 minutos e chegou pela metade.
 - `src/client/VilaViva.client.luau`: pas do moinho, chamas e fumaca, pelas tags `VilaPas`, `VilaFogo` e `VilaFumaca`.
-- Conferir antes de publicar: `python3 confere.py piscam` (faces no mesmo plano; `planos.py` ja separa sozinho as que acha) e `python3 confere.py anda` (se da para chegar a pe a cada interior). Ver sem Studio: `vila/ver.js` nos arquivos do projeto.
+- Conferir antes de publicar: `python3 confere.py piscam` (faces no mesmo plano; `planos.py` ja separa sozinho as que acha), `python3 confere.py encaixa` (pecas soltas no ar e moveis atravessados) e `python3 confere.py anda` (se da para chegar a pe a cada interior). Ver sem Studio: `vila/ver.js` nos arquivos do projeto.
 - No jogo a luz puxa para o azul: verde e palha mais quentes, pedra mais clara do que parece no visualizador.
 
 ### Observacoes

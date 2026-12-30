@@ -11,6 +11,8 @@ local IconeMira = require(script.Parent:WaitForChild("IconeMira")) :: any
 local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
 local MenuJogo = require(script.Parent:WaitForChild("MenuJogo")) :: any
 
+local Teclas = require(script.Parent:WaitForChild("Teclas")) :: any
+
 local OURO, PONTO, ESCURO = IconeMira.OURO, IconeMira.PONTO, IconeMira.ESCURO
 local BRONZE = Color3.fromHex("8A6128") -- ouro na sombra
 local FERRUGEM = Color3.fromHex("50371B") -- ouro mais na sombra, e enfeites apagados
@@ -217,6 +219,23 @@ function PecasHud.escreve(conteudo: string, letras: Letras): boolean
 		end
 	end
 	return true
+end
+
+-- Nomes que não cabem numa plaquinha
+local CURTAS: { [string]: string } = {
+	MouseLeftButton = "M1", MouseRightButton = "M2", MouseMiddleButton = "M3",
+	Up = "↑", Down = "↓", Left = "←", Right = "→", Return = "ENTER", CapsLock = "CAPS",
+	Delete = "DEL", Insert = "INS", PageUp = "PGUP", PageDown = "PGDN",
+}
+
+-- A tecla de um comando como ela cabe numa plaquinha, só com letras que têm desenho ("" = sem tecla)
+function PecasHud.tecla(acao: string): string
+	local tecla = Ajustes.tecla(acao)
+	if tecla == "" then
+		return ""
+	end
+	local nome = CURTAS[tecla] or (string.gsub(string.upper(Teclas.nome(acao)), "ç", "Ç"))
+	return if PecasHud.escreve(nome, PecasHud.LETRAS) then nome else string.upper(tecla) -- sinal sem desenho: em inglês
 end
 
 function PecasHud.largura(conteudo: string, letras: Letras): number
