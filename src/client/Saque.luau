@@ -84,6 +84,8 @@ type Estado = {
 	quebras: number, -- quantas quebras de defesa já foram animadas
 	atingido: number, -- e quantos golpes recebidos
 	ultimo: Pose?, -- corpo do quadro anterior, de onde o próximo golpe parte
+	penultimo: Pose?, -- e o de antes dele: os dois dizem a velocidade em que o corpo estava
+	dtUltimo: number, -- segundos entre os dois
 	espada: Model?,
 	arma: string?, -- item de que "espada" foi feita
 	naMao: boolean, -- false = no corpo, guardada
@@ -127,7 +129,7 @@ local function estadoDe(personagem: Model): Estado
 		return atual
 	end
 	local novo: Estado = {
-		punhos = false, escudo = 0,
+		punhos = false, escudo = 0, dtUltimo = 1 / 60,
 		naMao = false, balanco = { valor = 0, velocidade = 0 }, rolando = 0,
 		progresso = 0, embalo = 0, quique = 0, noPasso = false, leva = 0, soltaLeva = 0,
 		guarda = { valor = 1, velocidade = 0 }, tras = { valor = 0, velocidade = 0 },
@@ -378,9 +380,9 @@ local function comEspada(estado: Estado, pose: Pose, mov: Movimento): Pose
 			pitch = pose.pitch - 5 * investe, chestX = pose.chestX - 3 * investe,
 			chestY = pose.chestY * lerp(0.6, 0.3, investe) - lerp(8, 17, investe),
 			headX = pose.headX + 7 * investe, headY = pose.headY * lerp(0.6, 0.3, investe) + lerp(7, 16, investe),
-			armXR = lerp(12, -26, investe) + estado.embalo * lerp(0.3, 0.16, investe), armYR = 0,
+			armXR = lerp(22, -8, investe) + estado.embalo * lerp(0.3, 0.16, investe), armYR = 0,
 			armZR = lerp(13, 17, investe),
-			laminaX = lerp(8, 6, investe) + estado.embalo * 0.07 - estado.quique * 22, laminaY = lerp(6, 4, investe),
+			laminaX = lerp(14, 4, investe) + estado.embalo * 0.07 - estado.quique * 22, laminaY = lerp(6, 4, investe),
 		}, estado.escudo)
 	end
 
@@ -465,7 +467,7 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 		local _, golpeAtual = Golpe.atual(personagem)
 		local ar = if golpeAtual and golpeAtual.aereo then 0 else mov.noAr
 		local livre = if ar > 0.01 then table.clone(corpo) else nil
-		misturar(corpo, Golpe.pose(personagem, estado.ultimo or corpo), golpe)
+		misturar(corpo, Golpe.pose(personagem, estado.ultimo or corpo, estado.penultimo, estado.dtUltimo), golpe)
 		local instanteGolpe, dadosGolpe = Golpe.atual(personagem)
 		Ferido.golpe(personagem, corpo, golpe, estado.punhos, instanteGolpe, dadosGolpe)
 		if livre then
@@ -505,7 +507,7 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 		Ferido.passo(personagem, passo, instante, 1)
 		misturar(corpo, passo, peso, daVez)
 	end
-	estado.ultimo = corpo
+	estado.penultimo, estado.ultimo = estado.ultimo, corpo
 	return corpo
 end
 
@@ -640,7 +642,7 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 		pose.armZL += 7 * (1 - mov.ocupado) * (1 - mov.rolando) * (if estado.punhos then 1 else 1 - k)
 	end
 	if k <= 0 then
-		estado.ultimo = nil
+		estado.ultimo, estado.penultimo = nil, nil
 		return nil
 	end
 	local pesado, carga, desdeCheia, desdeSaida = Golpe.sinais(personagem)
@@ -654,6 +656,7 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 	end
 
 	local corpo = emPunho(personagem, estado, pose, mov)
+	estado.dtUltimo = math.max(dt, 1 / 240)
 	if estado.punhos then
 		sinalizarSoco(personagem, estado, pesado, carga, desdeCheia, desdeSaida)
 		-- Os punhos sobem um atrás do outro, o da frente primeiro

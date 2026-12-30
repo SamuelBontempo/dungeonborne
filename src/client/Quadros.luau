@@ -5,7 +5,8 @@
 local Quadros = {}
 
 export type Pose = { [string]: number }
-export type Lista = { { t: number, pose: Pose } }
+-- vel: velocidade com que se sai do primeiro quadro (por unidade de t); para: chega parado no último
+export type Lista = { { t: number, pose: Pose, vel: Pose?, para: boolean? } }
 
 -- Valor de um campo no instante k; campo que a pose não cita vale 0
 function Quadros.valor(quadros: Lista, k: number, campo: string): number
@@ -20,7 +21,10 @@ function Quadros.valor(quadros: Lista, k: number, campo: string): number
 	local u2, u3 = u * u, u * u * u
 	local va, vb = a.pose[campo] or 0, b.pose[campo] or 0
 	local ma = (vb - (antes.pose[campo] or 0)) / (b.t - antes.t) * trecho
-	local mb = ((depois.pose[campo] or 0) - va) / (depois.t - a.t) * trecho
+	if a.vel then
+		ma = (a.vel[campo] or 0) * trecho
+	end
+	local mb = if b.para then 0 else ((depois.pose[campo] or 0) - va) / (depois.t - a.t) * trecho
 	return (2 * u3 - 3 * u2 + 1) * va + (u3 - 2 * u2 + u) * ma + (3 * u2 - 2 * u3) * vb + (u3 - u2) * mb
 end
 

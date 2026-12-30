@@ -39,6 +39,9 @@ type Estado = {
 	golpeia: number, -- no meio de um golpe só da espada
 	proprio: number, -- num golpe do estilo, que traz a pose do escudo
 	quadro: Pose?, -- a última pose dele
+	alvo: Pose, -- braço e escudo no quadro anterior
+	alvoAntes: Pose, -- e no de antes dele
+	dtAlvo: number,
 	soco: number, -- a mão do escudo está dando um soco
 	aberto: number, -- defesa quebrada
 	fora: number, -- levou um golpe
@@ -96,7 +99,8 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 		end
 		estado = {
 			saque = if Saque.sacada(personagem) then 1 else 0, cansaco = 0, golpeia = 0, proprio = 0, soco = 0,
-			aberto = 0, fora = 0, fundo = 0.6, medidoEm = 0, abre = 0, mira = CFrame.identity,
+			aberto = 0, fora = 0, fundo = 0.6, medidoEm = 0,
+			alvo = table.clone(Poses.GUARDA), alvoAntes = table.clone(Poses.GUARDA), dtAlvo = 1 / 60, abre = 0, mira = CFrame.identity,
 		} :: Estado
 		estados[personagem] = estado
 	end
@@ -124,9 +128,13 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 	estado.saque = math.clamp(estado.saque + (if sobe then dt / TEMPO_PEGAR else -dt / TEMPO_GUARDAR), 0, 1)
 	local k = estado.saque
 	local instante, golpe, nome = Golpe.atual(personagem)
-	local quadro = Golpe.escudo(personagem)
+	local quadro = Golpe.escudo(personagem, estado.alvo, estado.alvoAntes, estado.dtAlvo)
 	estado.quadro = quadro or estado.quadro
-	liga("proprio", quadro ~= nil, if quadro then 24 else 13)
+	if quadro then
+		estado.proprio = 1 -- ele já nasce da pose em que o braço estava
+	else
+		liga("proprio", false, 13)
+	end
 	liga("golpeia", instante ~= nil and golpe.dano > 0 and not quadro and instante < golpe.solta, 16)
 	liga("soco", instante ~= nil and golpe.punho == "Left Arm" and instante < golpe.encadeia, 26)
 	liga("aberto", nome == "Quebrada" and (instante :: number) < 0.55, 16)
@@ -187,6 +195,8 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 	for _, campo in DO_BRACO do
 		alvo[campo] = lerp(alvo[campo], pose[campo], estado.cansaco)
 	end
+
+	estado.alvoAntes, estado.alvo, estado.dtAlvo = estado.alvo, alvo, math.max(dt, 1 / 240)
 
 	-- A mão vai até as costas, pega e volta para a frente
 	local alcanca, traz = suave(0, NAS_COSTAS, k), suave(NAS_COSTAS, 1, k)

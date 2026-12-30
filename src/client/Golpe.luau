@@ -14,6 +14,7 @@ local Impulso = require(ReplicatedStorage:WaitForChild("Impulso")) :: any
 local Golpe = {}
 
 local CEDE = 0.03 -- segundos de pose que ainda correm quando o golpe para para carregar
+local EMBALO = 90 -- graus: o máximo que o movimento de antes empurra o começo do golpe
 local SAIDA = 0.17 -- segundos para o corpo voltar ao andar, à guarda ou ao bloqueio
 
 type Pose = { [string]: number }
@@ -25,6 +26,7 @@ type Dados = {
 	congeladoAte: number,
 	fim: number?, -- quando terminou ou foi interrompido; dali em diante a pose só se desfaz
 	quadros: any?,
+	braco: any?, -- quadros do braço do escudo
 	parouEm: number?, -- instante do golpe em que começou a carregar
 	carregaDesde: number?, -- os.clock() disso; nil quando não está carregando
 	soltoEm: number?, -- os.clock() de quando soltou
@@ -249,16 +251,31 @@ local function direcionar(pose: Pose, dados: Dados, k: number)
 	end
 end
 
--- Pose do momento. "partida" é o corpo do quadro anterior: o golpe nasce dele
-function Golpe.pose(personagem: Model, partida: Pose): Pose
+-- Quadros de "lista" saindo de "inicio" com a velocidade "vel" (graus por duração do golpe)
+local function emendar(inicio: Pose, vel: Pose, lista: any): any
+	local trecho = lista[1].t
+	for campo, valor in vel do
+		vel[campo] = math.clamp(valor, -EMBALO / trecho, EMBALO / trecho)
+	end
+	local quadros: any = { { t = 0, pose = inicio, vel = vel } }
+	for i, quadro in lista do
+		table.insert(quadros, if i == #lista then { t = quadro.t, pose = quadro.pose, para = true } else quadro)
+	end
+	return quadros
+end
+
+-- Pose do momento. "partida" é o corpo do quadro anterior: o golpe nasce dele. "anterior" é o de um quadro antes
+-- ("dt" segundos): o golpe continua o movimento em que o corpo estava, em vez de parar e arrancar de novo
+function Golpe.pose(personagem: Model, partida: Pose, anterior: Pose?, dt: number): Pose
 	local dados = ativos[personagem]
 	local quadros = dados.quadros
 	if not quadros then
 		local lista = dados.lista or PosesGolpe[dados.id] or PosesPunhos.GOLPES[dados.id] or PosesEscudo.GOLPES[dados.id]
 		local primeira = lista[1].pose
-		local inicio: Pose = {}
+		local inicio: Pose, vel: Pose = {}, {}
 		for campo in primeira do
 			inicio[campo] = partida[campo] or 0
+			vel[campo] = if anterior then (inicio[campo] - (anterior[campo] or inicio[campo])) / dt * dados.golpe.duracao else 0
 		end
 		-- A mesma direção se escreve de dois jeitos: por baixo ou por cima da cabeça
 		local porBaixo = perto(inicio.laminaY, primeira.laminaY, 360)
@@ -267,15 +284,15 @@ function Golpe.pose(personagem: Model, partida: Pose): Pose
 		if math.abs(porCima - primeira.laminaY) + math.abs(xCima - primeira.laminaX)
 			< math.abs(porBaixo - primeira.laminaY) + math.abs(inicio.laminaX - primeira.laminaX) then
 			inicio.laminaX, inicio.laminaY = xCima, porCima
+			vel.laminaX = -vel.laminaX
 		else
 			inicio.laminaY = porBaixo
 		end
 		inicio.laminaZ = perto(inicio.laminaZ, primeira.laminaZ, 180) -- os dois fios são iguais
-		quadros = { { t = 0, pose = inicio } }
-		for _, quadro in lista do
-			table.insert(quadros, quadro)
-		end
+		quadros = emendar(inicio, vel, lista)
 		dados.quadros = quadros
+		-- "partida" já foi vista: começar nela de novo seria um quadro parado
+		dados.inicio = math.min(dados.inicio, os.clock() - dt)
 	end
 	local k = math.clamp(instante(dados) / dados.golpe.duracao, 0, 1)
 	local pose: Pose = {}
@@ -312,17 +329,26 @@ function Golpe.pose(personagem: Model, partida: Pose): Pose
 	return pose
 end
 
--- Braço esquerdo e escudo nos golpes que são dele, ou nil. Quem faz a passagem para esta pose é o Escudo
-function Golpe.escudo(personagem: Model): Pose?
+-- Braço esquerdo e escudo nos golpes que são dele, ou nil. Saem de "partida", como em Golpe.pose
+function Golpe.escudo(personagem: Model, partida: Pose, anterior: Pose, dt: number): Pose?
 	local dados = ativos[personagem]
 	local lista = dados and not dados.fim and PosesEscudo.BRACO[dados.id]
 	if not lista then
 		return nil
 	end
 	local k = math.clamp(instante(dados) / dados.golpe.duracao, 0, 1)
+	local quadros = dados.braco
+	if not quadros then
+		local inicio: Pose, vel: Pose = table.clone(partida), {}
+		for campo, valor in partida do
+			vel[campo] = (valor - anterior[campo]) / dt * dados.golpe.duracao
+		end
+		quadros = emendar(inicio, vel, lista)
+		dados.braco = quadros
+	end
 	local pose: Pose = {}
 	for campo in lista[1].pose do
-		pose[campo] = Quadros.valor(lista, k, campo)
+		pose[campo] = Quadros.valor(quadros, k, campo)
 	end
 	return pose
 end
