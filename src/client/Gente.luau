@@ -59,7 +59,7 @@ local GENTE: { Morador } = {
 	},
 	{
 		nome = "Bandido",
-		visual = { Hair = "ShortMessyBrown", HairColor = "Preto", Face = "Scarred", Skin = "Clara", Shirt = "DuskTunic", Pants = "CharcoalWraps", Boots = "ShadowBoots", Belt = "Belt" },
+		visual = { Hair = "ShortMessyBrown", HairColor = "Preto", Face = "Scarred", Skin = "Clara", Shirt = "ForestVest", Pants = "CharcoalWraps", Boots = "ShadowBoots", Belt = "Belt" },
 		veste = { Cabeca = "CapuzBatedor" },
 		comeca = { 20.9, 41.42 }, parado = true,
 		roteiro = { { fica = 240, faz = "encostar", olha = { 20.9, 0 } } },

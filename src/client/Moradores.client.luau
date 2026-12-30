@@ -23,7 +23,7 @@ local ALCANCE = 150 -- studs da câmera até onde existem, com "Distância dos d
 local FOLGA = 1.15 -- só somem além disso, para não ficar indo e voltando na beirada
 local OLHADA = 0.25 -- segundos entre uma conferida e outra das distâncias
 local ENTRE_CORPOS = 0.1 -- segundos entre montar um e outro, para não engasgar
-local PERTO, MEIO = 55, 95 -- até PERTO mexem em todo quadro; até MEIO, a cada 2; além, a cada 3
+local PERTO, MEIO = 55, 95 -- até PERTO mexem em todo quadro; até MEIO, a cada 2; além, a cada 3 (menos nos gráficos baixos)
 local FORA_DA_TELA = 6 -- quadros entre uma atualização e outra de quem não aparece
 local ROSTO = 55 -- studs até onde o rosto se mexe
 local REPARA = 11 -- studs em que ele olha para o jogador
@@ -452,6 +452,7 @@ RunService.PreRender:Connect(function(dt)
 	end
 	local agora = workspace:GetServerTimeNow() % 86400
 	local tela = camera.ViewportSize
+	local quanto = math.min(Ajustes.valor("DistanciaDetalhes") / 100, 1)
 	for _, m in moradores do
 		if m.modelo then
 			m.guardado += dt
@@ -461,7 +462,7 @@ RunService.PreRender:Connect(function(dt)
 				local d = (lugar - olho).Magnitude
 				local ponto = camera:WorldToViewportPoint(lugar)
 				local aparece = d < 14 or ponto.Z > 0 and math.abs(ponto.X / tela.X - 0.5) < 0.62 and math.abs(ponto.Y / tela.Y - 0.5) < 0.75
-				m.pula = if not aparece then FORA_DA_TELA elseif d < PERTO then 1 elseif d < MEIO then 2 else 3
+				m.pula = if not aparece then FORA_DA_TELA elseif d < PERTO * quanto then 1 elseif d < MEIO * quanto then 2 else 3
 				mover(m, agora, math.min(m.guardado, 0.2), d)
 				m.guardado = 0
 			end
