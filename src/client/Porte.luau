@@ -55,7 +55,6 @@ end
 local TOMBA = 18 -- graus
 local ALTURA_COSTAS = -0.3 -- baixo o bastante para a cabeça virar sem bater nele
 local CURVA = 0.24 -- as bordas do escudo são curvas para o lado do corpo: sem isto entrariam nele
-local ATRAS_DO_BRACO = 0.29 -- studs: o cotovelo dobrado fica um pouco atrás do braço
 local RENTE, FUNDO = 0.5, 1.2 -- studs do centro do tronco às costas dele: sem nada, e o máximo que se conta
 
 -- "fundo" = até onde vão as costas (Porte.fundoCostas). "abre" = graus que a ponta se afasta do corpo
@@ -81,10 +80,9 @@ function Porte.grossuraBraco(personagem: Model): number
 	return grossura
 end
 
--- Quanto capa, cabelo e armadura passam das costas do tronco, onde o escudo vai encostar. Os braços contam: ele é
--- mais largo que o tronco, e as quinas entrariam na manga da armadura
+-- Quanto capa, cabelo e armadura passam das costas do tronco, onde o escudo vai encostar
 function Porte.fundoCostas(personagem: Model): number
-	local fundo = math.max(RENTE, Porte.grossuraBraco(personagem) + ATRAS_DO_BRACO)
+	local fundo = RENTE
 	local tronco, cabeca = personagem:FindFirstChild("Torso"), personagem:FindFirstChild("Head")
 	for _, solda in personagem:GetDescendants() do
 		if solda:IsA("Weld") and solda.Part1 and (solda.Part0 == tronco or solda.Part0 == cabeca) then

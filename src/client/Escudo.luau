@@ -22,7 +22,7 @@ local NAS_COSTAS = 0.34 -- parte do caminho em que a mão chega ao escudo; dali 
 local SOLTA_COSTAS = 0.8 -- e a parte em que ele já está inteiro na mão
 local VOLTA = Vector3.new(-0.35, 0.1, 0.75) -- studs para fora do corpo no meio dessa volta
 local MEDIR = 0.5 -- de quanto em quanto tempo confere a grossura de capa e armadura nas costas
-local ENCOLHE, RENTE = 0.3, 0.5 -- studs que ele se aperta contra as costas no rolamento, e até onde
+local ENCOLHE, RENTE = 0.45, 0.5 -- studs que ele se aperta contra as costas no rolamento, e até onde
 local ABRE_BRACO, MENOS_ATRAS = 7, 0.45 -- graus, e parte do balanço para trás que se perde com ele nas costas
 local SOLTO = 0.22 -- parte do movimento do braço esquerdo que passa em combate
 local NO_GOLPE = 0.7 -- e nos golpes só da espada: o escudo abre para trás e a lâmina passa livre na frente do corpo
@@ -30,7 +30,6 @@ local CEDE_BRACO, CEDE_LADO = 0.4, 0.3 -- graus que o braço sai por grau da lâ
 -- Com ombreira grossa ele fica mais longe do braço (studs) e o canto de cima vira para a frente (graus)
 local GROSSO_SOBRA, GROSSO_X, GROSSO_Y = 0.1, 6, 8
 local SOBRA_ABERTO = 0.2 -- studs a mais nos golpes só da espada, em que o braço abre e o escudo passa pelo ombro
-local CORRENDO = 0.12 -- studs que ele se afasta das costas na corrida, por causa dos cotovelos
 local AFASTA = 0.3 -- studs que a mão o desencosta das costas antes de trazer
 local ACIMA_DO_CHAO = 0.05 -- studs, da ponta dele ao chão
 local TORCIDO = -29 -- giro do tronco em guarda; o que passa disso leva o escudo junto
@@ -54,7 +53,6 @@ type Estado = {
 	aberto: number, -- defesa quebrada
 	fora: number, -- levou um golpe
 	rolando: number,
-	corre: number,
 	grosso: number, -- 0 a 1: o quanto a armadura do braço é grossa
 	fundo: number, -- quanto as costas são grossas
 	medidoEm: number,
@@ -119,7 +117,7 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 		end
 		estado = {
 			saque = if Saque.sacada(personagem) then 1 else 0, cansaco = 0, golpeia = 0, proprio = 0, soco = 0,
-			aberto = 0, fora = 0, rolando = 0, grosso = 0, corre = 0, fundo = 0.6, medidoEm = 0,
+			aberto = 0, fora = 0, rolando = 0, grosso = 0, fundo = 0.6, medidoEm = 0,
 			alvo = table.clone(Poses.GUARDA), alvoAntes = table.clone(Poses.GUARDA), dtAlvo = 1 / 60, abre = 0, altura = 0, mira = CFrame.identity,
 		} :: Estado
 		estados[personagem] = estado
@@ -143,9 +141,8 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 		ir(campo, if ligado then 1 else 0, rapidez)
 	end
 	estado.rolando = rolando
-	ir("corre", correndo * (1 - rolando), 9)
 	-- Nas costas ele bate de leve com os passos, e na corrida a ponta sai da frente das pernas
-	ir("abre", andando * lerp(4, 18, correndo) + 5 * noAr + math.abs(pose.armXL) * 0.08 * andando, 9)
+	ir("abre", andando * lerp(4, 12, correndo) + 5 * noAr + math.abs(pose.armXL) * 0.08 * andando, 9)
 
 	local sobe = Saque.sacada(personagem) and ocupado < 0.5
 	estado.saque = math.clamp(estado.saque + (if sobe then dt / TEMPO_PEGAR else -dt / TEMPO_GUARDAR), 0, 1)
@@ -249,7 +246,7 @@ function Escudo.posicionar(personagem: Model, braco: CFrame, tronco: CFrame, cha
 	local rolamento = Rolamento.instante(personagem)
 	local noChao = if rolamento then Rolamento.deCostas(rolamento) ^ 2 else 0
 	fundo = lerp(fundo, math.min(fundo, math.max(fundo - ENCOLHE, RENTE)), noChao)
-	local costas = Porte.nasCostas(fundo + CORRENDO * estado.corre + AFASTA * suave(0, NAS_COSTAS, estado.saque), estado.abre * (1 - estado.rolando))
+	local costas = Porte.nasCostas(fundo + AFASTA * suave(0, NAS_COSTAS, estado.saque), estado.abre * (1 - estado.rolando))
 	local k = estado.saque
 	if k <= NAS_COSTAS then
 		estado.junta.Transform = costas
