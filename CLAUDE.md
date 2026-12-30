@@ -249,8 +249,10 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `LightingStyle` (Realistic) e `PrioritizeLightingQuality` ficam no `default.project.json`: script de jogo NAO pode escrever (da erro e para o script; o `execute_luau` pode, entao testar ali engana). Mudou essa parte do projeto: reabrir o iniciar.bat e dar Connect.
 - Com a qualidade do Roblox baixa o motor desenha a luz sem sombra por pixel, mais clara: conferir cena nova dos dois jeitos.
 - `Preferencias.NIVEIS`: Muito baixo, Baixo, Medio, Alto, Ultra. Opcao de grafico nova = linha em `OPCOES` com `doNivel = true` + o valor em cada nivel. Mexer num detalhe vira "Personalizado". Quem le usa `Ajustes.valor` normalmente.
-- `src/client/Desempenho.client.luau`: em "Automatico" mede o tempo dos quadros e sobe ou desce um nivel (comeca no Medio, celular no Baixo). So mede; nao salva, porque a conta pode abrir noutro aparelho.
-- `src/client/Graficos.client.luau`: sombra das luzes (tag `LuzComSombra`, so as 6 mais perto da camera), agua que reflete, poeira. Fagulhas e tremor do fogo: `VilaViva`. Luz nova de mapa ja ganha a tag no MontarMapa.
+- `src/client/Desempenho.client.luau`: em "Automatico" mede o tempo dos quadros e escolhe o nivel UMA vez, quase sempre ainda no menu inicial (parte do Medio; celular, do Baixo). Depois so desce, se pesar de verdade, e nunca volta a subir na mesma partida. Nao salva, porque a conta pode abrir noutro aparelho.
+- `src/client/Graficos.client.luau`: sombra das luzes (tag `LuzComSombra`), agua que reflete, poeira. Fagulhas e brilho do fogo: `VilaViva`. No gerador do mapa `o.luz(..., sombra=False)` para luz de rua (os lampioes ja sao assim).
+- Nada na luz pode mudar sozinho enquanto se joga (o Samuel viu a luz "duvidando", 30/12/2026): a luz que faz sombra faz sempre (escolher as mais perto da camera trocava umas 20 por volta), a do fogo nao sai do lugar e so respira, e o nivel automatico decide uma vez.
+- O proprio Roblox tambem tem um nivel automatico (1 a 21) que muda sombras, ceu e nitidez conforme o peso, e script nenhum pode trava-lo (`SavedQualityLevel` so da para ler). Quem trava e o jogador (Esc, Configuracoes, modo grafico manual) ou, no Studio, Rendering > Quality Level. No teste ele sobe do 9 ao 21 no primeiro minuto.
 
 ### Menu inicial e logo
 - `src/gui/MainMenuGui/` (texto, nao e mais .rbxm). `Letras.luau`: alfabeto em cubos da logo e do PLAY. `Cenario.luau`: cenario 3D (portao da masmorra, fogo, logo, heroi). `MenuController.client.luau`: camera, botoes e passagem para o jogo.

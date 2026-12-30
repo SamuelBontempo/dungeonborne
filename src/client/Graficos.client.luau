@@ -15,41 +15,18 @@ local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
 -- SOMBRAS DAS LUZES
 --------------------------------------------------------------------------------
 
-local LUZ = "LuzComSombra" -- tag das luzes que podem fazer sombra
-local QUANTAS = 6 -- cada uma refaz a sombra em volta dela: só as mais perto da câmera
-local ALCANCE = 70
-local OLHADA = 0.3
+-- Quem faz sombra é sempre a mesma luz, longe ou perto: escolher as mais próximas trocava a luz da vila inteira a cada
+-- volta da câmera. O que segura o peso é o MapaDetalhes, que só monta as luzes em volta do jogador.
+local LUZ = "LuzComSombra"
 
 local avancada, reflexos = false, false
 
-local function escolherLuzes()
-	local camera = workspace.CurrentCamera
-	if not camera then
-		return
-	end
-	local olho = camera.CFrame.Position
-	local perto: { { luz: Light, distancia: number } } = {}
-	for _, luz in CollectionService:GetTagged(LUZ) do
-		local dono = luz.Parent
-		if not luz:IsA("Light") or not dono then
-			continue
-		end
-		local onde = if dono:IsA("Attachment") then dono.WorldPosition elseif dono:IsA("BasePart") then dono.Position else nil
-		-- A que já faz sombra ganha uma folga, para duas quase à mesma distância não ficarem se revezando
-		local distancia = if onde then (onde - olho).Magnitude - (if luz.Shadows then 5 else 0) else math.huge
-		if avancada and distancia < ALCANCE then
-			table.insert(perto, { luz = luz, distancia = distancia })
-		elseif luz.Shadows then
-			luz.Shadows = false
-		end
-	end
-	table.sort(perto, function(a, b)
-		return a.distancia < b.distancia
-	end)
-	for i, uma in perto do
-		uma.luz.Shadows = i <= QUANTAS
+local function acertarSombra(luz: Instance)
+	if luz:IsA("Light") then
+		luz.Shadows = avancada
 	end
 end
+CollectionService:GetInstanceAddedSignal(LUZ):Connect(acertarSombra)
 
 --------------------------------------------------------------------------------
 -- FORÇA DAS LUZES, ÁGUA E POEIRA
@@ -60,14 +37,10 @@ local AGUA_ESPELHO = { Material = Enum.Material.Glass, Reflectance = 0.18, Trans
 local POEIRA = { Poucas = 0, Normais = 7, Muitas = 16 } -- grãos por segundo em volta da câmera
 
 local aguas: { [BasePart]: { [string]: any } } = {} -- como cada uma veio do mapa
+local luzes: { [Light]: number } = {} -- brilho com que cada uma veio do mapa
 
--- As dos fogos do mapa são do VilaViva, que as faz tremer
-local function acertarLuz(luz: Instance)
-	if luz:IsA("Light") and luz:IsDescendantOf(workspace:FindFirstChild("MapaDetalhes") :: Instance) and luz.Parent and not luz.Parent:HasTag("VilaFogo") then
-		local base = luz:GetAttribute("Base") :: number? or luz.Brightness
-		luz:SetAttribute("Base", base)
-		luz.Brightness = base * (if avancada then MAIS_FORTE else 1)
-	end
+local function acertarLuz(luz: Light)
+	luz.Brightness = luzes[luz] * (if avancada then MAIS_FORTE else 1)
 end
 
 local function acertarAgua(agua: BasePart)
@@ -85,13 +58,16 @@ local function chegou(item: Instance)
 		end
 		aguas[item] = original
 		acertarAgua(item)
-	elseif item:IsA("Light") then
+	elseif item:IsA("Light") and not luzes[item] and not item:FindFirstAncestor("VilaFogo") then
+		-- As dos fogos são do VilaViva, que as faz respirar
+		luzes[item] = item.Brightness
 		acertarLuz(item)
 	end
 end
 detalhes.DescendantAdded:Connect(chegou)
 detalhes.DescendantRemoving:Connect(function(item)
 	aguas[item :: any] = nil
+	luzes[item :: any] = nil
 end)
 for _, item in detalhes:GetDescendants() do
 	chegou(item)
@@ -143,6 +119,9 @@ Ajustes.acompanhar(function()
 		acertarAgua(agua)
 	end
 	for _, luz in CollectionService:GetTagged(LUZ) do
+		acertarSombra(luz)
+	end
+	for luz in luzes do
 		acertarLuz(luz)
 	end
 	Iluminacao.configurar({
@@ -153,13 +132,4 @@ Ajustes.acompanhar(function()
 		ceu = Ajustes.ligado("CeuNeblina"),
 		desfoque = Ajustes.ligado("Desfoque"),
 	})
-end)
-
-local ateOlhar = 0
-RunService.Heartbeat:Connect(function(dt)
-	ateOlhar -= dt
-	if ateOlhar <= 0 then
-		ateOlhar = OLHADA
-		escolherLuzes()
-	end
 end)
