@@ -412,8 +412,9 @@ def beira():
         o.b(4.2, 1.7, 0.35, 0, 0.1, -4.5, C["movelClaro"], MAD)
         for zz in (-2, 1.6):
             o.b(3.9, 0.3, 1.1, 0, 1.0, zz, C["movelClaro"], MAD)
-        o.dc(0.25, 0.25, 7.5, 1.6, 1.95, 0, C["vigaClara"], MAD, b=4, a=6)
-        o.dc(0.9, 0.16, 2, 1.95, 1.7, 3.6, C["vigaClara"], MAD, b=4, a=6)
+        with o.em(1.75, 1.88, -0.6, a=5):  # remo deitado na borda
+            o.dc(0.25, 0.25, 7.5, 0, 0, 0, C["vigaClara"], MAD)
+            o.dc(0.9, 0.16, 2, 0, 0, 4.3, C["vigaClara"], MAD)
     return o
 
 

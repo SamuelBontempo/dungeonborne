@@ -8,7 +8,7 @@ return {
 	{ nome = "Area_0_m2", de = Vector3.new(-5, -0, -197), ate = Vector3.new(99, 27, -95), Longe = 48, Medio = 25, Perto = 74 },
 	{ nome = "Area_0_m3", de = Vector3.new(3, -0, -295), ate = Vector3.new(99, 36, -184), Longe = 55, Medio = 15, Perto = 52 },
 	{ nome = "Area_0_m4", de = Vector3.new(6, 5, -298), ate = Vector3.new(20, 22, -284), Longe = 5, Medio = 1 },
-	{ nome = "Area_1_0", de = Vector3.new(88, -0, -9), ate = Vector3.new(195, 21, 96), Longe = 50, Medio = 31, Perto = 57 },
+	{ nome = "Area_1_0", de = Vector3.new(88, -0, -9), ate = Vector3.new(195, 21, 95), Longe = 50, Medio = 31, Perto = 57 },
 	{ nome = "Area_1_1", de = Vector3.new(99, -4, 91), ate = Vector3.new(196, 29, 192), Longe = 31, Medio = 40, Perto = 135 },
 	{ nome = "Area_1_2", de = Vector3.new(95, 2, 199), ate = Vector3.new(189, 34, 278), Longe = 21, Medio = 12, Perto = 12 },
 	{ nome = "Area_1_m1", de = Vector3.new(92, -0, -96), ate = Vector3.new(195, 19, 5), Longe = 222, Medio = 233, Perto = 86 },
