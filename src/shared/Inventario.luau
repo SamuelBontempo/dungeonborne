@@ -209,8 +209,14 @@ function Inventario.sanear(salvo: any): Dados
 	end
 	-- O que entrou no kit depois deste save
 	local novos = if type(salvo.novos) == "number" then salvo.novos else 0
+	local jaTem: { [string]: boolean } = {} -- um item antigo que voltou ao jogo não vem em dobro
+	for _, pilha in soltos do
+		jaTem[pilha.id] = true
+	end
 	for i = novos + 1, #Itens.KIT_NOVOS do
-		table.insert(soltos, { id = Itens.KIT_NOVOS[i], n = 1 })
+		if not jaTem[Itens.KIT_NOVOS[i]] then
+			table.insert(soltos, { id = Itens.KIT_NOVOS[i], n = 1 })
+		end
 	end
 	dados.novos = math.max(novos, #Itens.KIT_NOVOS)
 	for _, pilha in soltos do

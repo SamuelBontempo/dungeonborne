@@ -3,6 +3,7 @@
 -- Cada peça vale uma parte do conjunto (PARTES), então dá para misturar classes. As porcentagens são as mesmas em
 -- todo nível: o que melhora na armadura de nível maior é a vida que ela soma (campo "vida" em Itens).
 -- O golpe nunca fica mais lento com o peso: só mudam o vigor, o dash e a velocidade de andar.
+-- O peso de um escudo entra na mesma soma: é o campo "efeitos" do item, com estes mesmos nomes.
 -- O InventarioService publica o total nos Attributes do Player; um inimigo com armadura recebe os mesmos no Model.
 
 export type Efeitos = { [string]: number }
@@ -36,7 +37,7 @@ Armadura.EFEITOS = table.freeze({
 
 local PREFIXO = "Armadura_"
 
--- O que uma peça sozinha dá. Item sem "classe" não dá nada
+-- O que uma peça sozinha dá, pela classe ou pelos "efeitos" próprios
 function Armadura.daPeca(item: any): Efeitos
 	local soma: Efeitos = {}
 	local classe = item and item.classe and Armadura.CLASSES[item.classe]
@@ -45,6 +46,9 @@ function Armadura.daPeca(item: any): Efeitos
 		for id, valor in classe.efeitos do
 			soma[id] = valor * parte
 		end
+	end
+	for id, valor in item and item.efeitos or {} do
+		soma[id] = (soma[id] or 0) + valor
 	end
 	return soma
 end

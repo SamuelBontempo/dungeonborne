@@ -111,6 +111,7 @@ function Retrato.vestir(self: any, equipados: { [string]: string })
 	Aparencia.ApplyAppearance(boneco, Catalogo.paraAparencia(Catalogo.sanear(if ok then visual else nil)))
 	Aparencia.ApplyEquipment(boneco, equipados)
 	porArma(boneco, equipados.MaoDireita)
+	Porte.vestirEscudo(boneco, equipados.MaoEsquerda)
 	Boneco.esculpirRosto(boneco)
 	boneco.Parent = self.vitrine
 	self.boneco = boneco

@@ -10,13 +10,13 @@ local CustosVigor = require(ReplicatedStorage:WaitForChild("CustosVigor")) :: an
 local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local Status = require(ReplicatedStorage:WaitForChild("Status")) :: any
 local Andamentos = require(script.Parent:WaitForChild("Andamentos")) :: any
-local InventarioService = require(script.Parent:WaitForChild("InventarioService")) :: any
 local Lutador = require(script.Parent:WaitForChild("Lutador"))
 local VidaService = require(script.Parent:WaitForChild("VidaService")) :: any
 local VigorService = require(script.Parent:WaitForChild("VigorService")) :: any
 
 local Combate = {}
 
+-- Bloqueio sem escudo; com um, valem os números dele (campo "escudo" em Itens)
 local REDUCAO_BLOQUEIO = 0.8 -- parte do dano que o bloqueio segura
 local ANGULO_BLOQUEIO = 75 -- graus para cada lado da frente do personagem
 local ATORDOADO = 0.85 -- segundos sem agir depois que a defesa quebra
@@ -25,6 +25,12 @@ export type Resultado = "Nada" | "Normal" | "Bloqueado" | "Quebrou"
 
 local function somar(alvo: Model, atributo: string)
 	alvo:SetAttribute(atributo, ((alvo:GetAttribute(atributo) :: number?) or 0) + 1)
+end
+
+-- Números do escudo de quem apanha, ou nil. O Attribute vem do InventarioService (ou de quem monta o inimigo)
+local function escudoDe(alvo: Model): any
+	local item = Itens.obter(alvo:GetAttribute("Escudo"))
+	return item and item.escudo
 end
 
 -- O golpe vem de "origem". De costas ou muito de lado o bloqueio não pega
@@ -38,16 +44,16 @@ function Combate.bloqueia(alvo: Model, origem: Vector3): boolean
 	if ate.Magnitude < 0.05 or olhar.Magnitude < 0.05 then
 		return true
 	end
-	return ate.Unit:Dot(olhar.Unit) >= math.cos(math.rad(ANGULO_BLOQUEIO))
+	local escudo = escudoDe(alvo)
+	return ate.Unit:Dot(olhar.Unit) >= math.cos(math.rad(if escudo then escudo.angulo else ANGULO_BLOQUEIO))
 end
 
 -- O jogador paga em SP o golpe que segurou. Devolve false se o SP não deu para segurar inteiro
-local function pagarBloqueio(jogador: Lutador.Quem?, dano: number, atacante: Lutador.Quem?): boolean
+local function pagarBloqueio(jogador: Lutador.Quem?, alvo: Model, dano: number, atacante: Lutador.Quem?): boolean
 	if not jogador then
 		return true -- bonecos não têm SP
 	end
-	local equipados = if jogador:IsA("Player") then InventarioService.equipados(jogador) else nil
-	local custo = dano * CustosVigor.doBloqueio(equipados) * Armadura.vezes(jogador, "bloqueio")
+	local custo = dano * CustosVigor.doBloqueio(Itens.obter(alvo:GetAttribute("Escudo"))) * Armadura.vezes(jogador, "bloqueio")
 	if Status.marco(jogador, "END", 50) then
 		custo *= Status.BLOQUEIO_BARATO
 	end
@@ -74,11 +80,12 @@ function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: 
 	VidaService.lutou(jogador)
 	local resultado: Resultado = "Normal"
 	if Combate.bloqueia(alvo, origem) then
-		local aguentou = pesado or pagarBloqueio(jogador, dano, atacante)
+		local aguentou = pesado or pagarBloqueio(jogador, alvo, dano, atacante)
 		if not pesado then
 			local corpo = atacante and Lutador.corpo(atacante)
 			local atravessa = Status.marco(atacante, "INT", 30) and Status.magica(corpo and Itens.obter(corpo:GetAttribute("Arma")))
-			dano *= 1 - (if atravessa then Status.BLOQUEIO_ATRAVESSADO else REDUCAO_BLOQUEIO)
+			local escudo = escudoDe(alvo)
+			dano *= 1 - (if escudo then escudo.segura else REDUCAO_BLOQUEIO) + (if atravessa then Status.BLOQUEIO_ATRAVESSA else 0)
 		end
 		if pesado or not aguentou then
 			resultado = "Quebrou"

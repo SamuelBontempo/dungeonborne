@@ -566,7 +566,7 @@ function CharacterAppearanceModule.ApplyEquipment(character: Model, equipped: { 
 	local covered: { string } = {}
 	for _, id in equipped do
 		local item = Itens.obter(id)
-		if item and not item.arma then
+		if item and not item.arma and not item.escudo then
 			local model = models and item.modelo and models:FindFirstChild(item.modelo)
 			if model then
 				applySingleInstance(character, model, EQUIPMENT, id, nil)

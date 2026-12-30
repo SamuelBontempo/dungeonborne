@@ -39,6 +39,7 @@ local Golpe = require(script.Parent:WaitForChild("Golpe"))
 local Reacao = require(script.Parent:WaitForChild("Reacao"))
 local Ofegante = require(script.Parent:WaitForChild("Ofegante"))
 local Ferido = require(script.Parent:WaitForChild("Ferido"))
+local Escudo = require(script.Parent:WaitForChild("Escudo"))
 local Velocidade = require(script.Parent:WaitForChild("Velocidade"))
 local Expressao = require(script.Parent:WaitForChild("Expressao"))
 
@@ -870,6 +871,10 @@ local function step(self, dt)
 	pose.armYR = lerp(pose.armYR, 0, tool)
 	pose.elbowR = lerp(pose.elbowR, 0, tool)
 
+	-- Por último: só o braço do escudo muda, e o golpe seguinte não pode nascer dele (ver Escudo)
+	Escudo.aplicar(character, pose, self.moving * (if stepTime then 1 - Passo.peso(stepTime) else 1), self.run,
+		self.air, roll, max(self.sit, self.climb), dt)
+
 	local grounded = (1 - self.air) * (1 - self.sit) * (1 - self.climb)
 	self.action = actionWeightOf(humanoid)
 	-- Rolando, a altura vem do applyRoll: a conta pelas pernas não vale de cabeça para baixo
@@ -877,6 +882,10 @@ local function step(self, dt)
 	local swordArm = rig.arm[1]
 	if swordArm and rig.torso then
 		Saque.posicionar(character, swordArm.upper.delta * swordArm.upper.rest, rig.torso.delta * rig.torso.rest, blade)
+	end
+	local shieldArm = rig.arm[-1]
+	if shieldArm then
+		Escudo.posicionar(character, shieldArm.upper.delta * shieldArm.upper.rest)
 	end
 	if rollTime then
 		applyRoll(rig, rollTime, roll)

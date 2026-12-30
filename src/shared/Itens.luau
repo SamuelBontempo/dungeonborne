@@ -6,6 +6,8 @@
 --     RelativeCFrame em relação a ele (igual às peças de customização);
 --   * arma: um Model com a peça "Cabo" na origem e a ponta para +Y (3.5 na espada de uma mão, igual
 --     nos dois fios); a bainha é outro Model, na mesma origem, com a peça "Boca".
+--   * escudo: um Model com a peça "Punho" (a almofada do braço). A origem é onde o antebraço encosta nas
+--     costas dele, a frente para -Z e o topo para +Y.
 -- O desenho do item no menu é o próprio modelo em 3D: não precisa de ícone.
 
 export type Espaco = {
@@ -34,7 +36,10 @@ export type Item = {
 	arma: boolean?, -- na mão direita: só aparece ao sacar (R), animada pelo Saque
 	porte: string?, -- arma: como ela aparece guardada no corpo (Porte); "Cintura" = de uma mão
 	bainha: string?, -- arma: modelo da bainha em Equipamentos, com a peça "Boca"
-	bloqueio: number?, -- feito para bloquear: SP gasto por ponto de dano; nil = custo comum, maior (CustosVigor)
+	-- escudo (na mão esquerda): parte do dano que o bloqueio segura (sem escudo, 0.8), SP gasto por ponto de dano
+	-- (sem escudo, 1.7) e graus para cada lado da frente em que ele vale (sem escudo, 75)
+	escudo: { segura: number, vigor: number, angulo: number }?,
+	efeitos: { [string]: number }?, -- peso e proteção que somam com os da armadura (nomes em Armadura.EFEITOS)
 	cobre: { string }?, -- partes do visual que somem com ele: "Hair" e "Boots"
 	vista: Vector3?, -- de que lado o menu mostra o modelo; nil = de frente, um pouco de cima
 	fora: boolean?, -- guardado para depois: para o jogo é como se não existisse. Tirar a linha traz de volta
@@ -697,16 +702,41 @@ local LISTA: { [string]: Item } = {
 		modelo = "GrevasGuardaReal",
 		cobre = { "Boots" },
 	},
+	-- Escudos: seguram mais dano gastando menos SP, e pesam em tudo o que é andar, esquivar e recuperar o fôlego.
+	-- Quanto melhor, mais protege e mais pesa
 	EscudoMadeira = {
-		fora = true,
 		nome = "Escudo de Madeira",
-		descricao = "Tábuas de carvalho presas com ferro.",
+		descricao = "Já foi tampa de barril. Subiu na vida.",
 		raridade = "Comum",
+		nivel = 1,
 		espaco = "MaoEsquerda",
 		modelo = "EscudoMadeira",
-		vista = Vector3.new(-1, 0.2, -0.45),
-		bonus = { END = 2 },
-		bloqueio = 1.2,
+		escudo = { segura = 0.85, vigor = 1.3, angulo = 80 },
+		efeitos = { defesa = 0.02, volta = -0.04, dash = 0.04, velocidade = -0.01 },
+	},
+	-- Combina com a armadura do Cavaleiro Errante
+	EscudoCavaleiro = {
+		nome = "Escudo do Cavaleiro Errante",
+		descricao = "O sol ainda está nele. O reino, não.",
+		raridade = "Raro",
+		nivel = 28,
+		requer = { STR = 26 },
+		espaco = "MaoEsquerda",
+		modelo = "EscudoCavaleiro",
+		escudo = { segura = 0.9, vigor = 1.1, angulo = 85 },
+		efeitos = { defesa = 0.03, volta = -0.1, dash = 0.1, velocidade = -0.03 },
+	},
+	-- Fecha o conjunto da Guarda Real: espada, armadura e escudo
+	EscudoGuardaReal = {
+		nome = "Escudo da Guarda Real",
+		descricao = "Atrás dele cabia um rei. Uma vez, não coube.",
+		raridade = "Epico",
+		nivel = 45,
+		requer = { STR = 38 },
+		espaco = "MaoEsquerda",
+		modelo = "EscudoGuardaReal",
+		escudo = { segura = 0.95, vigor = 0.95, angulo = 90 },
+		efeitos = { defesa = 0.04, volta = -0.14, dash = 0.14, velocidade = -0.05 },
 	},
 	ElmoFerro = {
 		fora = true,
@@ -805,6 +835,7 @@ Itens.KIT_INICIAL = table.freeze({
 		"CapuzAfogado", "TunicaAfogado", "SandaliasAfogado",
 		"CapuzCacador", "CasacoCacador", "BotasCacador",
 		"ElmoGuardaReal", "CouracaGuardaReal", "GrevasGuardaReal",
+		"EscudoMadeira", "EscudoCavaleiro", "EscudoGuardaReal",
 	},
 })
 
@@ -826,6 +857,7 @@ Itens.KIT_NOVOS = table.freeze({
 	"CapuzAfogado", "TunicaAfogado", "SandaliasAfogado",
 	"CapuzCacador", "CasacoCacador", "BotasCacador",
 	"ElmoGuardaReal", "CouracaGuardaReal", "GrevasGuardaReal",
+	"EscudoMadeira", "EscudoCavaleiro", "EscudoGuardaReal",
 })
 
 function Itens.obter(id: any): Item?

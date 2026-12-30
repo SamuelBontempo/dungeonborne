@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local Porte = require(script.Parent:WaitForChild("Porte")) :: any
 local PosesEspada = require(script.Parent:WaitForChild("PosesEspada")) :: any
+local PosesEscudo = require(script.Parent:WaitForChild("PosesEscudo")) :: any
 local PosesPunhos = require(script.Parent:WaitForChild("PosesPunhos")) :: any
 local Quadros = require(script.Parent:WaitForChild("Quadros")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
@@ -179,6 +180,14 @@ end
 
 function Saque.pedirBloqueio(personagem: Model, bloqueando: boolean)
 	estadoDe(personagem).pedidoBloqueio = bloqueando
+end
+
+-- Para o Escudo: quanto a arma ou os punhos já subiram, o quanto bloqueia, o tranco do golpe segurado e quantos
+-- graus a ponta da lâmina está para a esquerda
+function Saque.sinais(personagem: Model): (number, number, number, number)
+	local estado = estadoDe(personagem)
+	local lado = if estado.ultimo and not estado.punhos then estado.ultimo.laminaY or 0 else 0
+	return estado.progresso, estado.bloqueio.valor, estado.impacto.valor, lado
 end
 
 -- Cabo da espada que está na mão (a lâmina sai dele em +Y), ou nil
@@ -406,10 +415,16 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 
 	local bloqueio = estado.bloqueio.valor
 	if math.abs(bloqueio) > 0.001 then
-		misturar(corpo, poses.BLOQUEIO_BASE, bloqueio * parado)
+		-- Com escudo quem protege é ele: a espada recua, pronta. O braço esquerdo fica com o módulo Escudo
+		local base, cima = poses.BLOQUEIO_BASE, poses.BLOQUEIO_CIMA
+		if personagem:GetAttribute(Porte.AtributoEscudo) then
+			base = PosesEscudo.BLOQUEIO_BASE
+			cima = if estado.punhos then PosesEscudo.BLOQUEIO_CIMA_PUNHOS else PosesEscudo.BLOQUEIO_CIMA
+		end
+		misturar(corpo, base, bloqueio * parado)
 		corpo.crouch += 0.05 * bloqueio * (1 - parado) * (1 - mov.noAr)
 		corpo.pitch -= 4 * bloqueio * (1 - parado)
-		misturar(corpo, poses.BLOQUEIO_CIMA, bloqueio)
+		misturar(corpo, cima, bloqueio)
 		-- A cabeça continua olhando reto por cima da lâmina ou dos punhos
 		corpo.headX = lerp(corpo.headX, -(corpo.pitch + corpo.chestX) * 0.8, bloqueio)
 		corpo.headY = lerp(corpo.headY, -(corpo.yaw + corpo.chestY) * 0.95, bloqueio)

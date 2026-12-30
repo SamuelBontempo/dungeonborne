@@ -17,6 +17,8 @@ export type Lugar = {
 local Porte = {}
 Porte.NomeArma = "Arma" -- nomes dentro do personagem (o Cena do menu também usa)
 Porte.NomeBainha = "Bainha"
+Porte.NomeEscudo = "Escudo"
+Porte.AtributoEscudo = "Escudo" -- do personagem: id do item na mão esquerda, se for um escudo
 
 -- Lâmina para trás, para baixo e um pouco para fora, com a face da lâmina virada para a perna
 local function naCintura(origem: Vector3, descida: number, abertura: number): CFrame
@@ -33,6 +35,20 @@ local LUGARES: { [string]: Lugar } = {
 function Porte.lugar(arma: string?): Lugar?
 	local item = Itens.obter(arma)
 	return item and item.porte and LUGARES[item.porte]
+end
+
+-- Escudo pendendo do braço esquerdo: a frente para fora e o topo um pouco afastado, para livrar a ombreira
+Porte.DESCANSO = CFrame.Angles(0, 0, math.rad(8)) * CFrame.Angles(0, math.rad(90), 0)
+local APOIO = Vector3.new(0, -0.45, 0) -- onde ele se prende no antebraço
+local FOLGA = 0.3 -- da pele às costas do escudo: cabe a manopla e a ombreira
+
+-- Lugar do escudo no espaço do braço esquerdo, olhando para "direcao". Ele encosta no lado de fora do braço
+-- qualquer que seja a direção, então nunca o atravessa. "sobe" = studs que ele desliza para o ombro
+function Porte.noBraco(direcao: CFrame?, sobe: number?): CFrame
+	local giro = (direcao or Porte.DESCANSO).Rotation
+	local frente = giro.LookVector
+	local fora = 0.5 * (math.abs(frente.X) + math.abs(frente.Z)) + 0.55 * math.max(-frente.Y, 0)
+	return CFrame.new(APOIO + Vector3.new(0, sobe or 0, 0) + frente * (fora + FOLGA)) * giro
 end
 
 -- Copia um modelo de Equipamentos com as peças soldadas na principal
@@ -57,6 +73,21 @@ function Porte.copiar(nome: string?, principal: string): (Model?, BasePart?)
 		end
 	end
 	return copia, base
+end
+
+-- Boneco parado (retrato do menu): o escudo no braço
+function Porte.vestirEscudo(boneco: Model, id: string?)
+	local item = Itens.obter(id)
+	local braco = boneco:FindFirstChild("Left Arm") :: BasePart?
+	local pasta = ReplicatedStorage:FindFirstChild("Equipamentos")
+	local modelo = item and item.escudo and pasta and pasta:FindFirstChild(item.modelo)
+	for _, peca in if modelo and braco then modelo:GetChildren() else {} do
+		if peca:IsA("BasePart") then
+			local copia = peca:Clone()
+			copia.CFrame = (braco :: BasePart).CFrame * Porte.noBraco() * peca.CFrame
+			copia.Parent = boneco
+		end
+	end
 end
 
 -- Boneco parado (retrato do menu): a arma na bainha. Devolve false se ela não tem lugar no corpo

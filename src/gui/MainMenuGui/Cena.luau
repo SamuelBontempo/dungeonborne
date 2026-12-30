@@ -116,8 +116,8 @@ function Cena:copiarHeroi(personagem: Model, base: CFrame): boolean
 	if not copia or not torso then
 		return false
 	end
-	-- A arma e a bainha do jogo (Porte) não entram: no portão a espada já está fincada ao lado
-	for _, nome in { "Arma", "Bainha" } do
+	-- A arma, a bainha e o escudo do jogo (Porte) não entram: no portão a espada já está fincada ao lado
+	for _, nome in { "Arma", "Bainha", "Escudo" } do
 		local modelo = copia:FindFirstChild(nome)
 		if modelo then
 			modelo:Destroy()

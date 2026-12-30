@@ -63,7 +63,7 @@ Status.BLOQUEIO_BARATO = 0.85
 Status.BLOQUEIO_CASTIGADO = 1.2
 Status.DASH_LONGO = 1.1 -- vezes a velocidade do dash
 Status.DASH_ESPERA = 0.4 -- segundos até o SP voltar, no lugar do CustosVigor.ESPERA
-Status.BLOQUEIO_ATRAVESSADO = 0.7 -- parte do dano que o bloqueio ainda segura
+Status.BLOQUEIO_ATRAVESSA = 0.1 -- parte do dano que passa a mais pelo bloqueio
 local PESADO, MAGICA = 1.08, 1.08
 
 -- Atributos que ainda não aceitam pontos, e por quê

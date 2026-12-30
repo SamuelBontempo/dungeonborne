@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 
 local Armadura = require(ReplicatedStorage:WaitForChild("Armadura")) :: any
 local Blocos = require(ReplicatedStorage:WaitForChild("Blocos")) :: any
+local CustosVigor = require(ReplicatedStorage:WaitForChild("CustosVigor")) :: any
 local Inventario = require(ReplicatedStorage:WaitForChild("Inventario")) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
@@ -160,7 +161,7 @@ for _, status in RPGConfig.Stats do
 	nomes[status.Name] = status.Nome
 end
 
--- As linhas do detalhe: dano e notas da arma, bônus e o que ela exige. "bom" nil = cor comum
+-- As linhas do detalhe: dano e notas da arma, o que o escudo segura, bônus e o que ela exige. "bom" nil = cor comum
 local function ficha(item: any): { { nome: string, valor: string, bom: boolean? } }
 	local lista = {}
 	if item.arma then
@@ -177,6 +178,11 @@ local function ficha(item: any): { { nome: string, valor: string, bom: boolean? 
 	end
 	if item.vida then
 		table.insert(lista, { nome = "Vida máxima", valor = `+{item.vida}`, bom = true })
+	end
+	if item.escudo then
+		table.insert(lista, { nome = "Dano segurado no bloqueio", valor = `{math.round(item.escudo.segura * 100)}%`, bom = true })
+		local gasto = math.round((1 - CustosVigor.vezesBloqueio(item)) * 100)
+		table.insert(lista, { nome = "Vigor gasto ao bloquear", valor = `-{gasto}%`, bom = true })
 	end
 	local peca = Armadura.daPeca(item)
 	for _, efeito in Armadura.EFEITOS do

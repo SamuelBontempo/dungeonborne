@@ -100,7 +100,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - Em Golpes, `punho` = braco que acerta (o acerto varre uma caixa em volta da mao) e `fecha` = ultimo do combo, depois dele vem a pausa. Correndo ou saindo do passo saem os mesmos socos, no embalo: nao ha versao propria.
 
 ### SP (vigor)
-- `src/shared/CustosVigor.luau`: custos e recuperacao. O custo de cada golpe e o `vigor` em Golpes; o de segurar um golpe e SP por ponto de dano: 1.7 com o que nao foi feito para bloquear, ou o `bloqueio` do item na mao esquerda (escudo de madeira 1.2).
+- `src/shared/CustosVigor.luau`: custos e recuperacao. O custo de cada golpe e o `vigor` em Golpes; o de segurar um golpe e SP por ponto de dano: 1.7 com o que nao foi feito para bloquear, ou o `escudo.vigor` do item na mao esquerda.
 - 29/12/2026: o Samuel achou o gasto demais, "chatinho mesmo com bastantes pontos". Tudo caiu uns 15 a 20% e a volta (`CustosVigor.volta`) cresce com o SP maximo, senao barra grande demorava mais para encher.
 - `src/server/VigorService.luau`: gasta e recupera; quem manda e o servidor. A corrida e medida pela velocidade do corpo (acima de 15): quando a armadura tiver peso, esse limite precisa acompanhar. `src/client/Vigor.luau`: desconta na hora para o comando responder sem esperar o servidor.
 - Com 1 de SP ou mais a acao sai, mesmo custando mais. Bloqueando, o SP volta a 35%.
@@ -144,10 +144,18 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `src/shared/Inventario.luau`: regras puras (equipar, mover, sanear). Item que sai do catalogo vai para `perdidos` e volta se o id voltar: nao renomear ids sem necessidade.
 - `src/server/InventarioService.luau`: carrega, salva (DataStore `PlayerInventory_v1`), veste e publica o Attribute `Inventario` do Player (JSON). Para loot ou loja: `InventarioService.dar`, `tirar` e `contar`. Pedidos do menu chegam pelo RemoteEvent `InventarioEvent`.
 - `CharacterAppearanceModule.ApplyEquipment` veste por cima do visual; `cobre` no item esconde cabelo ou botas do visual. Na taverna o personagem fica sem equipamento.
-- `StatusService.SetBonus` soma o bonus aos atributos publicados, sem entrar no valor salvo. O escudo na mao esquerda barateia o bloqueio (`bloqueio` no item), mas a pose ainda e a da espada.
+- `StatusService.SetBonus` soma o bonus aos atributos publicados, sem entrar no valor salvo.
 - Item novo no kit de teste tambem entra no fim de `KIT_NOVOS`, para quem ja tem save receber uma vez.
-- Por enquanto so existem as quinze espadas e os doze conjuntos de armadura (ver Armaduras). Elmo de ferro e o conjunto dele, bracelete, tiara e escudo continuam no `Itens` com `fora = true`: tirar essa linha traz o item de volta, e quem ja tinha recebe de novo.
-- O kit inicial da as quinze espadas e os doze conjuntos de armadura para testar, com a de madeira equipada; quando houver loot, deixar so ela.
+- Por enquanto so existem as quinze espadas, os doze conjuntos de armadura e os tres escudos. Elmo de ferro e o conjunto dele, bracelete e tiara continuam no `Itens` com `fora = true`: tirar essa linha traz o item de volta, e quem ja tinha recebe de novo (sem dobrar, se o item estiver tambem no `KIT_NOVOS`).
+- O kit inicial da as quinze espadas, os doze conjuntos de armadura e os tres escudos para testar, com a de madeira equipada; quando houver loot, deixar so ela.
+
+### Escudos (mao esquerda)
+- Pedido do Samuel (29/12/2026): grandes, com cara de escudo de verdade; pesam na build e ajudam no bloqueio. Tres: `EscudoMadeira` (nivel 1), `EscudoCavaleiro` (nivel 28, combina com o Cavaleiro Errante) e `EscudoGuardaReal` (nivel 45, fecha o conjunto da espada e da armadura).
+- No item: `escudo` = parte do dano que o bloqueio segura, SP por ponto de dano e angulo; `efeitos` = peso e defesa, somados com os da armadura (`Armadura.daPeca`). Pesado continua quebrando a defesa.
+- O InventarioService publica o Attribute `Escudo` (id) no personagem: o Combate usa os numeros dele e o cliente monta o modelo. Inimigo com escudo = o mesmo Attribute no Model.
+- `src/client/Escudo.luau` poe o escudo no braco e muda so o braco esquerdo, por ultimo no `Animacoes`, depois do `lembrar`: e uma conta que muda aos poucos sobre a pose, entao nao soma duas vezes. Poses em `PosesEscudo.luau`; o resto do corpo no bloqueio troca no Saque. `Porte.noBraco` encosta o escudo no lado de fora do braco em qualquer direcao.
+- No golpe o escudo abre para tras para a lamina passar (`NO_GOLPE`, `CEDE_BRACO`). Pose nova de golpe: conferir com `toca.py`.
+- Modelo: Model com a peca `Punho`; origem onde o antebraco encosta, frente -Z, topo +Y. Gerador e testes nos arquivos do projeto (`escudos/`: gera.py, ver.py, confere.py, encosta.py, toca.py, lutas.py).
 
 ### Armaduras (leve, media e pesada)
 - Pedido do Samuel (29/12/2026): como no Albion, com as TRES viaveis, inclusive o tank solo. Proposta com os numeros e o world-boss: https://claude.ai/artifact/7jveWnhzxdRvNgurDmYwam

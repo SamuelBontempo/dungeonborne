@@ -2,7 +2,8 @@
 -- InventarioService: o inventário de cada jogador no servidor. As regras ficam no Inventario e os
 -- itens no Itens (shared). Aqui: carregar, salvar, vestir o personagem e somar os bônus.
 -- O estado fica no Attribute "Inventario" do Player (JSON), que o menu lê. O personagem recebe o
--- Attribute "Arma" (id do item na mão direita), que o Saque lê; sem ele o combate é desarmado.
+-- Attribute "Arma" (id do item na mão direita), que o Saque lê; sem ele o combate é desarmado. O do escudo,
+-- na mão esquerda, é "Escudo".
 -- Para dar ou tirar itens de outro script: InventarioService.dar, tirar e contar.
 
 local HttpService = game:GetService("HttpService")
@@ -59,6 +60,9 @@ local function vestir(player: Player, personagem: Model)
 		end
 		personagem:SetAttribute("Arma", arma)
 	end
+	-- O cliente monta o escudo no braço e o Combate usa os números dele
+	local escudo = Itens.obter(equipados.MaoEsquerda)
+	personagem:SetAttribute("Escudo", if escudo and escudo.escudo then equipados.MaoEsquerda else nil)
 end
 
 -- Salva o estado mais recente; mudanças feitas durante a espera entram no save seguinte
