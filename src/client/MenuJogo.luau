@@ -2,7 +2,7 @@
 -- MenuJogo: o menu de dentro do jogo, em tela cheia. À esquerda, sempre à vista, o
 -- personagem com o equipamento, o nome e o nível; à direita a aba aberta. Os números vêm dos
 -- Attributes do Player, publicados pelo StatusService, e se atualizam sozinhos. O inventário fica no TelaInventario, os
--- atributos no TelaAtributos, as configurações no TelaConfig e o desenho das peças no EstiloMenu. Aba nova = acrescentar em ABAS.
+-- atributos no TelaAtributos, as guildas no TelaGuilda, as configurações no TelaConfig e o desenho das peças no EstiloMenu. Aba nova = acrescentar em ABAS.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +17,7 @@ local Retrato = require(script.Parent:WaitForChild("Retrato")) :: any
 local Teclas = require(script.Parent:WaitForChild("Teclas")) :: any
 local TelaAtributos = require(script.Parent:WaitForChild("TelaAtributos")) :: any
 local TelaConfig = require(script.Parent:WaitForChild("TelaConfig")) :: any
+local TelaGuilda = require(script.Parent:WaitForChild("TelaGuilda")) :: any
 local TelaInventario = require(script.Parent:WaitForChild("TelaInventario")) :: any
 local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
 
@@ -43,7 +44,7 @@ local escrever, barra = EstiloMenu.escrever, EstiloMenu.barra
 
 local MenuJogo = {}
 
-type Aba = { id: string, nome: string, montar: (pagina: Frame) -> (), ajuda: string?, larga: boolean? }
+type Aba = { id: string, nome: string, montar: (pagina: Frame) -> (), ajuda: string?, larga: boolean?, aoAbrir: (() -> ())? }
 
 local aberto = false
 local tela: any = nil -- montada na primeira vez que abre
@@ -137,6 +138,10 @@ local function montarInventario(pagina: Frame)
 	acompanhar({ "Pontos" }, TelaInventario.atualizar)
 end
 
+local function montarGuilda(pagina: Frame)
+	TelaGuilda.montar(pagina, LARGURA_TODA, ALTURA_ABA)
+end
+
 local function montarConfig(pagina: Frame)
 	TelaConfig.montar(pagina, LARGURA_TODA, ALTURA_ABA)
 end
@@ -144,6 +149,7 @@ end
 local ABAS: { Aba } = {
 	{ id = "Inventario", nome = "Inventário", montar = montarInventario, ajuda = AJUDA },
 	{ id = "Status", nome = "Status", montar = montarStatus },
+	{ id = "Guilda", nome = "Guilda", montar = montarGuilda, larga = true, aoAbrir = TelaGuilda.abrir },
 	{ id = "Config", nome = "Configurações", montar = montarConfig, larga = true, ajuda = "As mudanças valem na hora e ficam salvas" },
 }
 
@@ -182,11 +188,15 @@ end
 local function abrirAba(id: string)
 	tela.aba = id
 	TelaConfig.fechar()
+	TelaGuilda.fechar()
 	for _, aba in ABAS do
 		local escolhida = aba.id == id
 		if escolhida then
 			tela.personagem.Visible = not aba.larga
 			tela.ajuda.Text = aba.ajuda or ""
+			if aba.aoAbrir then
+				aba.aoAbrir()
+			end
 		end
 		tela.paginas[aba.id].Visible = escolhida
 		tela.abas[aba.id].botao.TextColor3 = if escolhida then EstiloMenu.LUZ else EstiloMenu.APAGADO
@@ -327,7 +337,9 @@ function MenuJogo.abrir()
 		return
 	end
 	aberto = true
-	if not tela then
+	if tela then
+		abrirAba(tela.aba) -- a que estava aberta antes, com os dados de agora
+	else
 		montar()
 	end
 
@@ -378,6 +390,7 @@ function MenuJogo.fechar()
 	aberto = false
 	TelaInventario.fechar()
 	TelaAtributos.fechar()
+	TelaGuilda.fechar()
 	TelaConfig.fechar()
 	for _, conexao in conexoes do
 		conexao:Disconnect()

@@ -38,6 +38,8 @@ local function tentar(acao: () -> any): (boolean, any)
 	return ok, resultado
 end
 
+JogadorStore.tentar = tentar -- para quem tem DataStore próprio (guildas)
+
 -- "campo" é onde o dado fica dentro do registro salvo
 function JogadorStore.nova(nome: string, campo: string): Loja
 	-- No Studio usa outro DataStore para não misturar com os dados reais
