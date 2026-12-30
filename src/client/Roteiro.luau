@@ -31,7 +31,7 @@ Roteiro.CICLO = 240
 local ARRANQUE = 0.5 -- segundos para pegar velocidade e para parar
 local CURVA = 1.3 -- studs antes e depois da esquina em que ele já está virando
 local GIRO = 0.7 -- segundos para virar parado
-local ENTRA = 0.6 -- segundos para o gesto aparecer e sumir
+local ENTRA = 0.85 -- segundos para o gesto aparecer e sumir
 
 local function suave(x: number): number
 	local t = math.clamp(x, 0, 1)
