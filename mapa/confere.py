@@ -74,8 +74,11 @@ def encaixa():
         k = tuple(sorted(f"{P[i][0]}:{P[i][1]['obj'] or P[i][1]['mat'] + ' ' + P[i][1]['cor']}" for i in (a, b)))
         if p > cruzam.get(k, (0,))[0]:
             cruzam[k] = p, np.round(C[a], 1)
+    for i in range(n):
+        if P[i][1].get("agua"):  # o que boia esta apoiado
+            pai[raiz(i)] = raiz(next(k for k in range(n) if P[k][0] == "Chao" and k != i))
     chao = raiz(next(i for i in range(n) if P[i][0] == "Chao"))
-    soltas = {raiz(i): i for i in range(n) if raiz(i) != chao and not P[i][1].get("agua")}
+    soltas = {raiz(i): i for i in range(n) if raiz(i) != chao}
     for i in soltas.values():
         print("solta", P[i][0], P[i][1]["obj"], P[i][1]["cor"], np.round(2 * S[i], 2), np.round(C[i], 1))
     for k, (p, onde) in sorted(cruzam.items(), key=lambda t: -t[1][0]):
