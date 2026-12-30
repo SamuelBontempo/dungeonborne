@@ -26,6 +26,15 @@ function Impulso.golpe(golpe: any, t: number, entrada: number, forca: number): n
 	return if embalo > math.abs(impulso) then embalo else impulso
 end
 
+local COMUM = 9 -- empurrão de um golpe comum, em studs/s
+
+-- O corpo de quem apanhou, jogado para longe a "forca" studs/s (Attribute "Empurrao"): devolve um golpe que só
+-- tem impulso, para a conta de cima. Mais forte também dura mais
+function Impulso.empurrao(forca: any): any
+	local v = if type(forca) == "number" then forca else COMUM
+	return { avanco = { 0, 0.18 + math.clamp((v - COMUM) / 21, 0, 1) * 0.22, v } }
+end
+
 -- O passo arranca de uma vez e freia até "final" quando o pé pega o chão. Para trás ("paraTras" 1) o corpo
 -- ganha velocidade um pouco mais devagar: é o que deixa o corte do Recuo alcançar quem está perto
 function Impulso.passo(k: number, final: number, paraTras: number): number

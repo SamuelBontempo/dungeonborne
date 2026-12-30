@@ -586,17 +586,25 @@ local function turnBody(rig, body)
 	end
 end
 
+local SHIELD_ROLL = Vector3.new(1.2, 2.4, 0.3) -- quase todo o escudo: contar até as pontas faria o corpo saltar
+
 -- Rolamento: gira o corpo inteiro já posado e apoia o ponto mais baixo dele no chão
-local function applyRoll(rig, k, weight)
+-- "extra" = escudo nas costas, no espaço do personagem: o corpo passa por cima dele em vez de afundá-lo no chão
+local function applyRoll(rig, k, weight, extra)
 	local turn = rotateAbout(Rolamento.Centro * rig.scale, Rolamento.giro(k))
 	-- Máximo suave entre as partes, para a troca de quem encosta no chão não dar tranco
 	local width, y = 0.1 * rig.scale, nil
+	local function touch(cf, size)
+		local depth = rig.ground - cf.Position.Y + halfExtents(cf, size)
+		y = if y then max(y, depth) + width * math.log(1 + math.exp(-abs(y - depth) / width)) else depth
+	end
 	for _, joint in rig.joints do
 		if joint.role then
-			local cf = turn * joint.delta * joint.rest
-			local depth = rig.ground - cf.Position.Y + halfExtents(cf, joint.part1.Size)
-			y = if y then max(y, depth) + width * math.log(1 + math.exp(-abs(y - depth) / width)) else depth
+			touch(turn * joint.delta * joint.rest, joint.part1.Size)
 		end
+	end
+	if extra then
+		touch(turn * extra, SHIELD_ROLL)
 	end
 	y = (y or 0) + Rolamento.salto(k) * rig.scale
 	local body = CFrame.new(0, y * weight, 0) * turn
@@ -884,11 +892,12 @@ local function step(self, dt)
 		Saque.posicionar(character, swordArm.upper.delta * swordArm.upper.rest, rig.torso.delta * rig.torso.rest, blade)
 	end
 	local shieldArm = rig.arm[-1]
-	if shieldArm then
-		Escudo.posicionar(character, shieldArm.upper.delta * shieldArm.upper.rest)
+	local shield = nil
+	if shieldArm and rig.torso then
+		shield = Escudo.posicionar(character, shieldArm.upper.delta * shieldArm.upper.rest, rig.torso.delta * rig.torso.rest)
 	end
 	if rollTime then
-		applyRoll(rig, rollTime, roll)
+		applyRoll(rig, rollTime, roll, shield)
 	else
 		local spin = Golpe.giro(character)
 		if spin ~= 0 then

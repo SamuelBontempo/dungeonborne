@@ -53,7 +53,8 @@ function Ataques.comecar(jogador: Quem, personagem: Model, id: any, frente: any,
 	local golpe = if type(id) == "string" then Golpes[id] else nil
 	if not golpe or golpe.dano <= 0 or golpe.reservado or personagem:GetAttribute("EspadaSacada") ~= true
 		or personagem:GetAttribute("Atordoado") == true or Andamentos.trancado(jogador)
-		or (golpe.punho ~= nil) ~= (personagem:GetAttribute("Arma") == nil) then -- soco só sem arma
+		or (not golpe.bate and (golpe.punho ~= nil) ~= (personagem:GetAttribute("Arma") == nil)) -- soco só sem arma
+		or (golpe.escudo and personagem:GetAttribute("Escudo") == nil) then
 		return false
 	end
 	local anterior, agora = Andamentos.de(jogador), os.clock()
@@ -72,7 +73,7 @@ function Ataques.comecar(jogador: Quem, personagem: Model, id: any, frente: any,
 		VigorService.devolver(jogador, anterior.vigor)
 		anterior.vigor = 0
 	end
-	if not Cadencia.pode(folego, golpe.pesado == true, FOLGA_CADENCIA) or not VigorService.pode(jogador) then
+	if not Cadencia.pode(folego, golpe.pesado == true or golpe.repele ~= nil, FOLGA_CADENCIA) or not VigorService.pode(jogador) then
 		return false
 	end
 	Cadencia.registrar(folego, golpe)
@@ -158,7 +159,7 @@ function Ataques.acertar(jogador: Quem, personagem: Model, tocado: any, ponto: a
 	vezes *= Status.dano(jogador, Itens.obter(personagem:GetAttribute("Arma")), golpe.pesado)
 	-- Uma casa decimal: arredondar para inteiro esconderia os pontos nos golpes leves
 	local bruto = math.round(golpe.dano * vezes * 10) / 10
-	local dano, resultado = Combate.causarDano(alvo, bruto, root.Position, golpe.pesado, golpe.tranco, jogador)
+	local dano, resultado = Combate.causarDano(alvo, bruto, root.Position, golpe.pesado, golpe.tranco, jogador, golpe.repele)
 	if resultado == "Nada" then
 		return
 	end
@@ -173,7 +174,7 @@ function Ataques.acertar(jogador: Quem, personagem: Model, tocado: any, ponto: a
 	if typeof(ponto) == "Vector3" and (ponto - onde).Magnitude < 6 then
 		onde = ponto
 	end
-	evento:FireAllClients("Acertou", personagem, alvo, onde, resultado, golpe.pesado == true, dano)
+	evento:FireAllClients("Acertou", personagem, alvo, onde, resultado, golpe.pesado == true, dano, golpe.repele ~= nil)
 end
 
 -- O corpo saiu do resto do golpe antes da hora

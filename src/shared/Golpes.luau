@@ -30,6 +30,12 @@ export type Golpe = {
 	punho: string?, -- golpe desarmado: o braço que acerta. Só sai sem arma, e os outros só com arma
 	fecha: boolean?, -- último do combo: a pausa entre combos vem depois dele
 	reservado: boolean?, -- pronto, mas nenhum comando usa ainda
+	-- Espada e escudo (PosesEscudo): outro jeito de lutar, com os seus próprios golpes
+	comEscudo: string?, -- com um escudo no braço, este golpe vira aquele
+	escudo: boolean?, -- só sai com um escudo
+	bate: boolean?, -- quem acerta é o escudo, não a lâmina
+	repele: number?, -- studs/s com que quem levou é jogado para longe
+	guarda: number?, -- até este instante o golpe ainda bloqueia
 }
 
 local Golpes: { [string]: Golpe } = {
@@ -38,18 +44,22 @@ local Golpes: { [string]: Golpe } = {
 	Leve1 = { -- diagonal, de cima da direita para baixo da esquerda
 		duracao = 0.62, impacto = { 0.12, 0.26 }, encadeia = 0.33, solta = 0.41, dano = 8, vigor = 10,
 		avanco = { 0.06, 0.27, 13 }, abertura = 110, parada = 0.05, tranco = 0.5, proximo = "Leve2",
+		comEscudo = "Escudo1",
 	},
 	Leve2 = { -- volta na horizontal, da esquerda para a direita
 		duracao = 0.62, impacto = { 0.12, 0.26 }, encadeia = 0.34, solta = 0.42, dano = 8, vigor = 10,
 		avanco = { 0.06, 0.27, 12 }, abertura = 110, parada = 0.05, tranco = 0.52, proximo = "Leve3",
+		comEscudo = "Escudo2",
 	},
 	Leve3 = { -- sobe de baixo da direita até o alto da esquerda, passada mais longa
 		duracao = 0.7, impacto = { 0.15, 0.3 }, encadeia = 0.4, solta = 0.48, dano = 10, vigor = 12,
 		avanco = { 0.08, 0.32, 15 }, abertura = 110, parada = 0.06, tranco = 0.65, proximo = "Leve4",
+		comEscudo = "Escudo3",
 	},
 	Leve4 = { -- fecha: a lâmina passa por cima da cabeça e desce reta
 		duracao = 0.94, impacto = { 0.29, 0.44 }, encadeia = 0.62, solta = 0.69, dano = 16, vigor = 16,
 		avanco = { 0.2, 0.43, 18 }, abertura = 90, parada = 0.085, tranco = 0.6, proximo = "Leve1", fecha = true,
+		comEscudo = "Escudo4",
 	},
 	-- Clique esquerdo no ar: a espada sobe junto com o corpo, espera a queda e desce com ele. O preço é a
 	-- recuperação longa no chão, para o pulo não virar o único jeito de atacar
@@ -72,17 +82,57 @@ local Golpes: { [string]: Golpe } = {
 	Corrida = {
 		duracao = 0.76, impacto = { 0.1, 0.29 }, encadeia = 0.38, solta = 0.5, dano = 14, vigor = 15,
 		avanco = { 0, 0.44, 27 }, abertura = 120, parada = 0.06, tranco = 0.55, proximo = "Leve2",
+		comEscudo = "EscudoCorrida",
 	},
 	-- Clique direito
 	Pesado = { -- torce o corpo inteiro e varre
 		duracao = 1.1, impacto = { 0.43, 0.62 }, encadeia = 0.78, solta = 0.84, dano = 26, vigor = 25,
 		avanco = { 0.38, 0.6, 24 }, abertura = 120, parada = 0.11, tranco = 0.8, proximo = "Leve1", pesado = true,
-		carga = { 0.3, 0.9, 1.7 }, cargaDano = 1.8, aviso = 0.32,
+		carga = { 0.3, 0.9, 1.7 }, cargaDano = 1.8, aviso = 0.32, comEscudo = "EscudoPesado",
 	},
 	PesadoCorrida = { -- passada longa, a espada desce por cima do ombro
 		duracao = 1, impacto = { 0.39, 0.54 }, encadeia = 0.72, solta = 0.78, dano = 30, vigor = 27,
 		avanco = { 0, 0.5, 25 }, abertura = 90, parada = 0.12, tranco = 0.8, proximo = "Leve1", pesado = true,
-		carga = { 0.24, 0.9, 1.7 }, cargaDano = 1.8, aviso = 0.26,
+		carga = { 0.24, 0.9, 1.7 }, cargaDano = 1.8, aviso = 0.26, comEscudo = "Trombada",
+	},
+	-- Espada e escudo: a lâmina trabalha por trás do escudo, em estocadas e cortes curtos, e ele também bate. Menos
+	-- dano que a espada sozinha, em troca da defesa. Nos cliques os nomes continuam os da espada: quem troca é o "comEscudo"
+	Escudo1 = { -- estocada por cima da borda do escudo
+		duracao = 0.6, impacto = { 0.12, 0.25 }, encadeia = 0.33, solta = 0.41, dano = 8, vigor = 9,
+		avanco = { 0.05, 0.25, 13 }, abertura = 85, parada = 0.05, tranco = 0.52, proximo = "Leve2", escudo = true,
+	},
+	Escudo2 = { -- a lâmina volta cortando de dentro para fora
+		duracao = 0.62, impacto = { 0.13, 0.27 }, encadeia = 0.35, solta = 0.43, dano = 8, vigor = 10,
+		avanco = { 0.06, 0.27, 12 }, abertura = 110, parada = 0.05, tranco = 0.52, proximo = "Leve3", escudo = true,
+	},
+	Escudo3 = { -- pancada com o escudo, que abre espaço para a última
+		duracao = 0.64, impacto = { 0.13, 0.27 }, encadeia = 0.37, solta = 0.46, dano = 8, vigor = 10,
+		avanco = { 0.05, 0.26, 17 }, abertura = 85, parada = 0.07, tranco = 0.74, proximo = "Leve4", escudo = true, bate = true,
+	},
+	Escudo4 = { -- fecha: o corpo inteiro entra atrás da ponta
+		duracao = 0.94, impacto = { 0.28, 0.43 }, encadeia = 0.62, solta = 0.69, dano = 16, vigor = 16,
+		avanco = { 0.2, 0.43, 21 }, abertura = 80, parada = 0.085, tranco = 0.6, proximo = "Leve1", fecha = true, escudo = true,
+	},
+	EscudoPesado = { -- a espada sobe por trás do escudo e desce por cima dele
+		duracao = 1.1, impacto = { 0.43, 0.6 }, encadeia = 0.78, solta = 0.84, dano = 26, vigor = 24,
+		avanco = { 0.37, 0.58, 23 }, abertura = 95, parada = 0.11, tranco = 0.8, proximo = "Leve1", pesado = true,
+		carga = { 0.3, 0.9, 1.7 }, cargaDano = 1.8, aviso = 0.32, escudo = true,
+	},
+	EscudoCorrida = { -- da investida, a espada que já vem armada na cintura fura reto
+		duracao = 0.76, impacto = { 0.1, 0.28 }, encadeia = 0.4, solta = 0.5, dano = 14, vigor = 14,
+		avanco = { 0, 0.42, 28 }, abertura = 80, parada = 0.07, tranco = 0.55, proximo = "Leve2", escudo = true,
+	},
+	Trombada = { -- pesado da investida: joga o corpo inteiro atrás do escudo
+		duracao = 0.96, impacto = { 0.13, 0.38 }, encadeia = 0.68, solta = 0.74, dano = 20, vigor = 24,
+		avanco = { 0, 0.44, 30 }, abertura = 85, parada = 0.12, tranco = 0.8, proximo = "Leve1", pesado = true,
+		escudo = true, bate = true, repele = 18,
+	},
+	-- Pesado com a defesa erguida: contra-golpe. Continua segurando golpes até o escudo sair, tira pouco dano e joga
+	-- o atacante para longe. Vale também com os punhos
+	Contragolpe = {
+		duracao = 0.8, impacto = { 0.14, 0.31 }, encadeia = 0.54, solta = 0.6, dano = 10, vigor = 17,
+		avanco = { 0.06, 0.27, 17 }, abertura = 90, parada = 0.1, tranco = 0.75, proximo = "Leve1",
+		escudo = true, bate = true, repele = 30, guarda = 0.22,
 	},
 	-- Desarmado (PosesPunhos): mais rápido e mais barato que a espada, com menos dano e alcance
 	Soco1 = { -- jab de esquerda

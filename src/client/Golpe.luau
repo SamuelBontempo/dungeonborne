@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Quadros = require(script.Parent:WaitForChild("Quadros")) :: any
 local PosesGolpe = require(script.Parent:WaitForChild("PosesGolpe")) :: any
 local PosesPunhos = require(script.Parent:WaitForChild("PosesPunhos")) :: any
+local PosesEscudo = require(script.Parent:WaitForChild("PosesEscudo")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
 local Impulso = require(ReplicatedStorage:WaitForChild("Impulso")) :: any
 
@@ -62,6 +63,7 @@ function Golpe.trancar(personagem: Model, tempo: number, defesa: number, frente:
 	golpe.duracao, golpe.encadeia = tempo, tempo
 	golpe.solta, golpe.impacto = defesa, { defesa, defesa }
 	golpe.empurra = { frente, lado }
+	golpe.avanco = Impulso.empurrao(personagem:GetAttribute("Empurrao")).avanco
 	-- Alterna o lado, para dois golpes seguidos não parecerem o mesmo tranco. Cortado no meio de um golpe, com
 	-- o peito já torcido ("torcido", em graus), segue para o lado em que estava em vez de chicotear
 	local vezes = (personagem:GetAttribute("Atingido") :: number?) or 0
@@ -252,7 +254,7 @@ function Golpe.pose(personagem: Model, partida: Pose): Pose
 	local dados = ativos[personagem]
 	local quadros = dados.quadros
 	if not quadros then
-		local lista = dados.lista or PosesGolpe[dados.id] or PosesPunhos.GOLPES[dados.id]
+		local lista = dados.lista or PosesGolpe[dados.id] or PosesPunhos.GOLPES[dados.id] or PosesEscudo.GOLPES[dados.id]
 		local primeira = lista[1].pose
 		local inicio: Pose = {}
 		for campo in primeira do
@@ -306,6 +308,21 @@ function Golpe.pose(personagem: Model, partida: Pose): Pose
 			pose.laminaX += math.sin(tempo * 61 - 0.8) * 1.4 * treme
 			pose.chestX += math.sin(tempo * 47) * 0.4 * treme
 		end
+	end
+	return pose
+end
+
+-- Braço esquerdo e escudo nos golpes que são dele, ou nil. Quem faz a passagem para esta pose é o Escudo
+function Golpe.escudo(personagem: Model): Pose?
+	local dados = ativos[personagem]
+	local lista = dados and not dados.fim and PosesEscudo.BRACO[dados.id]
+	if not lista then
+		return nil
+	end
+	local k = math.clamp(instante(dados) / dados.golpe.duracao, 0, 1)
+	local pose: Pose = {}
+	for campo in lista[1].pose do
+		pose[campo] = Quadros.valor(lista, k, campo)
 	end
 	return pose
 end
