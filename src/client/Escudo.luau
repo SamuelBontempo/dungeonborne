@@ -11,6 +11,7 @@ local Ferido = require(script.Parent:WaitForChild("Ferido")) :: any
 local Ofegante = require(script.Parent:WaitForChild("Ofegante")) :: any
 local Porte = require(script.Parent:WaitForChild("Porte")) :: any
 local Poses = require(script.Parent:WaitForChild("PosesEscudo")) :: any
+local Rolamento = require(script.Parent:WaitForChild("Rolamento")) :: any
 local Saque = require(script.Parent:WaitForChild("Saque")) :: any
 
 local Escudo = {}
@@ -233,7 +234,10 @@ function Escudo.posicionar(personagem: Model, braco: CFrame, tronco: CFrame, cha
 		return nil
 	end
 	local fundo = estado.fundo
-	fundo = lerp(fundo, math.min(fundo, math.max(fundo - ENCOLHE, RENTE)), estado.rolando)
+	-- Só enquanto as costas estão no chão: de pé, a capa e a armadura apareceriam por cima dele
+	local rolamento = Rolamento.instante(personagem)
+	local noChao = if rolamento then Rolamento.deCostas(rolamento) ^ 2 else 0
+	fundo = lerp(fundo, math.min(fundo, math.max(fundo - ENCOLHE, RENTE)), noChao)
 	local costas = Porte.nasCostas(fundo, estado.abre * (1 - estado.rolando))
 	local k = estado.saque
 	if k <= NAS_COSTAS then
