@@ -193,16 +193,22 @@ function Sons.doVento(personagem: Model, golpe: any): (string, number)
 	return if forte then "CorteForte" else "CorteLeve", 1
 end
 
--- Baixa tudo ao entrar: o primeiro golpe já tem som
+-- Um exemplar de cada som fica guardado o tempo todo: sem nenhum, o Roblox descarrega o audio e o
+-- proximo toque sai uns 350 ms atrasado
 task.spawn(function()
+	local guardados = Instance.new("Folder")
+	guardados.Name = "SonsCombate"
 	local pedidos = {}
-	for _, dados in Lista do
+	for familia, dados in Lista do
 		if dados.id ~= 0 then
 			local som = Instance.new("Sound")
+			som.Name = familia
 			som.SoundId = `rbxassetid://{dados.id}`
+			som.Parent = guardados
 			table.insert(pedidos, som)
 		end
 	end
+	guardados.Parent = SoundService
 	ContentProvider:PreloadAsync(pedidos)
 end)
 
