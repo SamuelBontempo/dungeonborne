@@ -22,11 +22,16 @@ local NAS_COSTAS = 0.34 -- parte do caminho em que a mão chega ao escudo; dali 
 local SOLTA_COSTAS = 0.8 -- e a parte em que ele já está inteiro na mão
 local VOLTA = Vector3.new(-0.35, 0.1, 0.75) -- studs para fora do corpo no meio dessa volta
 local MEDIR = 0.5 -- de quanto em quanto tempo confere a grossura de capa e armadura nas costas
-local ENCOLHE, RENTE = 0.45, 0.5 -- studs que ele se aperta contra as costas no rolamento, e até onde
+local ENCOLHE, RENTE = 0.3, 0.5 -- studs que ele se aperta contra as costas no rolamento, e até onde
 local ABRE_BRACO, MENOS_ATRAS = 7, 0.45 -- graus, e parte do balanço para trás que se perde com ele nas costas
 local SOLTO = 0.22 -- parte do movimento do braço esquerdo que passa em combate
 local NO_GOLPE = 0.7 -- e nos golpes só da espada: o escudo abre para trás e a lâmina passa livre na frente do corpo
 local CEDE_BRACO, CEDE_LADO = 0.4, 0.3 -- graus que o braço sai por grau da lâmina
+-- Com ombreira grossa ele fica mais longe do braço (studs) e o canto de cima vira para a frente (graus)
+local GROSSO_SOBRA, GROSSO_X, GROSSO_Y = 0.1, 6, 8
+local SOBRA_ABERTO = 0.2 -- studs a mais nos golpes só da espada, em que o braço abre e o escudo passa pelo ombro
+local CORRENDO = 0.12 -- studs que ele se afasta das costas na corrida, por causa dos cotovelos
+local AFASTA = 0.3 -- studs que a mão o desencosta das costas antes de trazer
 local ACIMA_DO_CHAO = 0.05 -- studs, da ponta dele ao chão
 local TORCIDO = -29 -- giro do tronco em guarda; o que passa disso leva o escudo junto
 local CAMPOS = { "armXL", "armYL", "armZL", "puxaL", "elbowL", "cotL", "escudoX", "escudoY", "escudoZ" }
@@ -49,6 +54,8 @@ type Estado = {
 	aberto: number, -- defesa quebrada
 	fora: number, -- levou um golpe
 	rolando: number,
+	corre: number,
+	grosso: number, -- 0 a 1: o quanto a armadura do braço é grossa
 	fundo: number, -- quanto as costas são grossas
 	medidoEm: number,
 	abre: number, -- a ponta batendo atrás na corrida
@@ -112,7 +119,7 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 		end
 		estado = {
 			saque = if Saque.sacada(personagem) then 1 else 0, cansaco = 0, golpeia = 0, proprio = 0, soco = 0,
-			aberto = 0, fora = 0, rolando = 0, fundo = 0.6, medidoEm = 0,
+			aberto = 0, fora = 0, rolando = 0, grosso = 0, corre = 0, fundo = 0.6, medidoEm = 0,
 			alvo = table.clone(Poses.GUARDA), alvoAntes = table.clone(Poses.GUARDA), dtAlvo = 1 / 60, abre = 0, altura = 0, mira = CFrame.identity,
 		} :: Estado
 		estados[personagem] = estado
@@ -123,8 +130,9 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 	if not estado.modelo then
 		return
 	end
-	if estado.saque < 1 and os.clock() - estado.medidoEm > MEDIR then
+	if (estado.saque < 1 or estado.medidoEm == 0) and os.clock() - estado.medidoEm > MEDIR then
 		estado.medidoEm, estado.fundo = os.clock(), Porte.fundoCostas(personagem)
+		estado.grosso = math.clamp((Porte.grossuraBraco(personagem) - 0.56) / 0.21, 0, 1)
 	end
 
 	local function ir(campo: string, alvo: number, rapidez: number)
@@ -135,6 +143,7 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 		ir(campo, if ligado then 1 else 0, rapidez)
 	end
 	estado.rolando = rolando
+	ir("corre", correndo * (1 - rolando), 9)
 	-- Nas costas ele bate de leve com os passos, e na corrida a ponta sai da frente das pernas
 	ir("abre", andando * lerp(4, 18, correndo) + 5 * noAr + math.abs(pose.armXL) * 0.08 * andando, 9)
 
@@ -222,6 +231,8 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 	end
 	-- Por números, e não de uma direção à outra: assim ele sempre dá a volta pelo lado esquerdo
 	local x, y, z = lerp(Poses.PEGAR.escudoX, alvo.escudoX, traz), lerp(Poses.PEGAR.escudoY, alvo.escudoY, traz), lerp(Poses.PEGAR.escudoZ, alvo.escudoZ, traz)
+	x -= GROSSO_X * estado.grosso * traz
+	y -= GROSSO_Y * estado.grosso * traz
 	estado.mira = CFrame.fromEulerAnglesYXZ(math.rad(x), math.rad(y), math.rad(z))
 end
 
@@ -238,14 +249,14 @@ function Escudo.posicionar(personagem: Model, braco: CFrame, tronco: CFrame, cha
 	local rolamento = Rolamento.instante(personagem)
 	local noChao = if rolamento then Rolamento.deCostas(rolamento) ^ 2 else 0
 	fundo = lerp(fundo, math.min(fundo, math.max(fundo - ENCOLHE, RENTE)), noChao)
-	local costas = Porte.nasCostas(fundo, estado.abre * (1 - estado.rolando))
+	local costas = Porte.nasCostas(fundo + CORRENDO * estado.corre + AFASTA * suave(0, NAS_COSTAS, estado.saque), estado.abre * (1 - estado.rolando))
 	local k = estado.saque
 	if k <= NAS_COSTAS then
 		estado.junta.Transform = costas
 		return tronco * costas
 	end
 	local daMao = braco.Rotation:Inverse() * estado.mira
-	local noBraco = braco * Porte.noBraco(daMao:Lerp(Porte.DESCANSO, estado.cansaco))
+	local noBraco = braco * Porte.noBraco(daMao:Lerp(Porte.DESCANSO, estado.cansaco), GROSSO_SOBRA * estado.grosso + SOBRA_ABERTO * (1 + estado.grosso) * estado.golpeia)
 	if chao then
 		-- Com o corpo muito baixo a ponta bateria no chão: ele sobe no braço
 		local falta = chao + ACIMA_DO_CHAO - (noBraco * Vector3.new(0, -estado.altura, 0)).Y
