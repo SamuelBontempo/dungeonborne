@@ -336,7 +336,8 @@ local function assumir(personagem: Model, humanoid: Humanoid, root: BasePart, id
 			frenteGolpe, lado = pedidaCerta:Dot(olhar :: Vector3), pedidaCerta:Dot(direita)
 			forca = if frenteGolpe < -0.4 then PARA_TRAS elseif frenteGolpe < 0.4 then DE_LADO else 1
 		else
-			forca = PARADO
+			-- Sem espada o alcance vem do corpo: com um alvo na frente, entra nele mesmo sem andar
+			forca = if alvo and Saque.desarmado(personagem) then 1 else PARADO
 		end
 	end
 	local direcao = (olhar :: Vector3) * frenteGolpe + direita * lado
