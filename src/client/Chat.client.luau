@@ -19,6 +19,7 @@ local VAZIO = 0.3 -- transparência do fundo do painel
 local ESPERA = 8 -- segundos que o painel fica depois da última mensagem
 local SUMIR = 0.6 -- segundos sumindo
 local TAMANHO = 18
+local RESPIRO = 4 -- quadradinhos
 
 local quadro = Blocos.quadro
 local janela = TextChatService:WaitForChild("ChatWindowConfiguration") :: ChatWindowConfiguration
@@ -93,7 +94,8 @@ local function acompanhar()
 		return
 	end
 	medida = nova
-	local x, y = math.floor(canto.X), math.floor(canto.Y)
+	-- Um respiro em cima: a primeira mensagem encosta na beirada do chat
+	local x, y = math.floor(canto.X), math.floor(canto.Y) - px * RESPIRO
 	local largura = math.ceil(canto.X + tamanho.X) - x
 	local altura = math.ceil(math.max(base.Y + caixa.Y, canto.Y + tamanho.Y)) - y
 	painel.Position = UDim2.fromOffset(x, y)
