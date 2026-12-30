@@ -245,6 +245,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 ### Iluminacao e graficos
 - Pedido do Samuel (30/12/2026): jogo lindo, com uma pequena "RTX", sem abandonar computador fraco: nivel escolhido sozinho por aparelho, tudo desligavel nas configuracoes.
 - `src/shared/Iluminacao.luau`: unico lugar que mexe no Lighting e nos efeitos (Atmosphere, Bloom, SunRays, ColorCorrection, DepthOfField, Clouds). Um clima por cena (`Mapa`, `Portao`, `Taverna`); lugar novo com luz propria = entrada em `CENAS` + `Iluminacao.cena(nome)`.
+- Horario: Attribute `Hora` do Workspace (0 a 24); o clima da cena mistura com o `noite` dela. Sem ele, 16h12. So no Studio, o chat `/hora 22` ou `/hora 6:30` muda e `/hora` volta. Ciclo de dia e noite ainda nao foi pedido.
 - `LightingStyle` (Realistic) e `PrioritizeLightingQuality` ficam no `default.project.json`: script de jogo NAO pode escrever (da erro e para o script; o `execute_luau` pode, entao testar ali engana). Mudou essa parte do projeto: reabrir o iniciar.bat e dar Connect.
 - Com a qualidade do Roblox baixa o motor desenha a luz sem sombra por pixel, mais clara: conferir cena nova dos dois jeitos.
 - `Preferencias.NIVEIS`: Muito baixo, Baixo, Medio, Alto, Ultra. Opcao de grafico nova = linha em `OPCOES` com `doNivel = true` + o valor em cada nivel. Mexer num detalhe vira "Personalizado". Quem le usa `Ajustes.valor` normalmente.
