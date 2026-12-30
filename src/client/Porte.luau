@@ -107,6 +107,18 @@ function Porte.punhoDoEscudo(personagem: Model): (BasePart?, number)
 	return if escudo then escudo:FindFirstChild("Punho") :: BasePart? else nil, BORDA
 end
 
+-- Studs do "Punho" do escudo até a ponta de baixo dele. Varre as peças: guardar o resultado
+function Porte.pontaDoEscudo(punho: BasePart): number
+	local ponta = 1
+	for _, solda in (punho.Parent :: Instance):GetDescendants() do
+		if solda:IsA("Weld") and solda.Part0 == punho and solda.Part1 then
+			local cf, meio = solda.C0, solda.Part1.Size / 2
+			ponta = math.max(ponta, -cf.Position.Y + math.abs(cf.UpVector.Y) * meio.Y + math.abs(cf.RightVector.Y) * meio.X)
+		end
+	end
+	return ponta
+end
+
 -- Onde fica essa borda no mundo, ou nil
 function Porte.borda(personagem: Model): Vector3?
 	local punho, altura = Porte.punhoDoEscudo(personagem)
