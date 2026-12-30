@@ -1,11 +1,9 @@
 --!strict
 -- CustosVigor: quanto SP cada ação gasta e como ele volta. O custo de cada golpe fica no próprio
 -- golpe (campo "vigor" em Golpes) e o de aguentar um golpe no bloqueio depende do que o jogador
--- segura (campo "bloqueio" em Itens).
+-- segura (campo "escudo" em Itens).
 -- Regra de souls-like: com qualquer sobra de SP a ação sai, mesmo custando mais do que resta. Zerar é
 -- que castiga: o personagem fica ofegante e, por alguns segundos, só consegue andar.
-
-local Itens = require(script.Parent:WaitForChild("Itens")) :: any
 
 local CustosVigor = {}
 
@@ -30,10 +28,14 @@ function CustosVigor.volta(maximo: number): number
 	return CustosVigor.VOLTA + math.max(maximo - BARRA_INICIAL, 0) * CustosVigor.VOLTA_POR_PONTO
 end
 
--- SP por ponto de dano que o golpe teria sem o bloqueio. O escudo fica na mão esquerda
-function CustosVigor.doBloqueio(equipados: { [string]: string }?): number
-	local item = equipados and Itens.obter(equipados.MaoEsquerda)
-	return item and item.bloqueio or BLOQUEIO_COMUM
+-- SP por ponto de dano que o golpe teria sem o bloqueio. "item" = o da mão esquerda (Itens)
+function CustosVigor.doBloqueio(item: any): number
+	return if item and item.escudo then item.escudo.vigor else BLOQUEIO_COMUM
+end
+
+-- O mesmo, comparado com bloquear sem escudo: 0.6 = gasta 60%
+function CustosVigor.vezesBloqueio(item: any): number
+	return CustosVigor.doBloqueio(item) / BLOQUEIO_COMUM
 end
 
 return CustosVigor
