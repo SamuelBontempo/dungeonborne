@@ -1,11 +1,12 @@
 --!strict
--- PosesEscudo: o corpo de quem luta com espada e escudo. Só números; quem mistura é o Escudo (braço esquerdo e o
+-- PosesEscudo: o corpo de quem luta com espada e escudo, ou só com o escudo. Só números; quem mistura é o Escudo (braço esquerdo e o
 -- próprio escudo), o Saque (o resto do corpo) e o Golpe (os quadros dos golpes).
 -- Mesma convenção do PosesEspada. escudoX = topo inclinado para trás, escudoY = frente dele virada para a
 -- esquerda (0 = para a frente do personagem), escudoZ = tombado.
 -- O estilo: ombro esquerdo na frente, o corpo atrás do escudo e a espada armada na cintura, com a ponta no adversário.
 
 local PosesEspada = require(script.Parent:WaitForChild("PosesEspada")) :: any
+local PosesPunhos = require(script.Parent:WaitForChild("PosesPunhos")) :: any
 
 type Pose = { [string]: number }
 export type Lista = { { t: number, pose: Pose } }
@@ -45,6 +46,17 @@ for campo, valor in {
 end
 PosesEscudo.CORPO = CORPO
 
+-- O mesmo sem espada: o escudo é a arma, e a mão direita fica atrás dele, pronta para empurrar junto
+local CORPO_SO: Pose = table.clone(PosesPunhos.GUARDA)
+for campo, valor in {
+	crouch = 0.13, pitch = -8, chestY = -15, headX = 10, headY = 29,
+	legXR = -26, legXL = 25, legZR = 9,
+	armXR = 100, armYR = 30, armZR = 3, elbowR = 116, cotR = 14, puxaR = -0.04,
+} do
+	CORPO_SO[campo] = valor
+end
+PosesEscudo.CORPO_SO = CORPO_SO
+
 -- No bloqueio (no lugar do BLOQUEIO do PosesEspada e do PosesPunhos): encolhido atrás do escudo, a espada
 -- recolhida na cintura com a ponta no adversário
 PosesEscudo.BLOQUEIO_CIMA = {
@@ -76,10 +88,10 @@ BASE.laminaZ = 0
 local g = PosesEscudo.GUARDA
 local EM_GUARDA = { g.armXL, g.armYL, g.armZL, g.puxaL, g.escudoX, g.escudoY, g.escudoZ, g.elbowL }
 
-local function golpe(id: string, quadros: { { any } })
+local function golpe(id: string, quadros: { { any } }, base: Pose?)
 	local corpo: Lista, braco: Lista = {}, {}
 	for _, quadro in quadros do
-		local pose = table.clone(BASE)
+		local pose = table.clone(base or BASE)
 		for campo, valor in quadro[2] do
 			pose[campo] = valor
 		end
@@ -333,6 +345,174 @@ golpe("Contragolpe", {
 		legXL = 34, legXR = -34,
 		armXR = 8, armYR = 0, armZR = 32, laminaX = -2, laminaY = -46, laminaZ = 30,
 	}, { 88, -28, 2, -0.03, 2, 8, 0, 68 } },
+	{ 1, {} },
+})
+
+--------------------------------------------------------------------------------
+-- SÓ O ESCUDO: ele é a arma. Empurra, varre com a face, sobe com a borda de baixo e desce como martelo
+--------------------------------------------------------------------------------
+
+local function golpeSo(id: string, quadros: { { any } })
+	golpe(id, quadros, CORPO_SO)
+end
+
+-- Empurrão curto, com a mão direita atrás dele
+golpeSo("So1", {
+	{ 0.15, {
+		crouch = 0.17, pitch = -9, yaw = -8, chestX = -6, chestY = 0, headX = 15, headY = 8,
+		legXL = 24, legXR = -26,
+		armXR = 96, armYR = 42, elbowR = 118,
+	}, { 76, -50, 2, 0.02, 10, 4, 0, 100 } },
+	{ 0.32, {
+		crouch = 0.1, pitch = -16, yaw = -14, chestX = -8, chestY = -24, headX = 22, headY = 36,
+		legXL = 39, legXR = -35, liftL = 0.05,
+		armXR = 92, armYR = 48, elbowR = 72,
+	}, { 97, -8, 0, -0.13, -6, 0, 0, 26 } },
+	{ 0.45, {
+		crouch = 0.12, pitch = -16, yaw = -15, chestX = -8, chestY = -28, headX = 22, headY = 41,
+		legXL = 40, legXR = -36,
+		armXR = 92, armYR = 50, elbowR = 68,
+	}, { 99, -6, 0, -0.14, -8, 0, 0, 16 } },
+	{ 0.66, { -- já recolhe cruzado, para a varrida
+		crouch = 0.14, pitch = -12, yaw = -15, chestX = -6, chestY = -31, headX = 16, headY = 44,
+		legXL = 32, legXR = -30,
+		armXR = 98, armYR = 40, elbowR = 104,
+	}, { 88, -40, 3, -0.04, 2, -12, 0, 60 } },
+	{ 1, {} },
+})
+
+-- Varrida: sai de trás do ombro direito e abre para a esquerda, a frente do escudo indo na frente
+golpeSo("So2", {
+	{ 0.2, {
+		crouch = 0.17, pitch = -9, yaw = -16, chestX = -5, chestY = -38, headX = 13, headY = 52,
+		legXL = 26, legXR = -28,
+		armXR = 84, armYR = 14, armZR = 8, elbowR = 112,
+	}, { 84, -66, 4, 0, 4, -34, 0, 74 } },
+	{ 0.32, { -- perna direita passando
+		crouch = 0.09, pitch = -11, yaw = -3, chestX = -5, chestY = -8, headX = 15, headY = 11,
+		legXL = 6, legXR = 8, liftR = 0.14,
+		armXR = 54, armYR = 0, armZR = 14, elbowR = 86,
+	}, { 90, -14, 6, -0.08, 0, 14, -8, 28 } },
+	{ 0.45, {
+		crouch = 0.15, pitch = -11, yaw = 10, chestX = -5, chestY = 24, headX = 15, headY = -32,
+		legXL = -27, legXR = 28,
+		armXR = 26, armYR = -6, armZR = 22, elbowR = 70,
+	}, { 84, 28, 12, -0.08, 0, 62, -12, 16 } },
+	{ 0.64, { -- desce por fora, para subir com a borda
+		crouch = 0.18, pitch = -12, yaw = 9, chestX = -6, chestY = 25, headX = 17, headY = -31,
+		legXL = -24, legXR = 26,
+		armXR = 44, armYR = 6, armZR = 16, elbowR = 86,
+	}, { 56, 20, 20, -0.06, 10, 48, -4, 26 } },
+	{ 1, {} },
+})
+
+-- Sobe com a borda de baixo, as pernas esticando
+golpeSo("So3", {
+	{ 0.19, {
+		crouch = 0.27, pitch = -16, yaw = 6, chestX = -10, chestY = 20, headX = 23, headY = -24,
+		legXL = -20, legXR = 24,
+		armXR = 78, armYR = 18, armZR = 8, elbowR = 106,
+	}, { 34, 10, 20, -0.1, 24, 28, 0, 30 } },
+	{ 0.32, { -- perna esquerda passando
+		crouch = 0.12, pitch = -10, yaw = -4, chestX = -4, chestY = -2, headX = 13, headY = 6,
+		legXL = 12, legXR = 0, liftL = 0.15,
+		armXR = 66, armYR = 10, armZR = 12, elbowR = 100,
+	}, { 74, -2, 10, -0.1, 34, 10, 0, 28 } },
+	{ 0.45, {
+		crouch = 0.03, pitch = -2, yaw = -14, chestX = 5, chestY = -23, headX = -3, headY = 36,
+		legXL = 34, legXR = -32,
+		armXR = 44, armYR = 4, armZR = 18, elbowR = 90,
+	}, { 124, -8, 2, -0.12, 38, 0, 0, 20 } },
+	{ 0.62, { -- a mão direita sobe para pegar a borda
+		crouch = 0.07, pitch = -1, yaw = -14, chestX = 6, chestY = -21, headX = -5, headY = 34,
+		legXL = 32, legXR = -30,
+		armXR = 112, armYR = 24, armZR = 6, elbowR = 92,
+	}, { 138, -12, 3, -0.05, 26, 0, 0, 44 } },
+	{ 1, {} },
+})
+
+-- Fecha: martelada com as duas mãos, de cima da cabeça
+golpeSo("So4", {
+	{ 0.15, {
+		crouch = 0.1, pitch = 1, yaw = -14, chestX = 7, chestY = -16, headX = -7, headY = 28,
+		legXL = 30, legXR = -27,
+		armXR = 146, armYR = 18, armZR = 2, elbowR = 66,
+	}, { 150, -16, 4, 0, 20, 0, 0, 60 } },
+	{ 0.275, { -- segura um instante no alto
+		crouch = 0.15, pitch = 3, yaw = -15, chestX = 10, chestY = -17, headX = -12, headY = 30,
+		legXL = 32, legXR = -29,
+		armXR = 158, armYR = 18, armZR = 2, elbowR = 72,
+	}, { 164, -16, 4, 0, 34, 0, 0, 68 } },
+	{ 0.37, {
+		crouch = 0.1, pitch = -12, yaw = -2, chestX = -7, chestY = -2, headX = 18, headY = 4,
+		legXL = 4, legXR = 16, liftR = 0.18,
+		armXR = 110, armYR = 20, armZR = 2, elbowR = 36,
+	}, { 112, -14, 2, -0.08, -34, 0, 0, 28 } },
+	{ 0.465, { -- o corpo todo cai atrás dele
+		crouch = 0.24, pitch = -22, yaw = 6, chestX = -14, chestY = 6, headX = 31, headY = -11,
+		legXL = -42, legXR = 42,
+		armXR = 70, armYR = 20, armZR = 2, elbowR = 24,
+	}, { 80, -14, 2, -0.14, -52, 0, 0, 14 } },
+	{ 0.68, {
+		crouch = 0.23, pitch = -20, yaw = 6, chestX = -13, chestY = 6, headX = 29, headY = -11,
+		legXL = -39, legXR = 39,
+		armXR = 68, armYR = 22, armZR = 2, elbowR = 34,
+	}, { 78, -16, 3, -0.1, -44, 2, 0, 26 } },
+	{ 1, {} },
+})
+
+-- Pesado: recolhe o escudo junto do quadril, o corpo torcido atrás dele, e joga tudo para a frente
+golpeSo("SoPesado", {
+	{ 0.19, {
+		crouch = 0.18, pitch = -5, yaw = 2, chestX = -2, chestY = 22, headX = 7, headY = -22,
+		legXL = 22, legXR = -28,
+		armXR = 92, armYR = 4, armZR = 4, elbowR = 58,
+	}, { 60, -4, 12, 0.02, 10, 34, 0, 100 } },
+	{ 0.35, {
+		crouch = 0.25, pitch = -4, yaw = 5, chestX = -1, chestY = 30, headX = 5, headY = -33,
+		legXL = 20, legXR = -31,
+		armXR = 94, armYR = -4, armZR = 4, elbowR = 46,
+	}, { 54, 4, 14, 0.03, 12, 42, 0, 108 } },
+	{ 0.445, {
+		crouch = 0.12, pitch = -17, yaw = -8, chestX = -7, chestY = -6, headX = 22, headY = 14,
+		legXL = 34, legXR = -30, liftL = 0.16,
+		armXR = 62, armYR = 4, armZR = 14, elbowR = 72,
+	}, { 88, -10, 4, -0.08, 2, 6, 0, 48 } },
+	{ 0.535, { -- o ombro entra atrás do escudo
+		crouch = 0.17, pitch = -25, yaw = -19, chestX = -11, chestY = -35, headX = 30, headY = 52,
+		legXL = 47, legXR = -45,
+		armXR = 14, armYR = 0, armZR = 32, elbowR = 52,
+	}, { 112, -2, 0, -0.15, -6, 0, 0, 8 } },
+	{ 0.74, {
+		crouch = 0.17, pitch = -22, yaw = -18, chestX = -10, chestY = -32, headX = 27, headY = 48,
+		legXL = 44, legXR = -42,
+		armXR = 18, armYR = 0, armZR = 30, elbowR = 58,
+	}, { 106, -6, 0, -0.12, -4, 0, 0, 24 } },
+	{ 1, {} },
+})
+
+-- Correndo: o escudo se inclina e a borda de cima bate na altura do rosto
+golpeSo("SoCorrida", {
+	{ 0.11, {
+		crouch = 0.12, pitch = -17, yaw = 2, chestX = -6, chestY = 12, headX = 21, headY = -12,
+		legXL = -34, legXR = 38,
+		armXR = 74, armYR = 12, armZR = 8, elbowR = 92,
+	}, { 84, -22, 6, 0, -16, 12, 0, 102 } },
+	{ 0.24, {
+		crouch = 0.08, pitch = -20, yaw = -7, chestX = -8, chestY = -14, headX = 25, headY = 21,
+		legXL = 18, legXR = 2, liftL = 0.24,
+		armXR = 46, armYR = 4, armZR = 16, elbowR = 84,
+	}, { 112, -6, 2, -0.1, -34, 2, 0, 38 } },
+	{ 0.37, {
+		crouch = 0.16, pitch = -23, yaw = -16, chestX = -9, chestY = -33, headX = 28, headY = 48,
+		legXL = 47, legXR = -46,
+		armXR = 4, armYR = 0, armZR = 30, elbowR = 56,
+	}, { 132, -2, 0, -0.16, -40, 0, 0, 8 } },
+	{ 0.6, {
+		crouch = 0.17, pitch = -18, yaw = -15, chestX = -7, chestY = -28, headX = 23, headY = 41,
+		legXL = 42, legXR = -40,
+		armXR = 24, armYR = 6, armZR = 24, elbowR = 72,
+	}, { 108, -14, 2, -0.06, -22, 2, 0, 44 } },
 	{ 1, {} },
 })
 

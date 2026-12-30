@@ -38,7 +38,8 @@ export type Item = {
 	bainha: string?, -- arma: modelo da bainha em Equipamentos, com a peça "Boca"
 	-- escudo (na mão esquerda): parte do dano que o bloqueio segura (sem escudo, 0.8), SP gasto por ponto de dano
 	-- (sem escudo, 1.7) e graus para cada lado da frente em que ele vale (sem escudo, 75)
-	escudo: { segura: number, vigor: number, angulo: number }?,
+	-- dano e escala: os da arma, para quem luta só com ele
+	escudo: { segura: number, vigor: number, angulo: number, dano: number, escala: { [string]: string } }?,
 	efeitos: { [string]: number }?, -- peso e proteção que somam com os da armadura (nomes em Armadura.EFEITOS)
 	cobre: { string }?, -- partes do visual que somem com ele: "Hair" e "Boots"
 	vista: Vector3?, -- de que lado o menu mostra o modelo; nil = de frente, um pouco de cima
@@ -711,7 +712,7 @@ local LISTA: { [string]: Item } = {
 		nivel = 1,
 		espaco = "MaoEsquerda",
 		modelo = "EscudoMadeira",
-		escudo = { segura = 0.83, vigor = 1.4, angulo = 80 },
+		escudo = { segura = 0.83, vigor = 1.4, angulo = 80, dano = 0.9, escala = { STR = "D", DEX = "D" } },
 		efeitos = { defesa = 0.01, volta = -0.05, dash = 0.05, velocidade = -0.01 },
 	},
 	-- Combina com a armadura do Cavaleiro Errante
@@ -723,7 +724,7 @@ local LISTA: { [string]: Item } = {
 		requer = { STR = 26 },
 		espaco = "MaoEsquerda",
 		modelo = "EscudoCavaleiro",
-		escudo = { segura = 0.9, vigor = 1.1, angulo = 85 },
+		escudo = { segura = 0.9, vigor = 1.1, angulo = 85, dano = 1.13, escala = { STR = "B" } },
 		efeitos = { defesa = 0.03, volta = -0.1, dash = 0.1, velocidade = -0.03 },
 	},
 	-- Fecha o conjunto da Guarda Real: espada, armadura e escudo
@@ -735,7 +736,7 @@ local LISTA: { [string]: Item } = {
 		requer = { STR = 38 },
 		espaco = "MaoEsquerda",
 		modelo = "EscudoGuardaReal",
-		escudo = { segura = 0.95, vigor = 0.95, angulo = 90 },
+		escudo = { segura = 0.95, vigor = 0.95, angulo = 90, dano = 1.24, escala = { STR = "B", DEX = "D" } },
 		efeitos = { defesa = 0.02, volta = -0.14, dash = 0.14, velocidade = -0.05 },
 	},
 	ElmoFerro = {

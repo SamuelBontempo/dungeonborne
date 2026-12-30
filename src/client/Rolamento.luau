@@ -88,6 +88,11 @@ function Rolamento.salto(k: number): number
 	return 0.45 * suave(0.04, 0.16, k) * (1 - suave(0.16, 0.32, k))
 end
 
+-- 0 a 1: o quanto as costas estão viradas para o chão. Vai e volta devagar
+function Rolamento.deCostas(k: number): number
+	return suave(0.32, 0.47, k) * (1 - suave(0.47, 0.74, k))
+end
+
 -- Velocidade horizontal: explode no mergulho e freia até "final" quando os pés pegam o chão
 function Rolamento.velocidade(k: number, final: number): number
 	local impulso = 17 + (26 - 17) * suave(0, 0.12, k)

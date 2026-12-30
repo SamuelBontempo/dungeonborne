@@ -34,11 +34,11 @@ local function traco(pai: Instance, largura: number, altura: number, cor: Color3
 	return frame
 end
 
--- punho: "cabo" é o antebraço, e quem brilha é a mão
-function BrilhoEspada.novo(cabo: BasePart, punho: boolean?)
+-- punho: "cabo" é o antebraço, e quem brilha é a mão. altura: ou então o ponto dele que brilha
+function BrilhoEspada.novo(cabo: BasePart, punho: boolean?, altura: number?)
 	local ponta = Instance.new("Attachment")
 	ponta.Name = "PontaBrilho"
-	ponta.Position = Vector3.new(0, if punho then Articulacoes.PUNHO - 0.05 else PONTA, 0)
+	ponta.Position = Vector3.new(0, if altura then altura elseif punho then Articulacoes.PUNHO - 0.05 else PONTA, 0)
 	ponta.Parent = cabo
 
 	local tela = Instance.new("BillboardGui")

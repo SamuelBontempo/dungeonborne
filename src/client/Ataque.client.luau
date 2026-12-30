@@ -1,7 +1,7 @@
 --!strict
 -- Ataque: clique esquerdo faz o combo de 4 golpes, clique direito o golpe pesado. Correndo cada um
 -- tem a sua versão, o esquerdo no ar é o golpe aéreo, e no meio do passo (Q) ele vira estocada ou recuo com corte.
--- Desarmado: combo de 4 socos no esquerdo e o soco pesado no direito. Aqui ficam os cliques, a ordem do combo, o impulso do corpo e o acerto.
+-- Desarmado: combo de 4 socos no esquerdo e o soco pesado no direito, ou os golpes do escudo, se ele for tudo o que há. Aqui ficam os cliques, a ordem do combo, o impulso do corpo e o acerto.
 -- As poses ficam em PosesGolpe e PosesPunhos, os números em Golpes e o dano no servidor (AtaqueHandler).
 
 local MEMORIA = 0.4 -- clicar um pouco antes da hora ainda conta
@@ -453,7 +453,17 @@ end
 -- Qual golpe o clique vira, ainda sem contar o escudo
 local function escolherBase(pesado: boolean, personagem: Model, humanoid: Humanoid, root: BasePart, emGolpe: boolean): string
 	local seguinte = if proximo and os.clock() < retomarAte then proximo else nil
+	local velocidade = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+	-- Os golpes de corrida são para a frente. De costas ou de lado, com a trava, sai o combo
+	local pedida = Giro.noPlano(humanoid.MoveDirection)
+	local olhar = if Giro.pediu("Trava") then Giro.daCamera() else pedida
+	local correndo = not emGolpe and not Passo.instante(personagem) and velocidade > Velocidade.limiarCorrida()
+		and pedida and olhar and pedida:Dot(olhar) > 0.5
+		and humanoid.FloorMaterial ~= Enum.Material.Air
 	if Saque.desarmado(personagem) then
+		if correndo and personagem:GetAttribute(Porte.AtributoEscudo) then
+			return if pesado then "Trombada" else "SoCorrida"
+		end
 		return if pesado then "SocoPesado" elseif seguinte and Golpes[seguinte].punho then seguinte else "Soco1"
 	end
 	if not pesado and not emGolpe and pulando(personagem, humanoid, root) then
@@ -463,13 +473,6 @@ local function escolherBase(pesado: boolean, personagem: Model, humanoid: Humano
 	if passo ~= 0 and not pesado and not emGolpe then
 		return if passo > 0 then "Estocada" else "Recuo"
 	end
-	local velocidade = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
-	-- Os golpes de corrida são para a frente. De costas ou de lado, com a trava, sai o combo
-	local pedida = Giro.noPlano(humanoid.MoveDirection)
-	local olhar = if Giro.pediu("Trava") then Giro.daCamera() else pedida
-	local correndo = not emGolpe and not Passo.instante(personagem) and velocidade > Velocidade.limiarCorrida()
-		and pedida and olhar and pedida:Dot(olhar) > 0.5
-		and humanoid.FloorMaterial ~= Enum.Material.Air
 	if pesado then
 		return if correndo then "PesadoCorrida" else "Pesado"
 	elseif correndo then
@@ -538,6 +541,11 @@ local function carregar(personagem: Model, golpe: any, t: number)
 			Impactos.carregou(cabo.CFrame:PointToWorldSpace(Vector3.new(0, 3.5, 0)))
 		elseif braco then
 			Impactos.carregou(braco.CFrame:PointToWorldSpace(Vector3.new(0, Articulacoes.PUNHO - 0.05, 0)))
+		elseif golpe.bate then
+			local borda = Porte.borda(personagem)
+			if borda then
+				Impactos.carregou(borda)
+			end
 		end
 	end
 	if not segurando or tempo >= carga[3] then

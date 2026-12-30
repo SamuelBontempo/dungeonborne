@@ -74,8 +74,9 @@ type Estado = {
 	embalo: number, -- balanço do braço direito, atrasado: é o que move a ponta da espada
 	quique: number, -- sobe e desce do corpo, também atrasado
 	punhos: boolean, -- em combate sem arma
-	escudo: number, -- 0 a 1: luta com espada e escudo, com outras poses
+	escudo: number, -- 0 a 1: luta com o escudo, com outras poses
 	brilhoPunho: any?,
+	brilhoEscudo: any?,
 	pedidoArma: boolean?, -- se havia arma quando ele pediu
 	pedido: boolean?, -- escolha do próprio jogador, sem esperar o servidor
 	pedidoBloqueio: boolean?,
@@ -312,6 +313,10 @@ local function comPunhos(estado: Estado, pose: Pose, mov: Movimento): Pose
 	local corpo = table.clone(pose)
 	corpo.laminaX, corpo.laminaY, corpo.laminaZ = 0, 0, 0
 	local guarda = PosesPunhos.GUARDA :: Pose
+	if estado.escudo > 0.001 then
+		guarda = table.clone(guarda)
+		misturar(guarda, PosesEscudo.CORPO_SO, estado.escudo)
+	end
 
 	-- Andando a guarda acompanha os passos, um pouco mais baixa. Correndo os braços bombeiam curtos,
 	-- de cotovelos bem dobrados
@@ -329,7 +334,14 @@ local function comPunhos(estado: Estado, pose: Pose, mov: Movimento): Pose
 	corpo.chestX -= 3 * (1 - corre)
 	corpo.chestY = pose.chestY * lerp(0.45, 1, corre) - 6 * (1 - corre)
 	corpo.headX += 2.5 * (1 - corre)
+	-- Com o escudo, correr é uma investida: o corpo inclinado atrás dele, a mão direita bombeando
+	local investe = corre * estado.escudo
+	corpo.pitch -= 5 * investe
+	corpo.chestX -= 3 * investe
+	corpo.headX += 7 * investe
 	corpo.headY = pose.headY * lerp(0.45, 1, corre) + 5 * (1 - corre)
+	corpo.chestY = lerp(corpo.chestY, pose.chestY * 0.3 - 17, investe)
+	corpo.headY = lerp(corpo.headY, pose.headY * 0.3 + 16, investe)
 
 	-- Parado: em guarda, leve nos pés. O peso troca de uma perna para a outra e os punhos vêm atrás
 	local parado = (1 - mov.andando) * (1 - mov.noAr)
@@ -545,16 +557,37 @@ local function curva(k: number, a: number, b: number, c: number, d: number): num
 		+ (3 * u2 - 2 * u3) * v1 + (u3 - u2) * m1 * trecho
 end
 
+-- Lutando só com o escudo: o risco sai da borda que vai na frente, e o lampejo do pesado da borda de cima
+local function sinalizarEscudo(personagem: Model, estado: Estado, golpe: any, pesado: boolean, carga: number, cheia: number?, saida: number?)
+	local punho, altura = Porte.punhoDoEscudo(personagem)
+	if not punho then
+		return
+	end
+	local brilho = estado.brilhoEscudo
+	if not brilho or brilho.punho ~= punho then
+		brilho = { punho = punho, luz = BrilhoEspada.novo(punho, true, altura) }
+		estado.brilhoEscudo = brilho
+	end
+	brilho.luz:atualizar(carga, cheia, saida)
+	if golpe.borda and Golpe.cortando(personagem) then
+		Rastro.cortar(punho, altura, 0, pesado, golpe.borda)
+	end
+end
+
 -- Rastro do soco e, no pesado, o lampejo no punho
 local function sinalizarSoco(personagem: Model, estado: Estado, pesado: boolean, carga: number, cheia: number?, saida: number?)
 	local direito = personagem:FindFirstChild("Right Forearm") :: BasePart?
 	if direito and not estado.brilhoPunho then
 		estado.brilhoPunho = BrilhoEspada.novo(direito, true)
 	end
+	local _, golpe = Golpe.atual(personagem)
+	if golpe and golpe.bate then
+		sinalizarEscudo(personagem, estado, golpe, pesado, carga, cheia, saida)
+		return
+	end
 	if estado.brilhoPunho then
 		estado.brilhoPunho:atualizar(carga, cheia, saida)
 	end
-	local _, golpe = Golpe.atual(personagem)
 	local braco = golpe and golpe.punho and personagem:FindFirstChild(golpe.punho) :: BasePart?
 	if braco and Golpe.cortando(personagem) then
 		Rastro.cortar(braco, PUNHO, 0, pesado, -1)
@@ -607,7 +640,7 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 	end
 	estado.noPasso = noPasso
 	-- Vindo da corrida, primeiro a espada volta para a frente e só depois sobe para a guarda
-	local comEscudo = if not estado.punhos and personagem:GetAttribute(Porte.AtributoEscudo) then 1 else 0
+	local comEscudo = if personagem:GetAttribute(Porte.AtributoEscudo) then 1 else 0
 	estado.escudo = if k <= 0 then comEscudo else estado.escudo + (comEscudo - estado.escudo) * (1 - math.exp(-12 * dt))
 	local livre = 1 - 0.75 * math.clamp(estado.arrasto.valor, 0, 1) * (1 - estado.escudo)
 	moverMola(estado.guarda, (1 - mov.andando) * (1 - mov.noAr) * livre * (1 - estado.leva), 110, 21, dt)
