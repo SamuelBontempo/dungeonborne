@@ -8,8 +8,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local MontarMapa = require(ReplicatedStorage:WaitForChild("MontarMapa")) :: any
+local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
 
--- Studs da câmera até a beirada da região
+-- Studs da câmera até a beirada da região, com "Distância dos detalhes" em 100%
 local ALCANCES = { Longe = 900, Medio = 230, Perto = 90 }
 local FOLGA = 1.2 -- só desmonta além disso, para não ficar indo e voltando na beirada
 local OLHADA = 0.25 -- segundos entre uma conferida e outra das distâncias
@@ -59,10 +60,11 @@ end
 
 local function olhar()
 	local olho = foco()
+	local quanto = Ajustes.valor("DistanciaDetalhes") / 100
 	table.clear(fila)
 	for _, pedaco in pedacos do
 		pedaco.distancia = (olho - olho:Max(pedaco.de):Min(pedaco.ate)).Magnitude
-		pedaco.querido = pedaco.distancia < pedaco.alcance * (if pedaco.pasta then FOLGA else 1)
+		pedaco.querido = pedaco.distancia < pedaco.alcance * quanto * (if pedaco.pasta then FOLGA else 1)
 		if pedaco.querido then
 			if not pedaco.pronto then
 				table.insert(fila, pedaco)

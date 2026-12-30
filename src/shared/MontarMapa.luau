@@ -69,6 +69,7 @@ function MontarMapa.abrir(dados: Dados, pai: Instance): () -> boolean
 				luz.Color = Color3.fromHex(extra.luz[1])
 				luz.Brightness = extra.luz[2]
 				luz.Range = extra.luz[3]
+				luz:AddTag("LuzComSombra") -- quem liga a sombra é o Graficos, só nas mais perto
 				luz.Parent = parte
 			end
 			if extra.tag then

@@ -12,7 +12,7 @@ local EstiloMenu = require(script.Parent:WaitForChild("EstiloMenu")) :: any
 local Teclas = require(script.Parent:WaitForChild("Teclas")) :: any
 
 local COLUNA, VAO = 230, 60 -- lista de seções
-local LINHA = 66 -- altura de cada opção
+local LINHA = 66 -- altura de cada opção; com muitas elas se apertam até caber em cima do "Restaurar"
 local CONTROLE = 330 -- largura da barra ou da escolha
 local TRILHO = 240 -- parte do controle em que a barra corre
 local LINHA_TECLA, TECLA = 42, 170
@@ -93,6 +93,15 @@ local function montarBarra(linha: Frame, opcao: any)
 	end)
 end
 
+local function nomeDoNivel(): string
+	for _, nivel in Preferencias.NIVEIS do
+		if nivel.id == Ajustes.nivel() then
+			return nivel.nome
+		end
+	end
+	return ""
+end
+
 -- Valor no meio, com uma seta de cada lado; clicar no valor passa para o próximo
 local function montarEscolha(linha: Frame, opcao: any)
 	local escolhas = opcao.escolhas
@@ -124,20 +133,26 @@ local function montarEscolha(linha: Frame, opcao: any)
 	Ajustes.acompanhar(function()
 		for _, escolha in escolhas do
 			if escolha.id == Ajustes.valor(opcao.id) then
-				meio.Text = escolha.nome
+				meio.Text = if escolha.id == "Automatico" then `{escolha.nome} ({nomeDoNivel()})` else escolha.nome
 			end
 		end
 	end)
 end
 
-local function montarOpcoes(pagina: Frame, secao: string, largura: number)
+local function montarOpcoes(pagina: Frame, secao: string, largura: number, altura: number)
+	local quantas = 0
+	for _, opcao in Preferencias.OPCOES do
+		quantas += if opcao.secao == secao then 1 else 0
+	end
 	local y = 40
+	local cada = math.min(LINHA, (altura - y - 50) // quantas)
+	local topo = (cada - 48) // 2
 	for _, opcao in Preferencias.OPCOES do
 		if opcao.secao == secao then
-			local linha = quadro(pagina, opcao.id, UDim2.fromOffset(0, y), UDim2.fromOffset(largura, LINHA), EstiloMenu.FUNDO)
+			local linha = quadro(pagina, opcao.id, UDim2.fromOffset(0, y), UDim2.fromOffset(largura, cada), EstiloMenu.FUNDO)
 			linha.BackgroundTransparency = 1
-			escrever(linha, "Nome", opcao.nome, 24, UDim2.fromOffset(8, 9), UDim2.fromOffset(largura - CONTROLE - 20, 26))
-			local ajuda = escrever(linha, "Ajuda", opcao.ajuda, 18, UDim2.fromOffset(8, 35), UDim2.fromOffset(largura - CONTROLE - 20, 20))
+			escrever(linha, "Nome", opcao.nome, 24, UDim2.fromOffset(8, topo), UDim2.fromOffset(largura - CONTROLE - 20, 26))
+			local ajuda = escrever(linha, "Ajuda", opcao.ajuda, 18, UDim2.fromOffset(8, topo + 26), UDim2.fromOffset(largura - CONTROLE - 20, 20))
 			ajuda.TextColor3 = EstiloMenu.APAGADO
 			if opcao.escolhas then
 				montarEscolha(linha, opcao)
@@ -145,7 +160,7 @@ local function montarOpcoes(pagina: Frame, secao: string, largura: number)
 				montarBarra(linha, opcao)
 			end
 			EstiloMenu.fio(linha, UDim2.new(0, 0, 1, 0), UDim.new(1, 0)).BackgroundTransparency = 0.82
-			y += LINHA
+			y += cada
 		end
 	end
 end
@@ -297,7 +312,7 @@ function TelaConfig.montar(pagina: Frame, largura: number, altura: number)
 			montarTeclas(dela, conteudo)
 		else
 			EstiloMenu.titulo(dela, secao.nome, UDim2.new(), conteudo)
-			montarOpcoes(dela, secao.id, conteudo)
+			montarOpcoes(dela, secao.id, conteudo, altura)
 		end
 	end
 	local divisa = quadro(pagina, "Divisa", UDim2.fromOffset(COLUNA + VAO / 2, 0), UDim2.fromOffset(2, altura - 20), EstiloMenu.OURO)

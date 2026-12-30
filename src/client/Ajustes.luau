@@ -18,6 +18,7 @@ local dados = Preferencias.sanear(nil)
 local mexeu = false -- o jogador já mudou algo: o que vier do servidor é mais velho
 local pedido = 0
 local ouvintes: { () -> () } = {}
+local medido = "Medio" -- nível dos gráficos que o Desempenho achou para este aparelho
 
 local opcoes: { [string]: any } = {}
 for _, opcao in Preferencias.OPCOES do
@@ -48,20 +49,52 @@ function Ajustes.acompanhar(ouvinte: () -> ())
 	ouvinte()
 end
 
+-- Nível dos gráficos em uso: o escolhido ou, em "Automatico", o medido. "Personalizado" não é um nível
+function Ajustes.nivel(): string
+	local escolhido = dados.opcoes.Graficos
+	return if escolhido == "Automatico" then medido else escolhido
+end
+
+-- Só o Desempenho chama. Não é escolha do jogador: não fica salvo, porque a conta pode abrir noutro aparelho
+function Ajustes.medir(nivel: string)
+	if nivel ~= medido then
+		medido = nivel
+		if dados.opcoes.Graficos == "Automatico" then
+			avisar()
+		end
+	end
+end
+
 function Ajustes.valor(id: string): any
+	if opcoes[id].doNivel then
+		local pronto = Preferencias.nivel(Ajustes.nivel())
+		if pronto then
+			return pronto[id]
+		end
+	end
 	return dados.opcoes[id]
 end
 
 function Ajustes.ligado(id: string): boolean
-	return dados.opcoes[id] == "Sim"
+	return Ajustes.valor(id) == "Sim"
 end
 
 function Ajustes.mudar(id: string, valor: any)
 	local novo = Preferencias.ajustar(opcoes[id], valor)
-	if novo ~= dados.opcoes[id] then
-		dados.opcoes[id] = novo
-		mudou()
+	if novo == Ajustes.valor(id) then
+		return
 	end
+	-- Mexer num detalhe dos gráficos parte do que está na tela e vira "Personalizado"
+	if opcoes[id].doNivel and dados.opcoes.Graficos ~= "Personalizado" then
+		for outra, opcao in opcoes do
+			if opcao.doNivel then
+				dados.opcoes[outra] = Ajustes.valor(outra)
+			end
+		end
+		dados.opcoes.Graficos = "Personalizado"
+	end
+	dados.opcoes[id] = novo
+	mudou()
 end
 
 -- Nome do KeyCode ("" = sem tecla)
