@@ -207,7 +207,11 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - HUD: `src/client/Hud.client.luau`. Desenho em quadradinhos, com cara medieval, para casar com o losango da trava de mira (pedido do Samuel: pixelado, nada liso ou HD). Tudo medido em quadradinhos inteiros e um UIScale inteiro (3 pixels cada em 1080p): nao usar Rotation, degrade nem fonte. Os numeros sao desenhados (`LETRAS`).
   - Losango com o nivel no canto de cima a esquerda; a linha que o contorna e o EXP, acende um quadradinho por vez e, ao fechar, sobe o nivel. Os enfeites (`enfeite`) repetem o losango da mira, com as cores do `IconeMira`; os das pontas acendem conforme o EXP passa.
   - Barras de vida (verde), mana (azul) e vigor (amarelo, vermelho quando ofegante), cada uma menor que a de cima; cores em `EstiloMenu.VITAIS`. O fim e reto, sem enfeite (pedido do Samuel). O que a barra perde fica claro um instante e escorre.
-  - Some com o menu aberto e no menu inicial. A barra de vida do Roblox fica desligada e o chat vai para baixo.
+  - Some com o menu aberto e no menu inicial. A barra de vida do Roblox fica desligada.
+  - `src/client/PecasHud.luau`: tela com escala, quando aparecer, losangos e letras (`NUMEROS` grandes, `LETRAS` de 5 de altura) para qualquer indicador. Indicador novo usa ele e ganha uma opcao em Preferencias: o Samuel exige que todo extra da tela possa ser desligado.
+  - `Equipado.client.luau` (embaixo, no meio): o que esta nas maos e a tecla de sacar; a moldura acende com a arma em punho. O desenho sai do proprio modelo 3D (`IconeArma.luau`), entao arma ou escudo novo nao precisa de icone. Ponta para a esquerda porque a tecla fica no canto direito.
+  - `ContadorDano.client.luau` (direita, no meio): soma dos golpes seguidos e o ultimo deles; zera depois de 4 s sem acertar. Le o `Acertou` do AtaqueEvent: dano que nao passe pelo Ataques precisa avisar tambem.
+  - `Chat.client.luau`: e o chat do Roblox (letra, cores), com um painel nosso atras que segue o lugar e o tamanho dele. A captura do Studio nao mostra o chat; so a da janela.
 - O jogo nao pausa: da para andar com o menu aberto. `MenuJogo.aberto()` solta o mouse da trava de mira.
 - `src/shared/Boneco.luau`: corpo para ViewportFrame (menu e miniaturas da taverna). ViewportFrame nao desenha SurfaceGui, entao `esculpirRosto` refaz o rosto em bloquinhos.
 
