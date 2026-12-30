@@ -116,4 +116,16 @@ end
 
 Players.PlayerRemoving:Connect(Andamentos.esquecer)
 
+-- Corpo novo, nada pendente: quem morre segurando um pesado nunca avisa que soltou, e o servidor continuaria
+-- achando que ele carrega (sem recuperar SP nem conseguir bloquear)
+local function acompanhar(jogador: Player)
+	jogador.CharacterAdded:Connect(function()
+		Andamentos.esquecer(jogador)
+	end)
+end
+Players.PlayerAdded:Connect(acompanhar)
+for _, jogador in Players:GetPlayers() do
+	acompanhar(jogador)
+end
+
 return Andamentos

@@ -458,6 +458,11 @@ end)
 RunService.PreSimulation:Connect(function(dt)
 	dt = min(dt, 0.1)
 	for _, animator in animators do
-		step(animator, dt)
+		-- Um personagem com defeito não pode parar a animação de todos os outros
+		local ok, erro = pcall(step, animator, dt)
+		if not ok and not animator.printed then
+			animator.printed = true
+			warn(`[Animacoes] {animator.character}: {erro}`)
+		end
 	end
 end)

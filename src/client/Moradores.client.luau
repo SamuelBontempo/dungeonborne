@@ -493,7 +493,12 @@ RunService.PreRender:Connect(function(dt)
 				local ponto = camera:WorldToViewportPoint(lugar)
 				local aparece = d < 14 or ponto.Z > 0 and math.abs(ponto.X / tela.X - 0.5) < 0.62 and math.abs(ponto.Y / tela.Y - 0.5) < 0.75
 				m.pula = if not aparece then FORA_DA_TELA elseif d < PERTO * quanto then 1 elseif d < MEIO * quanto then 2 else 3
-				mover(m, agora, math.min(m.guardado, 0.2), d)
+				-- Um morador com defeito não pode parar os outros
+				local ok, erro = pcall(mover, m, agora, math.min(m.guardado, 0.2), d)
+				if not ok and not m.avisou then
+					m.avisou = true
+					warn(`[Moradores] {m.modelo}: {erro}`)
+				end
 				m.guardado = 0
 			end
 		end
