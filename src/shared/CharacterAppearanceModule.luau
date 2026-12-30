@@ -67,6 +67,7 @@ local ATTR_TARGET_LIMB = "TargetLimb"
 local ATTR_REL_CF = "RelativeCFrame"
 local ATTR_CAPE = "Capa" -- no item: capa, manto ou cachecol que cobre a nuca
 local ATTR_HIDE_WITH_CAPE = "SomeComCapa" -- na mecha: fica por dentro da capa
+local ATTR_HIDE_WITH_ARMOR = "SomeComArmadura" -- na peça de roupa: volume que atravessaria o torso equipado
 local ATTR_COVERED = "EquipamentoCobre" -- no personagem: categorias escondidas pelo equipamento
 local ATTR_ORIGINAL_TRANSPARENCY = "TransparenciaOriginal"
 local EQUIPMENT = "Equipamento" -- categoria das peças equipadas; não existe em CustomizationAssets
@@ -171,8 +172,9 @@ end
 --------------------------------------------------------------------------------
 
 local SKIN_LIMBS = { "Head", "Left Arm", "Right Arm" }
+local ARMOR_COVER = "Volume" -- em ATTR_COVERED, quando há armadura no torso
 local ORIGINAL_SKIN = Color3.fromRGB(222, 170, 130) -- pele para a qual os rostos foram pintados
-local FACE_SKIN_DETAILS = { "Nose", "Lip_Shade", "Blush", "Freckle" }
+local FACE_SKIN_DETAILS = { "Nose", "Lip_Shade", "Blush", "Freckle", "Wrinkle", "Bag", "Dimple" }
 
 function CharacterAppearanceModule.SetSkinColor(character: Model, color: Color3)
 	character:SetAttribute(ATTR_BASE_SKIN_COLOR, color)
@@ -206,15 +208,14 @@ local function brightness(color: Color3): number
 	return color.R * 0.3 + color.G * 0.59 + color.B * 0.11
 end
 
--- Troca a cor do cabelo mantendo as mechas claras e escuras. Presilhas e amarras (outros
--- materiais) ficam como estão. Precisa rodar com o penteado nas cores originais.
-local function tintHair(character: Model, color: Color3)
+-- Peças de uma categoria que são fios: presilhas e amarras usam outros materiais e ficam como estão
+local function strandsOf(character: Model, category: string): ({ BasePart }, number)
 	local strands: { BasePart } = {}
 	local total = 0
 	for _, desc in character:GetDescendants() do
 		if desc:IsA("BasePart") and desc.Material == Enum.Material.SmoothPlastic then
 			local owner: Instance? = desc
-			while owner and owner ~= character and owner:GetAttribute(ATTR_CATEGORY) ~= "Hair" do
+			while owner and owner ~= character and owner:GetAttribute(ATTR_CATEGORY) ~= category do
 				owner = owner.Parent
 			end
 			if owner and owner ~= character then
@@ -223,19 +224,49 @@ local function tintHair(character: Model, color: Color3)
 			end
 		end
 	end
-	local average = math.max(total / math.max(#strands, 1), 0.01)
+	return strands, math.max(total / math.max(#strands, 1), 0.01)
+end
+
+-- Pinta mantendo as mechas claras e escuras
+local function tintStrands(strands: { BasePart }, average: number, color: Color3)
 	for _, strand in strands do
 		local factor = math.clamp(brightness(strand.Color) / average, 0.6, 1.35)
 		strand.Color = if factor <= 1
 			then Color3.new():Lerp(color, factor)
 			else color:Lerp(Color3.new(1, 1, 1), (factor - 1) * 0.4)
 	end
+end
+
+-- Troca a cor do cabelo, da barba e da sobrancelha. Sem cor escolhida o cabelo fica com a original e só a barba
+-- muda, para combinar com ele (careca, ela fica como foi feita). Precisa rodar com as peças nas cores originais.
+local function tintHair(character: Model, color: Color3?)
+	local hair, hairAverage = strandsOf(character, "Hair")
+	local beard, beardAverage = strandsOf(character, "Faces")
+	local beardColor = color
+	if color then
+		tintStrands(hair, hairAverage, color)
+	elseif #hair > 0 then
+		local r, g, b = 0, 0, 0
+		for _, strand in hair do
+			r += strand.Color.R
+			g += strand.Color.G
+			b += strand.Color.B
+		end
+		beardColor = Color3.new(r / #hair, g / #hair, b / #hair)
+	end
+	if beardColor then
+		tintStrands(beard, beardAverage, beardColor)
+	end
 
 	local head = character:FindFirstChild("Head")
-	if head then
-		for _, desc in head:GetDescendants() do
-			if desc:IsA("GuiObject") and string.find(desc.Name, "Brow", 1, true) then
-				desc.BackgroundColor3 = Color3.new():Lerp(color, 0.7)
+	-- Rosto com barba: a sobrancelha acompanha
+	local browColor = color or if #beard > 0 then beardColor else nil
+	for _, desc in if head then head:GetDescendants() else {} do
+		if desc:IsA("GuiObject") then
+			if beardColor and string.find(desc.Name, "Beard", 1, true) == 1 then
+				desc.BackgroundColor3 = Color3.new():Lerp(beardColor, 0.9)
+			elseif browColor and string.find(desc.Name, "Brow", 1, true) then
+				desc.BackgroundColor3 = Color3.new():Lerp(browColor, 0.7)
 			end
 		end
 	end
@@ -534,7 +565,8 @@ local function setHidden(part: BasePart, hidden: boolean)
 end
 
 -- O cabelo comprido entra por dentro da capa, senão os dois se atravessam nas costas. O
--- equipamento também esconde partes do visual: o elmo o cabelo, as grevas as botas.
+-- equipamento também esconde partes do visual: o elmo o cabelo e a barba em relevo (sobra a desenhada no
+-- rosto), as grevas as botas, a armadura do torso os volumes da roupa.
 local function refreshVisibility(character: Model)
 	local accessories = CustomizationAssets:FindFirstChild("Accessories")
 	local coveredAttr = character:GetAttribute(ATTR_COVERED)
@@ -544,7 +576,13 @@ local function refreshVisibility(character: Model)
 	for _, desc in character:GetDescendants() do
 		if desc:IsA("BasePart") then
 			local category = desc:GetAttribute(ATTR_CATEGORY)
-			if desc:GetAttribute(ATTR_HIDE_WITH_CAPE) or category == "Hair" or category == "Boots" then
+			if
+				desc:GetAttribute(ATTR_HIDE_WITH_CAPE)
+				or desc:GetAttribute(ATTR_HIDE_WITH_ARMOR)
+				or category == "Hair"
+				or category == "Boots"
+				or category == "Faces"
+			then
 				table.insert(parts, desc)
 			elseif not hasCape and accessories and category == "Accessories" then
 				local item = accessories:FindFirstChild(desc:GetAttribute(ATTR_ITEM) :: string)
@@ -553,7 +591,9 @@ local function refreshVisibility(character: Model)
 		end
 	end
 	for _, part in parts do
-		local isCovered = table.find(covered, part:GetAttribute(ATTR_CATEGORY) :: any) ~= nil
+		local category = part:GetAttribute(ATTR_CATEGORY) :: any
+		local isCovered = table.find(covered, if category == "Faces" then "Hair" else category) ~= nil
+			or (part:GetAttribute(ATTR_HIDE_WITH_ARMOR) == true and table.find(covered, ARMOR_COVER) ~= nil)
 		setHidden(part, isCovered or (hasCape and part:GetAttribute(ATTR_HIDE_WITH_CAPE) == true))
 	end
 end
@@ -578,6 +618,9 @@ function CharacterAppearanceModule.ApplyEquipment(character: Model, equipped: { 
 			local model = models and item.modelo and models:FindFirstChild(item.modelo)
 			if model then
 				applySingleInstance(character, model, EQUIPMENT, id, nil)
+			end
+			if item.espaco == "Torso" then
+				table.insert(covered, ARMOR_COVER)
 			end
 			for _, category in item.cobre or {} do
 				table.insert(covered, category)
@@ -617,9 +660,7 @@ function CharacterAppearanceModule.ApplyCategory(
 		applyResolvedItem(character, categoryFolder, folderName, value)
 	end
 
-	if folderName == "Hair" or folderName == "Accessories" or folderName == "Boots" then
-		refreshVisibility(character)
-	end
+	refreshVisibility(character)
 end
 
 -- Aplica a tabela de aparência ao personagem.
@@ -669,8 +710,8 @@ function CharacterAppearanceModule.ApplyAppearance(
 		end
 	end
 
-	-- Só vale junto com Hair, que devolve o penteado às cores originais
-	if appearanceTable.HairColor then
+	-- Só vale junto com Hair e Face, que devolvem o penteado e a barba às cores originais
+	if appearanceTable.HairColor or appearanceTable.Face then
 		tintHair(character, appearanceTable.HairColor)
 	end
 end
