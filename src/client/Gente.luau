@@ -152,14 +152,14 @@ local GENTE: { Morador } = {
 		itens = { "Lanca" },
 	},
 	{
-		nome = "Aguadeira",
+		nome = "Aguadeira", -- descansa ao lado da porta, fora do vão: parada nele, ninguém entraria na casa
 		visual = { Hair = "BackBraid", HairColor = "Ruivo", Face = "Freckled", Skin = "Porcelana", Shirt = "VillageDress", Pants = "LongSkirt", Boots = "WoodenClogs", Belt = "None" },
 		comeca = { 0, -21.6 }, volta = 60, sempre = "comBalde",
 		roteiro = {
 			{ fica = 14, faz = "encher", olha = { 0, -27 } },
-			{ vai = { { 8, -17 }, { 10, -10 }, { 14.2, -3 }, { 14.2, 16 }, { 24, 22.3 }, { 34.5, 21.5 }, { 37.5, 16.5 }, { 39.4, 15 } }, vel = 4.4 },
-			{ fica = 16, faz = "folego", olha = { 52, 15 } },
-			{ vai = { { 37.5, 16.5 }, { 34.5, 21.5 }, { 24, 22.3 }, { 14.2, 16 }, { 14.2, -3 }, { 7, -15.5 }, { 0, -21.6 } }, vel = 4.8 },
+			{ vai = { { 8, -17 }, { 10, -10 }, { 14.2, -3 }, { 14.2, 16 }, { 24, 22.3 }, { 34, 21.5 }, { 38, 19.8 } }, vel = 4.4 },
+			{ fica = 16, faz = "folego", olha = { 34, 6 } },
+			{ vai = { { 34, 21.5 }, { 24, 22.3 }, { 14.2, 16 }, { 14.2, -3 }, { 7, -15.5 }, { 0, -21.6 } }, vel = 4.8 },
 		},
 		itens = { "Balde" },
 	},
