@@ -202,7 +202,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - Pecas vestem por cima das camisas (ate 0.62 na frente do Torso e 0.57 nos bracos). A cabeca gira na corrida: nada da cabeca abaixo de -0.38 atras, e gola do Torso ate Y 1.12.
 
 ### Menu do jogo (M)
-- `src/client/Menu.client.luau`: tecla. `src/client/MenuJogo.luau`: janela, coluna do personagem e abas INVENTÁRIO, STATUS e CONFIGURAÇÕES (aba nova = uma linha em `ABAS`). `src/client/TelaInventario.luau`: espacos de equipamento, mochila, arrastar e detalhe. `src/client/EstiloMenu.luau`: cores, letra (Garamond) e pecas. Estilo pedido pelo Samuel: Elden Ring com a nossa cara, em tela cheia, fundo escuro translucido, dourado fino que some nas pontas, sem moldura. `src/client/Retrato.luau`: personagem 3D. `src/client/Icones.luau`: icones em quadradinhos.
+- `src/client/Menu.client.luau`: tecla. `src/client/MenuJogo.luau`: janela, coluna do personagem e abas INVENTÁRIO, STATUS, GUILDA e CONFIGURAÇÕES (aba nova = uma linha em `ABAS`). `src/client/TelaInventario.luau`: espacos de equipamento, mochila, arrastar e detalhe. `src/client/EstiloMenu.luau`: cores, letra (Garamond) e pecas. Estilo pedido pelo Samuel: Elden Ring com a nossa cara, em tela cheia, fundo escuro translucido, dourado fino que some nas pontas, sem moldura. `src/client/Retrato.luau`: personagem 3D. `src/client/Icones.luau`: icones em quadradinhos.
 - Clique escolhe, dois cliques ou botao direito equipam, e da para arrastar.
 - Os numeros vem dos Attributes do Player (StatusService) e se atualizam sozinhos com o menu aberto. O nome em portugues de cada status e o `Nome` no RPGConfig.
 - EXP: conta dentro do nivel e recomeca do zero ao subir; `RPGConfig.ExpParaSubir(nivel)` da a meta (curva provisoria). Para dar EXP: `StatusService.AddExp(player, quanto)`, que ja sobe o nivel.
@@ -216,6 +216,13 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
   - `Chat.client.luau`: e o chat do Roblox (letra, cores), com um painel nosso atras que segue o lugar e o tamanho dele. A captura do Studio nao mostra o chat; so a da janela.
 - O jogo nao pausa: da para andar com o menu aberto. `MenuJogo.aberto()` solta o mouse da trava de mira.
 - `src/shared/Boneco.luau`: corpo para ViewportFrame (menu e miniaturas da taverna). ViewportFrame nao desenha SurfaceGui, entao `esculpirRosto` refaz o rosto em bloquinhos.
+
+### Guildas
+- Pedido do Samuel (30/12/2026): aba GUILDA no menu, com criar ou entrar a esquerda e o ranking por pontos a direita. O sistema completo (custo, limites, cargos, convites, como ganhar pontos) ele ainda vai decidir: nao inventar regra.
+- Por enquanto: criar com um nome livre, entrar direto pelo nome (ou clicando no ranking), sair. Se o lider sai, fica no lugar o membro mais antigo; sem ninguem, a guilda acaba e o nome fica livre.
+- `src/shared/Guildas.luau`: regras do nome e recados. `src/server/GuildaService.luau`: tudo o mais (`GuildaHandler` so abre o RemoteFunction `GuildaPedido`). `src/client/TelaGuilda.luau`: a aba, que pede os dados toda vez que abre (`aoAbrir` em `ABAS`).
+- DataStores (`_Studio` no Studio): `Guilds_v1` (a guilda e os membros, pela `Guildas.chave` do nome), `PlayerGuild_v1` (em qual guilda procurar o jogador; vale a lista da guilda) e `GuildPoints_v1` (OrderedDataStore, unico lugar dos pontos: ganhar pontos = `IncrementAsync` nele).
+- Nome escrito pelo jogador passa pelo filtro do Roblox, no maximo um por minuto de cada jogador (exigencia deles).
 
 ### Configuracoes e key-binds
 - `src/shared/Preferencias.luau`: lista de tudo que da para mudar (`OPCOES`) e das teclas (`TECLAS`), com padrao e validacao. O menu, a validacao do servidor e o que e salvo saem dai. Nao renomear ids.
