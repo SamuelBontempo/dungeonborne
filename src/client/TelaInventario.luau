@@ -14,6 +14,7 @@ local Blocos = require(ReplicatedStorage:WaitForChild("Blocos")) :: any
 local CustosVigor = require(ReplicatedStorage:WaitForChild("CustosVigor")) :: any
 local Inventario = require(ReplicatedStorage:WaitForChild("Inventario")) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
+local Qualidade = require(ReplicatedStorage:WaitForChild("Qualidade")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
 local Status = require(ReplicatedStorage:WaitForChild("Status")) :: any
 local RPGConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RPGConfig")) :: any
@@ -50,6 +51,7 @@ type Casa = {
 	espaco: string?, -- casa de equipamento
 	posicao: number?, -- casa da mochila
 	id: string?,
+	q: number?, -- qualidade do item
 	figura: GuiObject?,
 	emFoco: boolean,
 }
@@ -82,7 +84,12 @@ local function ler(): any
 end
 
 function TelaInventario.equipados(): { [string]: string }
-	return (dados or ler()).equipados
+	return Inventario.ids((dados or ler()).equipados)
+end
+
+-- Os mesmos, com os números de cada um
+function TelaInventario.vestidos(): { any }
+	return Inventario.vestidos((dados or ler()).equipados)
 end
 
 local function pedir(...: any)
@@ -138,8 +145,12 @@ local function semModelo(pai: Instance): TextLabel
 end
 
 -- "soltas" = desenhos que saíram de outras casas, por item: mudar de lugar não monta o modelo de novo
-local function preencher(casa: Casa, id: string?, n: number, soltas: { [string]: { GuiObject } })
-	casa.quantidade.Text = if n > 1 then tostring(n) else ""
+local function preencher(casa: Casa, id: string?, n: number, q: number?, soltas: { [string]: { GuiObject } })
+	-- No canto, a qualidade do equipamento ou quantos há na pilha
+	casa.q = q
+	casa.quantidade.Text = if q then `{q}%` elseif n > 1 then tostring(n) else ""
+	casa.quantidade.TextSize = if q then 15 else 18
+	casa.quantidade.TextColor3 = if q then Qualidade.grau(q).cor else EstiloMenu.TEXTO
 	if casa.id == id then
 		return
 	end
@@ -167,6 +178,11 @@ for _, status in RPGConfig.Stats do
 	nomes[status.Name] = status.Nome
 end
 
+-- Uma casa decimal, só quando ela diz alguma coisa
+local function semZero(valor: number): string
+	return (string.gsub(EstiloMenu.decimal(valor), ",0$", ""))
+end
+
 -- As linhas do detalhe: dano e notas da arma, o que o escudo segura, bônus e o que ela exige. "bom" nil = cor comum
 local function ficha(item: any): { { nome: string, valor: string, bom: boolean? } }
 	local lista = {}
@@ -183,11 +199,11 @@ local function ficha(item: any): { { nome: string, valor: string, bom: boolean? 
 		table.insert(lista, { nome = "Aproveita", valor = table.concat(notas, ", ") })
 	end
 	if item.vida then
-		table.insert(lista, { nome = "Vida máxima", valor = `+{item.vida}`, bom = true })
+		table.insert(lista, { nome = "Vida máxima", valor = "+" .. semZero(item.vida), bom = true })
 	end
 	if item.escudo then
-		table.insert(lista, { nome = "Dano segurado no bloqueio", valor = `{math.round(item.escudo.segura * 100)}%`, bom = true })
-		local gasto = math.round((1 - CustosVigor.vezesBloqueio(item)) * 100)
+		table.insert(lista, { nome = "Dano segurado no bloqueio", valor = `{semZero(item.escudo.segura * 100)}%`, bom = true })
+		local gasto = semZero((1 - CustosVigor.vezesBloqueio(item)) * 100)
 		table.insert(lista, { nome = "Vigor gasto ao bloquear", valor = `-{gasto}%`, bom = true })
 		table.insert(lista, { nome = "Dano sem espada", valor = EstiloMenu.decimal(Golpes.So1.dano * Status.dano(jogador, item.escudo)) })
 	end
@@ -198,7 +214,7 @@ local function ficha(item: any): { { nome: string, valor: string, bom: boolean? 
 			local mostra = if efeito.menos then -valor else valor
 			table.insert(lista, {
 				nome = efeito.nome,
-				valor = `{if mostra > 0 then "+" else "-"}{(string.gsub(EstiloMenu.decimal(math.abs(mostra) * 100), ",0$", ""))}%`,
+				valor = `{if mostra > 0 then "+" else "-"}{semZero(math.abs(mostra) * 100)}%`,
 				bom = if efeito.ruim then valor < 0 else valor > 0,
 			})
 		end
@@ -225,7 +241,8 @@ local function mostrarDetalhe()
 		return
 	end
 	local id = escolhida and escolhida.id
-	local item = Itens.obter(id)
+	local q = escolhida and escolhida.q
+	local item = Itens.obter(id, q)
 	if detalhe.id ~= id then
 		detalhe.id = id
 		if detalhe.figura then
@@ -246,6 +263,13 @@ local function mostrarDetalhe()
 		.. (if item.classe then "  ·  " .. Armadura.CLASSES[item.classe].nome else "")
 	detalhe.tipo.TextColor3 = cor:Lerp(EstiloMenu.TEXTO, 0.3)
 	detalhe.descricao.Text = item.descricao
+	local grau = q and Qualidade.grau(q)
+	detalhe.grau.Text = if grau then grau.nome else ""
+	detalhe.qualidade.Text = if grau then `{q}%` else ""
+	if grau then
+		detalhe.grau.TextColor3 = grau.cor
+		detalhe.qualidade.TextColor3 = grau.cor
+	end
 	detalhe.vitrine.BackgroundColor3 = cor
 	detalhe.botao.Visible = item.espaco ~= nil
 	detalhe.botao.Text = if escolhida and escolhida.espaco then "Guardar" else "Equipar"
@@ -642,6 +666,10 @@ local function montarDetalhe(pagina: Instance, x: number, largura: number, altur
 	EstiloMenu.linha(conteudo, UDim2.fromOffset(0, 60), largura)
 	local vitrine = quadro(conteudo, "Vitrine", UDim2.fromOffset(0, 62), UDim2.new(1, 0, 0, VITRINE), EstiloMenu.CASA)
 	EstiloMenu.degrade(vitrine, 90, { 1, 0.95, 0.78 })
+	-- Por cima do desenho do item, que ocupa a vitrine toda
+	local grau = escrever(vitrine, "Grau", "", 20, UDim2.fromOffset(8, 6), UDim2.new(1, -16, 0, 22))
+	local qualidade = escrever(vitrine, "Qualidade", "", 20, UDim2.fromOffset(8, 6), UDim2.new(1, -16, 0, 22), Enum.TextXAlignment.Right)
+	grau.ZIndex, qualidade.ZIndex = 3, 3
 	local risco = EstiloMenu.linha(conteudo, UDim2.fromOffset(0, 62 + VITRINE), largura)
 
 	local linhas = {}
@@ -670,7 +698,7 @@ local function montarDetalhe(pagina: Instance, x: number, largura: number, altur
 
 	detalhe = {
 		vazio = vazio, conteudo = conteudo, vitrine = vitrine, risco = risco, riscoDescricao = riscoDescricao, nome = nome, tipo = tipo,
-		descricao = descricao, linhas = linhas, botao = botao, aviso = aviso,
+		grau = grau, qualidade = qualidade, descricao = descricao, linhas = linhas, botao = botao, aviso = aviso,
 	}
 end
 
@@ -714,19 +742,16 @@ end
 -- Lê o inventário de novo. O item escolhido continua escolhido se só mudou de lugar
 function TelaInventario.atualizar()
 	local antes = escolhida
-	local idAntes = antes and antes.id
+	local idAntes, qAntes = antes and antes.id, antes and antes.q
 	local espacoAntes = espacoDe(antes)
 	dados = ler()
 	local ocupadas = 0
-	local function conteudo(casa: Casa): (string?, number)
-		if casa.espaco then
-			return dados.equipados[casa.espaco], 1
-		end
-		local pilha = dados.mochila[casa.posicao :: number]
+	local function conteudo(casa: Casa): (string?, number, number?)
+		local pilha = if casa.espaco then dados.equipados[casa.espaco] else dados.mochila[casa.posicao :: number]
 		if pilha then
-			return pilha.id, pilha.n
+			return pilha.id, pilha.n, pilha.q
 		end
-		return nil, 0
+		return nil, 0, nil
 	end
 	local soltas: { [string]: { GuiObject } } = {}
 	for _, casa in casas do
@@ -739,8 +764,8 @@ function TelaInventario.atualizar()
 		end
 	end
 	for _, casa in casas do
-		local id, n = conteudo(casa)
-		preencher(casa, id, n, soltas)
+		local id, n, q = conteudo(casa)
+		preencher(casa, id, n, q, soltas)
 		if casa.posicao and id then
 			ocupadas += 1
 		end
@@ -759,10 +784,10 @@ function TelaInventario.atualizar()
 	end
 
 	local agora = antes
-	if antes and antes.id ~= idAntes then
+	if antes and (antes.id ~= idAntes or antes.q ~= qAntes) then
 		agora = nil
 		for _, casa in casas do
-			if casa.id == idAntes and (casa.espaco == nil or casa.espaco == espacoAntes) then
+			if casa.id == idAntes and casa.q == qAntes and (casa.espaco == nil or casa.espaco == espacoAntes) then
 				agora = casa
 				break
 			end

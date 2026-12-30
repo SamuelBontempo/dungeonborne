@@ -3,7 +3,7 @@
 -- itens no Itens (shared). Aqui: carregar, salvar, vestir o personagem e somar os bônus.
 -- O estado fica no Attribute "Inventario" do Player (JSON), que o menu lê. O personagem recebe o
 -- Attribute "Arma" (id do item na mão direita), que o Saque lê; sem ele o combate é desarmado. O do escudo,
--- na mão esquerda, é "Escudo".
+-- na mão esquerda, é "Escudo". A qualidade dos dois vai em "ArmaQualidade" e "EscudoQualidade" (Itens.naMao).
 -- Para dar ou tirar itens de outro script: InventarioService.dar, tirar e contar.
 
 local HttpService = game:GetService("HttpService")
@@ -15,6 +15,7 @@ local Armadura = require(ReplicatedStorage:WaitForChild("Armadura")) :: any
 local Inventario = require(ReplicatedStorage:WaitForChild("Inventario")) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local JogadorStore = require(script.Parent:WaitForChild("JogadorStore")) :: any
+local Qualidade = require(ReplicatedStorage:WaitForChild("Qualidade")) :: any
 local RPGConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RPGConfig")) :: any
 local Status = require(ReplicatedStorage:WaitForChild("Status")) :: any
 local StatusService = require(script.Parent:WaitForChild("RPG"):WaitForChild("StatusService")) :: any
@@ -48,12 +49,17 @@ local function vestir(player: Player, personagem: Model)
 	if not sessao or not sessao.pronto or player.Character ~= personagem then
 		return
 	end
-	local equipados = sessao.dados.equipados
+	local equipados = Inventario.ids(sessao.dados.equipados)
+	local function qualidade(espaco: string): number?
+		local pilha = sessao.dados.equipados[espaco]
+		return pilha and pilha.q
+	end
 	Articulacoes.articular(personagem)
 	Aparencia.ApplyEquipment(personagem, equipados)
 
 	local item = Itens.obter(equipados.MaoDireita)
 	local arma = if item and item.arma then equipados.MaoDireita else nil
+	personagem:SetAttribute("ArmaQualidade", if arma then qualidade("MaoDireita") else nil)
 	if personagem:GetAttribute("Arma") ~= arma then
 		-- Largou a arma ou pegou uma estando desarmado: sai do combate. Trocar uma pela outra não
 		if not arma or not personagem:GetAttribute("Arma") then
@@ -64,7 +70,9 @@ local function vestir(player: Player, personagem: Model)
 	end
 	-- O cliente monta o escudo no braço e o Combate usa os números dele
 	local escudo = Itens.obter(equipados.MaoEsquerda)
-	personagem:SetAttribute("Escudo", if escudo and escudo.escudo then equipados.MaoEsquerda else nil)
+	local temEscudo = escudo ~= nil and escudo.escudo ~= nil
+	personagem:SetAttribute("EscudoQualidade", if temEscudo then qualidade("MaoEsquerda") else nil)
+	personagem:SetAttribute("Escudo", if temEscudo then equipados.MaoEsquerda else nil)
 end
 
 -- Salva o estado mais recente; mudanças feitas durante a espera entram no save seguinte
@@ -94,12 +102,9 @@ local function publicar(player: Player, sessao: Sessao)
 end
 
 local function publicarEquipados(player: Player, sessao: Sessao)
-	local vestidos = {}
-	for _, id in sessao.dados.equipados do
-		table.insert(vestidos, Itens.obter(id))
-	end
+	local vestidos = Inventario.vestidos(sessao.dados.equipados)
 	Armadura.publicar(player, vestidos)
-	StatusService.SetBonus(player, Itens.somarBonus(sessao.dados.equipados), Itens.somarVida(sessao.dados.equipados))
+	StatusService.SetBonus(player, Itens.somarBonus(vestidos), Itens.somarVida(vestidos))
 	if player.Character then
 		task.spawn(vestir, player, player.Character)
 	end
@@ -128,12 +133,12 @@ local function conferirEquipados(player: Player)
 		return
 	end
 	local guardou = false
-	for espaco, id in table.clone(sessao.dados.equipados) do
-		if not podeUsar(player, id) then
+	for espaco, pilha in table.clone(sessao.dados.equipados) do
+		if not podeUsar(player, pilha.id) then
 			if not Inventario.desequipar(sessao.dados, espaco) then
 				-- Mochila cheia: fica guardado e volta quando houver lugar, na próxima entrada
 				sessao.dados.equipados[espaco] = nil
-				table.insert(sessao.dados.perdidos, { id = id, n = 1 })
+				table.insert(sessao.dados.perdidos, pilha)
 			end
 			guardou = true
 		end
@@ -150,14 +155,15 @@ StatusService.aoMudar(conferirEquipados)
 -- PARA OUTROS SCRIPTS (loot, loja, missões)
 --------------------------------------------------------------------------------
 
--- Devolve quantas unidades não couberam na mochila (0 = entrou tudo)
-function InventarioService.dar(player: Player, id: string, n: number?): number
+-- Devolve quantas unidades não couberam na mochila (0 = entrou tudo). Cada equipamento sai com uma qualidade
+-- sorteada; para escolher (prêmio, loja), passar "qualidade" de 0 a 100
+function InventarioService.dar(player: Player, id: string, n: number?, qualidade: number?): number
 	local sessao = sessaoPronta(player)
 	local quantidade = n or 1
 	if not sessao then
 		return quantidade
 	end
-	local resta = Inventario.adicionar(sessao.dados, id, quantidade)
+	local resta = Inventario.adicionar(sessao.dados, id, quantidade, if Qualidade.valida(qualidade) then qualidade else nil)
 	if resta < quantidade then
 		mudou(player, sessao)
 	end
@@ -177,7 +183,7 @@ end
 -- O que está vestido, por espaço ({ MaoEsquerda = "EscudoMadeira", ... }). Só para ler
 function InventarioService.equipados(player: Player): { [string]: string }?
 	local sessao = sessaoPronta(player)
-	return if sessao then sessao.dados.equipados else nil
+	return if sessao then Inventario.ids(sessao.dados.equipados) else nil
 end
 
 function InventarioService.contar(player: Player, id: string): number
@@ -249,7 +255,7 @@ function InventarioService.entrar(player: Player)
 		return -- saiu enquanto carregava
 	end
 	if ok then
-		sessao.dados = Inventario.sanear(salvo)
+		sessao.dados, sessao.sujo = Inventario.sanear(salvo)
 	else
 		warn(`[InventarioService] Inventário de {player.Name} não carregou: {salvo}`)
 	end
@@ -258,6 +264,7 @@ function InventarioService.entrar(player: Player)
 	publicar(player, sessao)
 	publicarEquipados(player, sessao)
 	conferirEquipados(player)
+	task.spawn(salvar, player, sessao)
 end
 
 local function salvarSaida(player: Player, sessao: Sessao)

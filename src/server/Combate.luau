@@ -32,7 +32,7 @@ end
 
 -- Números do escudo de quem apanha, ou nil. O Attribute vem do InventarioService (ou de quem monta o inimigo)
 local function escudoDe(alvo: Model): any
-	local item = Itens.obter(alvo:GetAttribute("Escudo"))
+	local item = Itens.naMao(alvo, "Escudo")
 	return item and item.escudo
 end
 
@@ -58,7 +58,7 @@ local function pagarBloqueio(jogador: Lutador.Quem?, alvo: Model, dano: number, 
 	if not jogador then
 		return true -- bonecos não têm SP
 	end
-	local custo = dano * CustosVigor.doBloqueio(Itens.obter(alvo:GetAttribute("Escudo"))) * Armadura.vezes(jogador, "bloqueio")
+	local custo = dano * CustosVigor.doBloqueio(Itens.naMao(alvo, "Escudo")) * Armadura.vezes(jogador, "bloqueio")
 	if Status.marco(jogador, "END", 50) then
 		custo *= Status.BLOQUEIO_BARATO
 	end
@@ -89,7 +89,7 @@ function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: 
 		local aguentou = pesado or pagarBloqueio(jogador, alvo, dano, atacante)
 		if not pesado then
 			local corpo = atacante and Lutador.corpo(atacante)
-			local atravessa = Status.marco(atacante, "INT", 30) and Status.magica(corpo and Itens.obter(corpo:GetAttribute("Arma")))
+			local atravessa = Status.marco(atacante, "INT", 30) and Status.magica(Itens.naMao(corpo, "Arma"))
 			local escudo = escudoDe(alvo)
 			dano *= 1 - (if escudo then escudo.segura else REDUCAO_BLOQUEIO) + (if atravessa then Status.BLOQUEIO_ATRAVESSA else 0)
 		end

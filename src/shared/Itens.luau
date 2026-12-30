@@ -9,6 +9,9 @@
 --   * escudo: um Model com a peça "Punho" (a almofada do braço). A origem é onde o antebraço encosta nas
 --     costas dele, a frente para -Z e o topo para +Y.
 -- O desenho do item no menu é o próprio modelo em 3D: não precisa de ícone.
+-- Os números daqui são os de um item de qualidade neutra; cada exemplar tem a sua (Qualidade).
+
+local Qualidade = require(script.Parent:WaitForChild("Qualidade")) :: any
 
 export type Espaco = {
 	id: string,
@@ -45,7 +48,8 @@ export type Item = {
 	cobre: { string }?, -- partes do visual que somem com ele: "Hair" e "Boots"
 	vista: Vector3?, -- de que lado o menu mostra o modelo; nil = de frente, um pouco de cima
 	fora: boolean?, -- guardado para depois: para o jogo é como se não existisse. Tirar a linha traz de volta
-	pilha: number?, -- quantos cabem em um espaço da mochila (nil = 1)
+	pilha: number?, -- quantos cabem em um espaço da mochila (nil = 1); o que se equipa nunca empilha
+	qualidade: number?, -- só no que vem do Itens.obter com qualidade, nunca no catálogo
 }
 
 local Itens = {}
@@ -862,8 +866,45 @@ Itens.KIT_NOVOS = table.freeze({
 	"EscudoMadeira", "EscudoCavaleiro", "EscudoGuardaReal",
 })
 
-function Itens.obter(id: any): Item?
-	return if type(id) == "string" then LISTA[id] else nil
+local comQualidade: { [string]: { [number]: Item } } = {}
+
+-- O item do catálogo ou, com "qualidade", os números daquele exemplar. Só para ler
+function Itens.obter(id: any, qualidade: any?): Item?
+	local item = if type(id) == "string" then LISTA[id] else nil
+	if not item or type(qualidade) ~= "number" then
+		return item
+	end
+	local prontos = comQualidade[id] or {}
+	comQualidade[id] = prontos
+	prontos[qualidade] = prontos[qualidade] or Qualidade.aplicar(item, qualidade)
+	return prontos[qualidade]
+end
+
+-- O que está em uma das mãos de quem luta, "Arma" ou "Escudo": o Attribute com o id e o da qualidade, que o
+-- InventarioService publica no personagem. Um inimigo sem qualidade usa os números do catálogo
+function Itens.naMao(personagem: Instance?, mao: string): Item?
+	return if personagem then Itens.obter(personagem:GetAttribute(mao), personagem:GetAttribute(mao .. "Qualidade")) else nil
+end
+
+-- Só o que se equipa tem qualidade; o resto (materiais, por exemplo) é tudo igual e empilha
+function Itens.temQualidade(id: string): boolean
+	local item = LISTA[id]
+	return item ~= nil and item.espaco ~= nil
+end
+
+-- Para comandos de teste: acha pelo id ou pelo nome, sem ligar para acentos e maiúsculas
+function Itens.procurar(nome: string): string?
+	local buscado = Itens.semAcento(nome)
+	for id, item in LISTA do
+		if string.lower(id) == buscado or Itens.semAcento(item.nome) == buscado then
+			return id
+		end
+	end
+	return nil
+end
+
+function Itens.semAcento(texto: string): string
+	return string.lower((string.gsub(utf8.nfdnormalize(texto), "[\204\205][\128-\191]", "")))
 end
 
 function Itens.nomeDoEspaco(id: string): string
@@ -881,26 +922,24 @@ function Itens.cor(id: string): Color3
 	return (raridade or Itens.RARIDADES.Comum).cor
 end
 
--- Soma dos bônus de tudo que está equipado
-function Itens.somarBonus(equipados: { [string]: string }): { [string]: number }
+-- Soma dos bônus de uma lista de itens (Inventario.vestidos)
+function Itens.somarBonus(vestidos: { Item }): { [string]: number }
 	local soma: { [string]: number } = {}
-	for _, id in equipados do
-		local item = LISTA[id]
-		for nome, valor in (item and item.bonus or {}) :: { [string]: number } do
+	for _, item in vestidos do
+		for nome, valor in (item.bonus or {}) :: { [string]: number } do
 			soma[nome] = (soma[nome] or 0) + valor
 		end
 	end
 	return soma
 end
 
--- Vida máxima que a armadura vestida soma
-function Itens.somarVida(equipados: { [string]: string }): number
+-- Vida máxima que a armadura vestida soma, em pontos inteiros
+function Itens.somarVida(vestidos: { Item }): number
 	local soma = 0
-	for _, id in equipados do
-		local item = LISTA[id]
-		soma += item and item.vida or 0
+	for _, item in vestidos do
+		soma += item.vida or 0
 	end
-	return soma
+	return math.round(soma)
 end
 
 return Itens

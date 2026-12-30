@@ -6,6 +6,8 @@
 -- O peso de um escudo entra na mesma soma: é o campo "efeitos" do item, com estes mesmos nomes.
 -- O InventarioService publica o total nos Attributes do Player; um inimigo com armadura recebe os mesmos no Model.
 
+local Qualidade = require(script.Parent:WaitForChild("Qualidade")) :: any
+
 export type Efeitos = { [string]: number }
 export type Classe = { nome: string, efeitos: Efeitos }
 
@@ -37,14 +39,14 @@ Armadura.EFEITOS = table.freeze({
 
 local PREFIXO = "Armadura_"
 
--- O que uma peça sozinha dá, pela classe ou pelos "efeitos" próprios
+-- O que uma peça sozinha dá, pela classe (com a qualidade dela) ou pelos "efeitos" próprios
 function Armadura.daPeca(item: any): Efeitos
 	local soma: Efeitos = {}
 	local classe = item and item.classe and Armadura.CLASSES[item.classe]
 	local parte = item and Armadura.PARTES[item.espaco]
 	if classe and parte then
 		for id, valor in classe.efeitos do
-			soma[id] = valor * parte
+			soma[id] = valor * parte + Qualidade.daArmadura(id, valor, parte, item.qualidade)
 		end
 	end
 	for id, valor in item and item.efeitos or {} do
@@ -53,7 +55,7 @@ function Armadura.daPeca(item: any): Efeitos
 	return soma
 end
 
--- Grava o total das peças em quem luta. "itens" = lista de itens do catálogo; {} tira tudo
+-- Grava o total das peças em quem luta. "itens" = lista de itens (Itens.obter); {} tira tudo
 function Armadura.publicar(quem: Instance, itens: { any })
 	local soma: Efeitos = {}
 	for _, item in itens do

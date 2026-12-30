@@ -157,9 +157,9 @@ function Ataques.acertar(jogador: Quem, personagem: Model, tocado: any, ponto: a
 
 	andamento.atingidos[alvo] = true
 	local vezes = 1 + ((golpe.cargaDano or 1) - 1) * andamento.carga
-	local arma = Itens.obter(personagem:GetAttribute("Arma"))
+	local arma = Itens.naMao(personagem, "Arma")
 	if not arma and golpe.bate then
-		local escudo = Itens.obter(personagem:GetAttribute("Escudo"))
+		local escudo = Itens.naMao(personagem, "Escudo")
 		arma = escudo and escudo.escudo -- só com o escudo, a arma é ele
 	end
 	vezes *= Status.dano(jogador, arma, golpe.pesado)

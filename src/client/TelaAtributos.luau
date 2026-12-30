@@ -86,7 +86,7 @@ local function mostrar()
 	detalhe.pontos.Text = if sobra == 1 then "1 ponto" else `{sobra} pontos`
 	detalhe.pontos.TextColor3 = if sobra > 0 then EstiloMenu.LUZ else EstiloMenu.APAGADO
 
-	local bonus = Itens.somarBonus(TelaInventario.equipados())
+	local bonus = Itens.somarBonus(TelaInventario.vestidos())
 	for _, linha in linhas do
 		local nome = linha.nome
 		local mais = previa[nome] or 0
