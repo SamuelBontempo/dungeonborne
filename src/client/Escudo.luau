@@ -25,9 +25,10 @@ local ABRE_BRACO, MENOS_ATRAS = 7, 0.45 -- graus, e parte do balanço para trás
 local SOLTO = 0.22 -- parte do movimento do braço esquerdo que passa em combate
 local NO_GOLPE = 0.7 -- e nos golpes só da espada: o escudo abre para trás e a lâmina passa livre na frente do corpo
 local CEDE_BRACO, CEDE_LADO = 0.4, 0.3 -- graus que o braço sai por grau da lâmina
+local ACIMA_DO_CHAO = 0.05 -- studs, da ponta dele ao chão
 local TORCIDO = -29 -- giro do tronco em guarda; o que passa disso leva o escudo junto
-local CAMPOS = { "armXL", "armYL", "armZL", "puxaL", "escudoX", "escudoY", "escudoZ" }
-local DO_BRACO = { "armXL", "armYL", "armZL", "puxaL" }
+local CAMPOS = { "armXL", "armYL", "armZL", "puxaL", "elbowL", "cotL", "escudoX", "escudoY", "escudoZ" }
+local DO_BRACO = { "armXL", "armYL", "armZL", "puxaL", "elbowL", "cotL" }
 
 type Pose = { [string]: number }
 type Estado = {
@@ -48,6 +49,7 @@ type Estado = {
 	fundo: number, -- quanto as costas são grossas
 	medidoEm: number,
 	abre: number, -- a ponta batendo atrás na corrida
+	altura: number, -- da origem dele até a ponta de baixo
 	mira: CFrame, -- para onde o escudo olha, no espaço do personagem
 }
 
@@ -76,6 +78,14 @@ local function vestir(personagem: Model, estado: Estado, id: string?)
 	if not modelo or not punho then
 		return
 	end
+	estado.altura = 0
+	for _, peca in modelo:GetChildren() do
+		if peca:IsA("BasePart") then
+			local cf, meio = peca.CFrame, peca.Size / 2
+			estado.altura = math.max(estado.altura, -cf.Position.Y + math.abs(cf.RightVector.Y) * meio.X
+				+ math.abs(cf.UpVector.Y) * meio.Y + math.abs(cf.LookVector.Y) * meio.Z)
+		end
+	end
 	modelo.Name = Porte.NomeEscudo
 	local junta = Instance.new("Motor6D")
 	junta.Name = JUNTA
@@ -100,7 +110,7 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 		estado = {
 			saque = if Saque.sacada(personagem) then 1 else 0, cansaco = 0, golpeia = 0, proprio = 0, soco = 0,
 			aberto = 0, fora = 0, fundo = 0.6, medidoEm = 0,
-			alvo = table.clone(Poses.GUARDA), alvoAntes = table.clone(Poses.GUARDA), dtAlvo = 1 / 60, abre = 0, mira = CFrame.identity,
+			alvo = table.clone(Poses.GUARDA), alvoAntes = table.clone(Poses.GUARDA), dtAlvo = 1 / 60, abre = 0, altura = 0, mira = CFrame.identity,
 		} :: Estado
 		estados[personagem] = estado
 	end
@@ -136,7 +146,7 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 		liga("proprio", false, 13)
 	end
 	liga("golpeia", instante ~= nil and golpe.dano > 0 and not quadro and instante < golpe.solta, 16)
-	liga("soco", instante ~= nil and golpe.punho == "Left Arm" and instante < golpe.encadeia, 26)
+	liga("soco", instante ~= nil and golpe.punho == "Left Forearm" and instante < golpe.encadeia, 26)
 	liga("aberto", nome == "Quebrada" and (instante :: number) < 0.55, 16)
 	liga("fora", nome == "Tranco", 18)
 	estado.cansaco = Ofegante.respiro(personagem)
@@ -163,6 +173,7 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 	alvo.armXL += (pose.armXL - alvo.armXL) * acompanha
 	alvo.armYL += (pose.armYL - alvo.armYL) * acompanha
 	alvo.armZL += (pose.armZL - alvo.armZL) * acompanha
+	alvo.elbowL += (pose.elbowL - alvo.elbowL) * acompanha * 0.5
 	-- Com a lâmina recolhida na esquerda, o escudo sai da frente dela
 	local cede = math.clamp(lado - 40, 0, 60) * estado.golpeia
 	alvo.armXL -= cede * CEDE_BRACO
@@ -177,7 +188,8 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 		end
 	end
 	-- Golpe segurado: o escudo cede e a parte de cima vem para trás
-	alvo.armXL -= impacto * 9
+	alvo.armXL -= impacto * 5
+	alvo.elbowL += impacto * 22
 	alvo.escudoX += impacto * 13
 	-- Ferido, ele pesa
 	local ferido = Ferido.peso(personagem)
@@ -209,9 +221,10 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 	estado.mira = CFrame.fromEulerAnglesYXZ(math.rad(x), math.rad(y), math.rad(z))
 end
 
--- Encaixa o escudo. "braco" (esquerdo) e "tronco" = posições no espaço do personagem, com a pose do quadro.
+-- Encaixa o escudo. "braco" (antebraço esquerdo) e "tronco" = posições no espaço do personagem, com a pose do quadro;
+-- "chao" = altura do chão ali, se o corpo está apoiado nele.
 -- Devolve onde ele está quando vai nas costas, para o rolamento
-function Escudo.posicionar(personagem: Model, braco: CFrame, tronco: CFrame): CFrame?
+function Escudo.posicionar(personagem: Model, braco: CFrame, tronco: CFrame, chao: number?): CFrame?
 	local estado = estados[personagem]
 	if not estado or not estado.junta then
 		return nil
@@ -224,6 +237,11 @@ function Escudo.posicionar(personagem: Model, braco: CFrame, tronco: CFrame): CF
 	end
 	local daMao = braco.Rotation:Inverse() * estado.mira
 	local noBraco = braco * Porte.noBraco(daMao:Lerp(Porte.DESCANSO, estado.cansaco))
+	if chao then
+		-- Com o corpo muito baixo a ponta bateria no chão: ele sobe no braço
+		local falta = chao + ACIMA_DO_CHAO - (noBraco * Vector3.new(0, -estado.altura, 0)).Y
+		noBraco += Vector3.new(0, (falta + math.sqrt(falta * falta + 0.01)) / 2, 0)
+	end
 	-- Primeiro desencosta das costas, depois já é da mão
 	local passou = suave(NAS_COSTAS, SOLTA_COSTAS, k)
 	local volta = VOLTA * math.sin(math.pi * passou) -- contorna o ombro em vez de cortar caminho pelo corpo

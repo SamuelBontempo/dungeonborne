@@ -10,13 +10,14 @@ local PosesEspada = {}
 
 -- Em guarda: perna esquerda na frente, corpo de perfil, olhar e ponta da espada no adversário
 local GUARDA: Pose = {
-	x = 0, hop = 0.07, crouch = 0.07, plan = 0, bodyY = 0,
+	x = 0, hop = 0, crouch = 0.05, plan = 0, bodyY = 0,
 	pitch = -5, yaw = -14, roll = 0,
 	chestX = -3, chestY = -10, chestZ = 0,
 	headX = 6, headY = 22, headZ = 0,
 	legXR = -20, legXL = 20, legZR = 7, legZL = 5, liftR = 0, liftL = 0, footR = 0, footL = 0,
 	armXR = 38, armYR = 10, armZR = 10,
 	armXL = 42, armYL = -22, armZL = 14,
+	elbowR = 78, cotR = 14, elbowL = 82, cotL = 16, -- cotovelos
 	laminaX = 42, laminaY = 14,
 	puxaR = 0, puxaL = 0, -- braço recuado pelo ombro: só o combate desarmado usa (PosesPunhos)
 }
@@ -27,11 +28,12 @@ PosesEspada.BLOQUEIO_CIMA = {
 	chestX = -4, chestY = -2, chestZ = 0, headZ = 0,
 	armXR = 84, armYR = 18, armZR = 0,
 	armXL = 90, armYL = -20, armZL = 0,
+	elbowR = 58, cotR = 24, elbowL = 52, cotL = 20,
 	laminaX = 12, laminaY = 66,
 } :: Pose
 -- Só parado: andando, as pernas continuam no passo
 PosesEspada.BLOQUEIO_BASE = {
-	hop = 0.09, crouch = 0.13, pitch = -7, yaw = -6, roll = 0,
+	hop = 0, crouch = 0.12, pitch = -7, yaw = -6, roll = 0,
 	legXR = -27, legXL = 25, legZR = 9, legZL = 7,
 } :: Pose
 
@@ -49,17 +51,17 @@ PosesEspada.PASSO_TRAS = {
 	{ t = 0.2, pose = guardaCom({ -- a perna da frente empurra, a de trás busca o chão
 		hop = 0.3, crouch = 0, pitch = 5, chestX = -7, headX = 4,
 		legXL = 36, legXR = -40, liftR = 0.12, legZR = 6, legZL = 4,
-		armXR = 60, armYR = 8, armXL = 72, armYL = -12, armZL = 8, laminaX = 26, laminaY = 8,
+		armXR = 60, armYR = 8, elbowR = 52, armXL = 72, armYL = -12, armZL = 8, elbowL = 36, laminaX = 26, laminaY = 8,
 	}) },
 	{ t = 0.46, pose = guardaCom({ -- no ar, recolhendo a perna da frente
 		hop = 0.34, crouch = 0.02, pitch = 2, chestX = -7, headX = 6,
 		legXL = 14, legXR = -26, liftL = 0.3,
-		armXR = 54, armXL = 58, armZL = 18, laminaX = 32, laminaY = 11,
+		armXR = 54, elbowR = 60, armXL = 58, armZL = 18, elbowL = 48, laminaX = 32, laminaY = 11,
 	}) },
 	{ t = 0.72, pose = guardaCom({ -- aterrissa na perna de trás e afunda
 		crouch = 0.2, pitch = -15, chestX = -6, headX = 17,
 		legXL = 24, legXR = -33, legZR = 10, legZL = 7,
-		armXR = 28, armZR = 16, armXL = 24, armZL = 34, armYL = -10, laminaX = 30, laminaY = 16,
+		armXR = 28, armZR = 16, armXL = 24, armZL = 34, armYL = -10, elbowL = 52, laminaX = 30, laminaY = 16,
 	}) },
 	{ t = 1, pose = GUARDA },
 } :: Lista
@@ -69,12 +71,12 @@ PosesEspada.PASSO_FRENTE = {
 	{ t = 0.2, pose = guardaCom({ -- perna de trás empurra, a da frente é lançada
 		hop = 0.16, crouch = 0.02, pitch = -17, chestX = -6, headX = 19, chestY = -16, headY = 27,
 		legXL = 42, legXR = -44, liftL = 0.28,
-		armXR = 8, armYR = 0, armZR = 16, armXL = 58, armYL = -14, armZL = 10, laminaX = 12, laminaY = 6,
+		armXR = 8, armYR = 0, armZR = 16, elbowR = 84, armXL = 58, armYL = -14, armZL = 10, elbowL = 56, laminaX = 12, laminaY = 6,
 	}) },
 	{ t = 0.46, pose = guardaCom({ -- desliza baixo e comprido
 		hop = 0.1, crouch = 0.05, pitch = -16, chestX = -6, headX = 18, chestY = -14, headY = 26,
 		legXL = 46, legXR = -42, liftL = 0.12,
-		armXR = 12, armYR = 2, armZR = 15, armXL = 48, armYL = -14, armZL = 16, laminaX = 16, laminaY = 8,
+		armXR = 12, armYR = 2, armZR = 15, elbowR = 82, armXL = 48, armYL = -14, armZL = 16, laminaX = 16, laminaY = 8,
 	}) },
 	{ t = 0.72, pose = guardaCom({ -- planta o pé da frente e a espada volta a subir
 		crouch = 0.19, pitch = -13, chestX = -5, headX = 15,

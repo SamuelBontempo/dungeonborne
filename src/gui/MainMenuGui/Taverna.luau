@@ -452,10 +452,12 @@ function Taverna:_animarHeroi(t: number, dt: number)
 		* CFrame.new(0, respiro * 0.025 + arco * 0.7, 0)
 		* CFrame.Angles(0, self.giro, 0)
 	self:girarJunta("Neck", respiro * 0.02, math.sin(t * 0.5) * 0.12, 0)
-	self:girarJunta("Left Shoulder", arco * 0.3, 0, -0.08 - respiro * 0.02 - arco * 0.9)
-	self:girarJunta("Right Shoulder", arco * 0.3, 0, 0.08 + respiro * 0.02 + arco * 0.9)
-	self:girarJunta("Left Hip", -arco * 0.35, 0, -0.04)
-	self:girarJunta("Right Hip", arco * 0.35, 0, 0.04)
+	self:girarJunta("Left Shoulder", arco * 0.3 - 0.08, 0, -0.08 - respiro * 0.02 - arco * 0.9)
+	self:girarJunta("Right Shoulder", arco * 0.3 - 0.08, 0, 0.08 + respiro * 0.02 + arco * 0.9)
+	self:girarJunta("Left Hip", 0.05 - arco * 0.2, 0, -0.04)
+	self:girarJunta("Right Hip", arco * 0.75, 0, 0.04)
+	self:dobrar("Left", 0.28 + respiro * 0.02 + arco * 0.5, 0.1 + arco * 0.6)
+	self:dobrar("Right", 0.28 + respiro * 0.02 + arco * 0.5, arco * 1.1)
 end
 
 --------------------------------------------------------------------------------

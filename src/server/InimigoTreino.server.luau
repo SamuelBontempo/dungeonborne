@@ -14,6 +14,7 @@ local BarraVida = require(script.Parent:WaitForChild("BarraVida")) :: any
 local Inimigo = require(script.Parent:WaitForChild("Inimigo")) :: any
 local Lutador = require(script.Parent:WaitForChild("Lutador"))
 local VigorService = require(script.Parent:WaitForChild("VigorService")) :: any
+local Articulacoes = require(ReplicatedStorage:WaitForChild("Articulacoes")) :: any
 local Aparencia = require(ReplicatedStorage:WaitForChild("CharacterAppearanceModule")) :: any
 local CatalogoAparencia = require(ReplicatedStorage:WaitForChild("CatalogoAparencia")) :: any
 
@@ -37,6 +38,7 @@ local function montar(lugar: CFrame): (Model?, Humanoid?, BasePart?, AlignOrient
 		return nil
 	end
 	personagem.Name = NOME
+	Articulacoes.articular(personagem)
 	personagem.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	Aparencia.ApplyAppearance(personagem, CatalogoAparencia.paraAparencia(CatalogoAparencia.sanear(VISUAL)))
 	humanoid.DisplayName = NOME

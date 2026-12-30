@@ -8,7 +8,11 @@ local Rosto = require(ReplicatedStorage:WaitForChild("Rosto")) :: any
 
 local CHAMA_CLARA = Color3.fromHex("FFAE42")
 local CHAMA_ESCURA = Color3.fromHex("E2431B")
-local JUNTAS = { "Neck", "Left Shoulder", "Right Shoulder", "Left Hip", "Right Hip" }
+local JUNTAS = {
+	"Neck", "Left Shoulder", "Right Shoulder", "Left Hip", "Right Hip",
+	"Left Elbow", "Right Elbow", "Left Knee", "Right Knee",
+	"Left Forearm", "Right Forearm", "Left Shin", "Right Shin",
+}
 
 type Fogo = {
 	cubos: { Part },
@@ -141,11 +145,10 @@ function Cena:copiarHeroi(personagem: Model, base: CFrame): boolean
 	self.heroiBase = base
 	self.heroiTorso = torso
 	self.heroiJuntas = {}
-	for _, nome in JUNTAS do
-		local junta = torso:FindFirstChild(nome)
-		if junta and junta:IsA("Motor6D") then
+	for _, junta in copia:GetDescendants() do
+		if junta:IsA("Motor6D") and table.find(JUNTAS, junta.Name) then
 			junta.Transform = CFrame.identity
-			self.heroiJuntas[nome] = { junta = junta, c0 = junta.C0 }
+			self.heroiJuntas[junta.Name] = { junta = junta, c0 = junta.C0 }
 		end
 	end
 	return true
@@ -158,6 +161,14 @@ function Cena:girarJunta(nome: string, rx: number, ry: number, rz: number)
 		local c0: CFrame = dados.c0
 		dados.junta.C0 = CFrame.new(c0.Position) * CFrame.Angles(rx, ry, rz) * c0.Rotation
 	end
+end
+
+-- Dobra um cotovelo (para a frente) ou um joelho (para trás). O do meio gira metade e a peça de baixo, o resto
+function Cena:dobrar(lado: string, cotovelo: number, joelho: number)
+	self:girarJunta(lado .. " Elbow", cotovelo / 2, 0, 0)
+	self:girarJunta(lado .. " Forearm", cotovelo / 2, 0, 0)
+	self:girarJunta(lado .. " Knee", -joelho / 2, 0, 0)
+	self:girarJunta(lado .. " Shin", -joelho / 2, 0, 0)
 end
 
 -- O herói pisca

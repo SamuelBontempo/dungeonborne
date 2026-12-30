@@ -8,7 +8,9 @@
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
 
+local Articulacoes = require(ReplicatedStorage:WaitForChild("Articulacoes")) :: any
 local CharacterAppearanceModule = require(ReplicatedStorage:WaitForChild("CharacterAppearanceModule")) :: any
 local CatalogoAparencia = require(ReplicatedStorage:WaitForChild("CatalogoAparencia")) :: any
 local AparenciaStore = require(script.Parent:WaitForChild("AparenciaStore")) :: any
@@ -16,6 +18,12 @@ local AparenciaStore = require(script.Parent:WaitForChild("AparenciaStore")) :: 
 local REQUIRED_PARTS = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
 local INTERVALO_TROCA = 0.5 -- segundos entre dois pedidos do mesmo jogador
 local INTERVALO_SAVE = 8 -- segundos entre dois saves do mesmo jogador
+
+-- Cotovelos e joelhos entram no modelo de onde todos nascem
+local modeloInicial = StarterPlayer:FindFirstChild("StarterCharacter")
+if modeloInicial and modeloInicial:IsA("Model") then
+	Articulacoes.articular(modeloInicial)
+end
 
 type Sessao = {
 	visual: { [string]: string },
@@ -45,6 +53,7 @@ local function vestir(player: Player, character: Model)
 	if not waitForRigParts(character) then
 		return
 	end
+	Articulacoes.articular(character) -- só quem nasceu antes de o modelo ser dividido ainda precisa
 	local sessao = sessoes[player]
 	if sessao and player.Character == character then
 		CharacterAppearanceModule.ApplyAppearance(character, CatalogoAparencia.paraAparencia(sessao.visual))

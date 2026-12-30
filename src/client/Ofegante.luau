@@ -71,6 +71,7 @@ function Ofegante.aplicar(personagem: Model, pose: Pose, lamina: CFrame?, andand
 		legXR = -9, legXL = 15, legZR = 8, legZL = 8, liftR = 0, liftL = 0, footR = 0, footL = 0,
 		armXR = 44 - 5 * ar, armYR = 0, armZR = 7 + 2.5 * ar,
 		armXL = 44 - 5 * ar, armYL = 0, armZL = 7 + 2.5 * ar,
+		elbowR = 26 + 7 * ar, elbowL = 26 + 7 * ar, cotR = 44, cotL = 44,
 		puxaR = 0, puxaL = 0,
 	}
 	-- Andando: as pernas são as do passo; o resto pende para a frente
@@ -80,6 +81,7 @@ function Ofegante.aplicar(personagem: Model, pose: Pose, lamina: CFrame?, andand
 		headX = 7 + 5 * atraso, headY = pose.headY * 0.6,
 		armXR = 24 + pose.armXR * 0.35 - 3 * ar, armYR = 0, armZR = 6 + 2 * ar,
 		armXL = 24 + pose.armXL * 0.35 - 3 * ar, armYL = 0, armZL = 6 + 2 * ar,
+		elbowR = 24 + 4 * ar, elbowL = 24 + 4 * ar, cotR = 12, cotL = 12,
 		puxaR = 0, puxaL = 0,
 	}
 	for campo, valor in parado do

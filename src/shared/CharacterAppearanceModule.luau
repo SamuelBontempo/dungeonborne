@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Articulacoes = require(ReplicatedStorage:WaitForChild("Articulacoes")) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local CustomizationAssets = ReplicatedStorage:WaitForChild("CustomizationAssets") :: Folder
 
@@ -136,10 +137,9 @@ local function resetCategoryLimbs(character: Model, folderName: string)
 	end
 	local skinColor, skinMaterial = getBaseSkinStyle(character)
 	for _, limbName in limbs do
-		local limb = character:FindFirstChild(limbName)
-		if limb and limb:IsA("BasePart") then
-			limb.Color = skinColor
-			limb.Material = skinMaterial
+		for _, part in Articulacoes.pecas(character, limbName) do
+			part.Color = skinColor
+			part.Material = skinMaterial
 		end
 	end
 end
@@ -177,9 +177,8 @@ local FACE_SKIN_DETAILS = { "Nose", "Lip_Shade", "Blush", "Freckle" }
 function CharacterAppearanceModule.SetSkinColor(character: Model, color: Color3)
 	character:SetAttribute(ATTR_BASE_SKIN_COLOR, color)
 	for _, limbName in SKIN_LIMBS do
-		local limb = character:FindFirstChild(limbName)
-		if limb and limb:IsA("BasePart") then
-			limb.Color = color
+		for _, part in Articulacoes.pecas(character, limbName) do
+			part.Color = color
 		end
 	end
 end
@@ -298,8 +297,7 @@ end
 
 local function applyLimbStyles(character: Model, stylesFolder: Folder)
 	for _, styleEntry in stylesFolder:GetChildren() do
-		local limb = character:FindFirstChild(styleEntry.Name)
-		if limb and limb:IsA("BasePart") then
+		for _, limb in Articulacoes.pecas(character, styleEntry.Name) do
 			local colorAttr = styleEntry:GetAttribute("Color")
 			if typeof(colorAttr) == "Color3" then
 				limb.Color = colorAttr
@@ -364,9 +362,19 @@ local function attachPartToLimb(
 
 	tagInstance(clone, folderName, itemName)
 
-	local outfitFolder = getOrCreateOutfitFolder(targetLimb)
-	weldTo(targetLimb, clone, relCF)
-	clone.Parent = outfitFolder
+	-- A peça é desenhada para o membro inteiro: com cotovelo e joelho ela vai para o lado certo da dobra, ou é cortada
+	local pieces = Articulacoes.encaixar(targetLimb.Parent :: Instance, targetLimb.Name, sourcePart, relCF)
+	for i, piece in pieces do
+		local copy: any = if i == #pieces then clone else clone:Clone()
+		if piece.tamanho then
+			copy.Size = piece.tamanho
+		end
+		if piece.cilindro then
+			copy.Shape = Enum.PartType.Cylinder
+		end
+		weldTo(piece.peca, copy, piece.cf)
+		copy.Parent = getOrCreateOutfitFolder(piece.peca)
+	end
 end
 
 local function applySingleInstance(

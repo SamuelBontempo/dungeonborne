@@ -6,6 +6,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Articulacoes = require(ReplicatedStorage:WaitForChild("Articulacoes")) :: any
 local Aparencia = require(ReplicatedStorage:WaitForChild("CharacterAppearanceModule")) :: any
 local Boneco = require(ReplicatedStorage:WaitForChild("Boneco")) :: any
 local Catalogo = require(ReplicatedStorage:WaitForChild("CatalogoAparencia")) :: any
@@ -17,7 +18,7 @@ local DISTANCIA = 14.6
 local ALTURA_CAMERA = 1.6
 local GIRO_INICIAL = 0.4
 -- Mão direita do boneco, com a ponta da arma para a frente, para fora e para baixo
-local PUNHO = CFrame.new(1.5, -0.72, 0) * CFrame.Angles(0, 0.1, 0) * CFrame.Angles(math.rad(-135), 0, 0)
+local PUNHO = Articulacoes.MAO * CFrame.Angles(0, 0.1, 0) * CFrame.Angles(math.rad(-135), 0, 0)
 
 local Porte = require(script.Parent:WaitForChild("Porte")) :: any
 
@@ -81,10 +82,11 @@ local function porArma(boneco: Model, id: string?)
 	local item = Itens.obter(id)
 	local pasta = ReplicatedStorage:FindFirstChild("Equipamentos")
 	local modelo = item and item.arma and pasta and pasta:FindFirstChild(item.modelo)
+	local mao = boneco:FindFirstChild("Right Forearm") :: BasePart
 	for _, peca in if modelo then modelo:GetChildren() else {} do
 		if peca:IsA("BasePart") then
 			local copia = peca:Clone()
-			copia.CFrame = PUNHO * peca.CFrame
+			copia.CFrame = mao.CFrame * PUNHO * peca.CFrame
 			copia.Parent = boneco
 		end
 	end
@@ -108,6 +110,7 @@ function Retrato.vestir(self: any, equipados: { [string]: string })
 		return HttpService:JSONDecode(salvo :: any)
 	end)
 	local boneco = Boneco.novo()
+	Boneco.aVontade(boneco)
 	Aparencia.ApplyAppearance(boneco, Catalogo.paraAparencia(Catalogo.sanear(if ok then visual else nil)))
 	Aparencia.ApplyEquipment(boneco, equipados)
 	porArma(boneco, equipados.MaoDireita)
