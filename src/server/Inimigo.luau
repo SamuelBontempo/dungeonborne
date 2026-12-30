@@ -60,7 +60,7 @@ function Inimigo.novo(personagem: Model, humanoid: Humanoid, root: BasePart, gir
 		plano = "roda", planoAte = 0, combo = 0, lado = 1,
 		guardaAte = 0, velocidade = ANDAR,
 		visto = nil :: any, vistoEm = 0, reagiu = true, reflexo = 0.25, castigou = nil :: any,
-		atingido = 0, quebrado = 0, bravoAte = 0, escapar = false, prontoEm = 0,
+		atingido = 0, quebrado = 0, empurrado = 0, bravoAte = 0, escapar = false, prontoEm = 0,
 	}, Inimigo)
 	return self
 end
@@ -106,6 +106,9 @@ function Inimigo.componentes(self: any, dir: Vector3): (number, number)
 end
 
 function Inimigo.atacar(self: any, id: string, combo: number, dir: Vector3?, segura: number?): boolean
+	if self.personagem:GetAttribute("Escudo") ~= nil and Golpes[id].comEscudo then
+		id = Golpes[id].comEscudo
+	end
 	local para: Vector3 = dir or self.olhar
 	local frente, lado = self:componentes(para)
 	if not Ataques.comecar(self.personagem, self.personagem, id, math.clamp(frente, -1, 1), math.clamp(lado, -1, 1)) then
@@ -174,6 +177,13 @@ function Inimigo.sentir(self: any, agora: number)
 	local personagem = self.personagem
 	local quebrado = personagem:GetAttribute("DefesaQuebrada") or 0
 	local atingido = personagem:GetAttribute("Atingido") or 0
+	local empurrado = personagem:GetAttribute("Empurrado") or 0
+	if empurrado ~= self.empurrado and not self.passada then -- segurou, mas foi jogado para trás
+		self.golpe = nil
+		self.empurrao = { inicio = agora, dir = personagem:GetAttribute("AtingidoDe"), segurou = true,
+			golpe = Impulso.empurrao(personagem:GetAttribute("Empurrao")) }
+	end
+	self.empurrado = empurrado
 	if atingido == self.atingido and quebrado == self.quebrado then
 		return
 	end
@@ -183,7 +193,10 @@ function Inimigo.sentir(self: any, agora: number)
 	self.golpe = nil
 	if not self.passada then
 		local para = personagem:GetAttribute("AtingidoDe")
-		self.empurrao = { inicio = agora, dir = if typeof(para) == "Vector3" then para else -self.olhar }
+		self.empurrao = {
+			inicio = agora, dir = if typeof(para) == "Vector3" then para else -self.olhar,
+			golpe = Impulso.empurrao(personagem:GetAttribute("Empurrao")),
+		}
 	end
 	self.escapar = math.random() < ESCAPA
 	self:planejar("roda", 0.15)
@@ -418,8 +431,11 @@ function Inimigo.quadro(self: any, dt: number)
 	-- Cambaleando: é empurrado e não decide nada
 	local empurrao = self.empurrao
 	local preso = Andamentos.trancado(personagem) and Andamentos.ateDefender(personagem) > 0
-	if personagem:GetAttribute("Atordoado") == true or preso then
-		local v = if empurrao then Impulso.golpe(Golpes.Tranco, agora - empurrao.inicio, 0, 1) else 0
+	if empurrao and empurrao.segurou and agora - empurrao.inicio >= empurrao.golpe.avanco[2] then
+		empurrao, self.empurrao = nil, nil
+	end
+	if personagem:GetAttribute("Atordoado") == true or preso or (empurrao and empurrao.segurou) then
+		local v = if empurrao then Impulso.golpe(empurrao.golpe, agora - empurrao.inicio, 0, 1) else 0
 		if self.passada then
 			self:continuarPasso(self.passada, agora, dt)
 		else

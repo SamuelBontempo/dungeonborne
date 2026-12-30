@@ -43,12 +43,47 @@ local APOIO = Vector3.new(0, -0.45, 0) -- onde ele se prende no antebraço
 local FOLGA = 0.3 -- da pele às costas do escudo: cabe a manopla e a ombreira
 
 -- Lugar do escudo no espaço do braço esquerdo, olhando para "direcao". Ele encosta no lado de fora do braço
--- qualquer que seja a direção, então nunca o atravessa. "sobe" = studs que ele desliza para o ombro
-function Porte.noBraco(direcao: CFrame?, sobe: number?): CFrame
-	local giro = (direcao or Porte.DESCANSO).Rotation
+-- qualquer que seja a direção, então nunca o atravessa
+function Porte.noBraco(direcao: CFrame): CFrame
+	local giro = direcao.Rotation
 	local frente = giro.LookVector
 	local fora = 0.5 * (math.abs(frente.X) + math.abs(frente.Z)) + 0.55 * math.max(-frente.Y, 0)
-	return CFrame.new(APOIO + Vector3.new(0, sobe or 0, 0) + frente * (fora + FOLGA)) * giro
+	return CFrame.new(APOIO + frente * (fora + FOLGA)) * giro
+end
+
+-- Escudo pendurado nas costas, atravessado: a ponta para baixo e para a direita, longe da bainha
+local TOMBA = 18 -- graus
+local ALTURA_COSTAS = -0.3 -- baixo o bastante para a cabeça virar sem bater nele
+local CURVA = 0.24 -- as bordas do escudo são curvas para o lado do corpo: sem isto entrariam nele
+local RENTE, FUNDO = 0.5, 1.2 -- studs do centro do tronco às costas dele: sem nada, e o máximo que se conta
+
+-- "fundo" = até onde vão as costas (Porte.fundoCostas). "abre" = graus que a ponta se afasta do corpo
+function Porte.nasCostas(fundo: number, abre: number?): CFrame
+	local a = math.rad(TOMBA)
+	local cima = Vector3.new(-math.sin(a), math.cos(a), 0)
+	local giro = CFrame.fromMatrix(Vector3.zero, cima:Cross(-Vector3.zAxis), cima, -Vector3.zAxis)
+	local alca = CFrame.new(0, 0.8, fundo)
+	return alca * CFrame.Angles(math.rad(-(abre or 0)), 0, 0) * CFrame.new(0, ALTURA_COSTAS - 0.8, 0) * giro
+end
+
+-- Quanto capa, cabelo e armadura passam das costas do tronco, onde o escudo vai encostar
+function Porte.fundoCostas(personagem: Model): number
+	local fundo = RENTE
+	local tronco, cabeca = personagem:FindFirstChild("Torso"), personagem:FindFirstChild("Head")
+	for _, solda in personagem:GetDescendants() do
+		if solda:IsA("Weld") and solda.Part1 and (solda.Part0 == tronco or solda.Part0 == cabeca) then
+			local peca = solda.Part1
+			local cf = solda.C0 * solda.C1:Inverse()
+			local cima = cf.Position.Y + (if solda.Part0 == cabeca then 1.5 else 0)
+			local meio = peca.Size / 2
+			local alto = math.abs(cf.UpVector.Y) * meio.Y + math.abs(cf.RightVector.Y) * meio.X + math.abs(cf.LookVector.Y) * meio.Z
+			if peca.Transparency < 1 and cima - alto < 0.9 and cima + alto > -1.3 and math.abs(cf.Position.X) < 1.1 then
+				fundo = math.max(fundo, cf.Position.Z + math.abs(cf.UpVector.Z) * meio.Y
+					+ math.abs(cf.RightVector.Z) * meio.X + math.abs(cf.LookVector.Z) * meio.Z)
+			end
+		end
+	end
+	return math.min(fundo, FUNDO) + CURVA
 end
 
 -- Copia um modelo de Equipamentos com as peças soldadas na principal
@@ -75,16 +110,17 @@ function Porte.copiar(nome: string?, principal: string): (Model?, BasePart?)
 	return copia, base
 end
 
--- Boneco parado (retrato do menu): o escudo no braço
+-- Boneco parado (retrato do menu): o escudo nas costas, como no jogo fora de combate
 function Porte.vestirEscudo(boneco: Model, id: string?)
 	local item = Itens.obter(id)
-	local braco = boneco:FindFirstChild("Left Arm") :: BasePart?
+	local tronco = boneco:FindFirstChild("Torso") :: BasePart?
 	local pasta = ReplicatedStorage:FindFirstChild("Equipamentos")
 	local modelo = item and item.escudo and pasta and pasta:FindFirstChild(item.modelo)
-	for _, peca in if modelo and braco then modelo:GetChildren() else {} do
+	local lugar = if modelo then Porte.nasCostas(Porte.fundoCostas(boneco)) else CFrame.identity
+	for _, peca in if modelo and tronco then modelo:GetChildren() else {} do
 		if peca:IsA("BasePart") then
 			local copia = peca:Clone()
-			copia.CFrame = (braco :: BasePart).CFrame * Porte.noBraco() * peca.CFrame
+			copia.CFrame = (tronco :: BasePart).CFrame * lugar * peca.CFrame
 			copia.Parent = boneco
 		end
 	end

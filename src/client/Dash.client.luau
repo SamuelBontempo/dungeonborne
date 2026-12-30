@@ -62,7 +62,7 @@ local function comecar()
 	-- Depois que a lâmina passou, o dash corta o resto do golpe; antes disso espera
 	local tGolpe, golpe = Golpe.atual(personagem)
 	-- O golpe do passo já é uma esquiva: outro passo só na hora de emendar, senão saem dois seguidos
-	local clicouJunto = tGolpe and tGolpe < math.min(JUNTOS, golpe.impacto[1]) and not golpe.dePasso and not golpe.aereo and not golpe.pesado
+	local clicouJunto = tGolpe and tGolpe < math.min(JUNTOS, golpe.impacto[1]) and not golpe.dePasso and not golpe.aereo and not golpe.pesado and not golpe.repele
 		and golpe.dano > 0 -- cambaleando não há clique nenhum
 		and not golpe.punho -- os socos não têm golpe do passo
 	-- O aéreo só solta o corpo na hora de emendar: errar no pulo tem preço

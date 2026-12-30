@@ -151,11 +151,18 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 
 ### Escudos (mao esquerda)
 - Pedido do Samuel (29/12/2026): grandes, com cara de escudo de verdade; pesam na build e ajudam no bloqueio. Tres: `EscudoMadeira` (nivel 1), `EscudoCavaleiro` (nivel 28, combina com o Cavaleiro Errante) e `EscudoGuardaReal` (nivel 45, fecha o conjunto da espada e da armadura).
+- Pedido do Samuel (30/12/2026): fora do R ele vai nas costas; no R a mao esquerda busca ele la atras. Espada + escudo e outro estilo de luta, com animacoes proprias.
 - No item: `escudo` = parte do dano que o bloqueio segura, SP por ponto de dano e angulo; `efeitos` = peso e defesa, somados com os da armadura (`Armadura.daPeca`). Pesado continua quebrando a defesa.
 - O InventarioService publica o Attribute `Escudo` (id) no personagem: o Combate usa os numeros dele e o cliente monta o modelo. Inimigo com escudo = o mesmo Attribute no Model.
-- `src/client/Escudo.luau` poe o escudo no braco e muda so o braco esquerdo, por ultimo no `Animacoes`, depois do `lembrar`: e uma conta que muda aos poucos sobre a pose, entao nao soma duas vezes. Poses em `PosesEscudo.luau`; o resto do corpo no bloqueio troca no Saque. `Porte.noBraco` encosta o escudo no lado de fora do braco em qualquer direcao.
-- No golpe o escudo abre para tras para a lamina passar (`NO_GOLPE`, `CEDE_BRACO`). Pose nova de golpe: conferir com `toca.py`.
-- Modelo: Model com a peca `Punho`; origem onde o antebraco encosta, frente -Z, topo +Y. Gerador e testes nos arquivos do projeto (`escudos/`: gera.py, ver.py, confere.py, encosta.py, toca.py, lutas.py).
+- `src/client/Escudo.luau`: o escudo (Motor6D no Torso) e o braco esquerdo, por ultimo no `Animacoes`, depois do `lembrar`: e uma conta que muda aos poucos sobre a pose, entao nao soma duas vezes. `saque` vai de 0 (costas) a 1 (guarda); a troca contorna o ombro esquerdo (`VOLTA`), senao o escudo corta caminho por dentro do corpo.
+- `Porte.nasCostas` e o lugar nas costas; `Porte.fundoCostas` mede capa e armadura para ele encostar por fora. O topo fica abaixo da cabeca, que gira na corrida. No rolamento o corpo passa por cima dele (`SHIELD_ROLL`).
+- Poses em `PosesEscudo.luau`: braco e escudo, corpo em guarda e no bloqueio, `INVESTIDA` (corrida: escudo na frente, espada armada na cintura com a ponta no alvo) e os golpes, cada quadro com o corpo e o braco do escudo.
+- Golpes do estilo: o golpe da espada tem `comEscudo` com o id do equivalente (`Escudo1` a `Escudo4`, `EscudoPesado`, `EscudoCorrida`, `Trombada`); quem escolhe e o Ataque (e o Inimigo). `proximo` guarda sempre o nome da espada. Estocada, Recuo e Aereo sao os mesmos dos dois estilos, e neles o escudo abre para a lamina passar (`NO_GOLPE`).
+- Em Golpes: `escudo` = so com escudo; `bate` = quem acerta e o escudo; `repele` = velocidade com que empurra quem levou; `guarda` = ate quando ainda bloqueia.
+- Contra-golpe (pedido do Samuel): golpe pesado enquanto bloqueia, so com escudo, com ou sem espada (`Contragolpe`). Ainda segura o golpe recebido nos primeiros 0.22 s, interrompe o atacante e o joga uns 7 studs; se ele bloqueou, uns 3. Attributes `Empurrao` (forca, no tranco) e `Empurrado` (quando foi bloqueado); quem se move e o cliente de quem levou (`Impulso.empurrao`).
+- Espada recuada nas pancadas: ponta para fora (`laminaY` negativo). O tronco esta virado, e apontada para a frente ela atravessa o corpo e a cabeca.
+- Equilibrio com o estilo novo: madeira 50%, Cavaleiro 51%, Guarda Real 50% nas lutas simuladas. Um ou dois pontos de dano no combo ja mudam uns 10%.
+- Modelo: Model com a peca `Punho`; origem onde o antebraco encosta, frente -Z, topo +Y. Gerador e testes nos arquivos do projeto (`escudos/`: gera.py, ver.py, confere.py, cenas.py, toca.py, chao.py, lutas.py, simulador/contra.luau).
 
 ### Armaduras (leve, media e pesada)
 - Pedido do Samuel (29/12/2026): como no Albion, com as TRES viaveis, inclusive o tank solo. Proposta com os numeros e o world-boss: https://claude.ai/artifact/7jveWnhzxdRvNgurDmYwam

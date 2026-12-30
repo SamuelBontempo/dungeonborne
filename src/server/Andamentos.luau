@@ -52,7 +52,7 @@ function Andamentos.cancelar(jogador: Quem): number
 	end
 	andamento.cancelado = true
 	local golpe = andamento.golpe
-	if golpe.dePasso or golpe.pesado or golpe.punho or next(andamento.atingidos) ~= nil
+	if golpe.dePasso or golpe.pesado or golpe.repele or golpe.punho or next(andamento.atingidos) ~= nil
 		or os.clock() - andamento.inicio > math.min(JUNTOS, golpe.impacto[1]) + FOLGA_JUNTOS then
 		return 0
 	end
@@ -100,6 +100,13 @@ function Andamentos.falta(jogador: Quem): number
 		return ESPERA_CARGA
 	end
 	return math.max(andamento.inicio + andamento.golpe.solta - FOLGA - os.clock(), 0)
+end
+
+-- O contra-golpe ainda está atrás do escudo: bloqueia como a defesa erguida
+function Andamentos.protegido(jogador: Quem): boolean
+	local andamento = andamentos[jogador]
+	local ate = andamento and not andamento.cancelado and andamento.golpe.guarda
+	return ate ~= nil and ate ~= false and os.clock() - (andamento :: Andamento).inicio < ate
 end
 
 function Andamentos.esquecer(jogador: Quem)

@@ -1,9 +1,9 @@
 --!strict
--- Escudo: o escudo no braço esquerdo de quem tem um equipado (Attribute "Escudo" do personagem, posto pelo
--- InventarioService). Guardada a arma, ele pende do lado do braço; em combate vai para a frente do corpo.
+-- Escudo: o escudo de quem tem um equipado (Attribute "Escudo" do personagem, posto pelo InventarioService).
+-- Fora de combate ele vai pendurado nas costas; no R a mão esquerda busca ele lá atrás e o traz pelo lado do corpo.
 -- O Animacoes chama aplicar() depois do Saque.lembrar: aqui a pose só passa por uma conta que muda aos poucos,
 -- e o que o próximo golpe lembra é o braço de antes dela. Assim nada é somado duas vezes.
--- O escudo só existe nos clientes, como a espada. Modelo: ver Itens.
+-- O escudo só existe nos clientes, como a espada. Poses: PosesEscudo. Modelo: ver Itens.
 
 local Itens = require(game:GetService("ReplicatedStorage"):WaitForChild("Itens")) :: any
 local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
@@ -16,26 +16,35 @@ local Saque = require(script.Parent:WaitForChild("Saque")) :: any
 local Escudo = {}
 
 local JUNTA = "PunhoEscudo"
+local TEMPO_PEGAR, TEMPO_GUARDAR = 0.6, 0.55 -- segundos entre as costas e a guarda
+local NAS_COSTAS = 0.34 -- parte do caminho em que a mão chega ao escudo; dali em diante ele vai com ela
+local SOLTA_COSTAS = 0.8 -- e a parte em que ele já está inteiro na mão
+local VOLTA = Vector3.new(-0.35, 0.1, 0.75) -- studs para fora do corpo no meio dessa volta
+local MEDIR = 0.5 -- de quanto em quanto tempo confere a grossura de capa e armadura nas costas
+local ABRE_BRACO, MENOS_ATRAS = 7, 0.45 -- graus, e parte do balanço para trás que se perde com ele nas costas
 local SOLTO = 0.22 -- parte do movimento do braço esquerdo que passa em combate
-local NO_GOLPE = 0.7 -- e no golpe: o escudo abre para trás e a lâmina passa livre na frente do corpo
+local NO_GOLPE = 0.7 -- e nos golpes só da espada: o escudo abre para trás e a lâmina passa livre na frente do corpo
 local CEDE_BRACO, CEDE_LADO = 0.4, 0.3 -- graus que o braço sai por grau da lâmina
-local TORCIDO = -24 -- giro do tronco em guarda; o que passa disso leva o escudo junto
-local RECOLHE = 0.7 -- no rolamento ele sobe para junto do corpo, senão a ponta entra no chão
-local PESO = 0.6 -- e quando ele pende na caminhada: o escudo segura o balanço
+local TORCIDO = -29 -- giro do tronco em guarda; o que passa disso leva o escudo junto
 local CAMPOS = { "armXL", "armYL", "armZL", "puxaL", "escudoX", "escudoY", "escudoZ" }
+local DO_BRACO = { "armXL", "armYL", "armZL", "puxaL" }
 
 type Pose = { [string]: number }
 type Estado = {
 	id: string?,
 	modelo: Model?,
 	junta: Motor6D?,
-	combate: number, -- 0 = pendendo do braço, 1 = na frente do corpo
-	golpeia: number, -- no meio de um golpe
+	saque: number, -- 0 = nas costas, 1 = em guarda
+	cansaco: number, -- ofegante: o escudo pende do braço
+	golpeia: number, -- no meio de um golpe só da espada
+	proprio: number, -- num golpe do estilo, que traz a pose do escudo
+	quadro: Pose?, -- a última pose dele
 	soco: number, -- a mão do escudo está dando um soco
 	aberto: number, -- defesa quebrada
-	rolando: number,
 	fora: number, -- levou um golpe
-	balanco: number, -- braço esquerdo da pose, atrasado
+	fundo: number, -- quanto as costas são grossas
+	medidoEm: number,
+	abre: number, -- a ponta batendo atrás na corrida
 	mira: CFrame, -- para onde o escudo olha, no espaço do personagem
 }
 
@@ -45,7 +54,8 @@ local function lerp(a: number, b: number, t: number): number
 	return a + (b - a) * t
 end
 
-local function suave(t: number): number
+local function suave(a: number, b: number, x: number): number
+	local t = math.clamp((x - a) / (b - a), 0, 1)
 	return t * t * (3 - 2 * t)
 end
 
@@ -55,8 +65,8 @@ local function vestir(personagem: Model, estado: Estado, id: string?)
 	end
 	estado.id, estado.modelo, estado.junta = id, nil, nil
 	local item = Itens.obter(id)
-	local braco = personagem:FindFirstChild("Left Arm") :: BasePart?
-	if not item or not braco then
+	local tronco = personagem:FindFirstChild("Torso") :: BasePart?
+	if not item or not tronco then
 		return
 	end
 	local modelo, punho = Porte.copiar(item.modelo, "Punho")
@@ -66,11 +76,11 @@ local function vestir(personagem: Model, estado: Estado, id: string?)
 	modelo.Name = Porte.NomeEscudo
 	local junta = Instance.new("Motor6D")
 	junta.Name = JUNTA
-	junta.Part0 = braco
+	junta.Part0 = tronco
 	junta.Part1 = punho
 	junta.C0 = CFrame.identity
 	junta.C1 = punho.CFrame:Inverse() -- a origem é onde o braço encosta, não o centro da almofada
-	junta.Transform = Porte.noBraco()
+	junta.Transform = Porte.nasCostas(Porte.fundoCostas(personagem))
 	junta.Parent = punho
 	modelo.Parent = personagem
 	estado.modelo, estado.junta = modelo, junta
@@ -84,7 +94,10 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 		if not id then
 			return
 		end
-		estado = { combate = 0, golpeia = 0, soco = 0, aberto = 0, fora = 0, rolando = 0, balanco = 0, mira = CFrame.identity } :: Estado
+		estado = {
+			saque = if Saque.sacada(personagem) then 1 else 0, cansaco = 0, golpeia = 0, proprio = 0, soco = 0,
+			aberto = 0, fora = 0, fundo = 0.6, medidoEm = 0, abre = 0, mira = CFrame.identity,
+		} :: Estado
 		estados[personagem] = estado
 	end
 	if estado.id ~= id or (estado.modelo and estado.modelo.Parent ~= personagem) then
@@ -93,82 +106,119 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 	if not estado.modelo then
 		return
 	end
+	if estado.saque < 1 and os.clock() - estado.medidoEm > MEDIR then
+		estado.medidoEm, estado.fundo = os.clock(), Porte.fundoCostas(personagem)
+	end
 
-	estado.rolando = rolando
-	local sacada, bloqueio, impacto, lado = Saque.sinais(personagem)
-	local cansaco = Ofegante.respiro(personagem)
-	estado.combate = suave(sacada) * (1 - rolando) * (1 - ocupado) * (1 - cansaco)
-	local instante, golpe, nome = Golpe.atual(personagem)
-	local function ir(campo: string, liga: boolean, rapidez: number)
+	local function ir(campo: string, alvo: number, rapidez: number)
 		local valores = estado :: any
-		valores[campo] += ((if liga then 1 else 0) - valores[campo]) * (1 - math.exp(-rapidez * dt))
+		valores[campo] += (alvo - valores[campo]) * (1 - math.exp(-rapidez * dt))
 	end
-	ir("golpeia", instante ~= nil and golpe.dano > 0 and instante < golpe.solta, 16)
-	ir("soco", instante ~= nil and golpe.punho == "Left Arm" and instante < golpe.encadeia, 26)
-	ir("aberto", nome == "Quebrada" and (instante :: number) < 0.55, 16)
-	ir("fora", nome == "Tranco", 18)
-	estado.balanco += (pose.armXL - estado.balanco) * (1 - math.exp(-12 * dt))
+	local function liga(campo: string, ligado: boolean, rapidez: number)
+		ir(campo, if ligado then 1 else 0, rapidez)
+	end
+	-- Nas costas ele bate de leve com os passos, e na corrida a ponta sai da frente das pernas
+	ir("abre", andando * lerp(4, 18, correndo) + 5 * noAr + math.abs(pose.armXL) * 0.08 * andando, 9)
 
-	-- Pendendo do lado: o peso segura o braço e atrasa o balanço
-	local livre = math.max(rolando, ocupado)
-	local solto: Pose = {
-		armXL = lerp(estado.balanco * PESO, pose.armXL, livre),
-		armYL = lerp(pose.armYL * 0.5, pose.armYL, livre),
-		armZL = lerp(5 + pose.armZL * 0.35, pose.armZL, livre),
-		puxaL = pose.puxaL,
-	}
-	local w = estado.combate
-	if w > 0.001 then
-		local alvo: Pose = {}
-		local parado = (1 - andando) * (1 - noAr)
-		for _, campo in CAMPOS do
-			local passada = lerp(Poses.ANDANDO[campo], Poses.CORRENDO[campo], correndo)
-			alvo[campo] = lerp(lerp(passada, Poses.GUARDA[campo], parado), Poses.BLOQUEIO[campo], bloqueio)
-		end
-		-- O corpo respira, anda e golpeia, e o escudo vai junto só um pouco
-		local segue = 1 - math.clamp(bloqueio, 0, 1)
-		local acompanha = lerp(SOLTO, NO_GOLPE, estado.golpeia) * (1 - 0.7 * math.clamp(bloqueio, 0, 1))
-		alvo.armXL += (pose.armXL - alvo.armXL) * acompanha
-		alvo.armYL += (pose.armYL - alvo.armYL) * acompanha
-		alvo.armZL += (pose.armZL - alvo.armZL) * acompanha
-		-- Com a lâmina recolhida na esquerda, o escudo sai da frente dela
-		local cede = math.clamp(lado - 40, 0, 60) * estado.golpeia
-		alvo.armXL -= cede * CEDE_BRACO
-		alvo.armYL += cede * CEDE_LADO
-		-- Virando o tronco ou recuando o braço, a frente do escudo vira para fora com eles
-		alvo.escudoY += segue * (0.6 * (pose.yaw + pose.chestY - TORCIDO) + 0.7 * math.max(30 - alvo.armXL, 0) * estado.golpeia)
-		-- Golpe segurado: o escudo cede e a parte de cima vem para trás
-		alvo.armXL -= impacto * 9
-		alvo.escudoX += impacto * 13
-		-- Ferido, ele pesa
-		local ferido = Ferido.peso(personagem)
-		alvo.armXL -= 12 * ferido
-		alvo.escudoX -= 6 * ferido
-		for _, campo in CAMPOS do
-			alvo[campo] = lerp(alvo[campo], Poses.ABERTO[campo], math.max(estado.aberto, 0.4 * estado.fora))
-		end
-		-- O soco da mão esquerda sai com o escudo na frente
-		for _, campo in { "armXL", "armYL", "armZL", "puxaL" } do
-			alvo[campo] = lerp(alvo[campo], pose[campo], estado.soco)
-		end
-		alvo.escudoY *= 1 - estado.soco
-		for campo in solto do
-			solto[campo] = lerp(solto[campo], alvo[campo], w)
-		end
-		estado.mira = CFrame.fromEulerAnglesYXZ(math.rad(alvo.escudoX), math.rad(alvo.escudoY), math.rad(alvo.escudoZ))
+	local sobe = Saque.sacada(personagem) and ocupado < 0.5
+	estado.saque = math.clamp(estado.saque + (if sobe then dt / TEMPO_PEGAR else -dt / TEMPO_GUARDAR), 0, 1)
+	local k = estado.saque
+	local instante, golpe, nome = Golpe.atual(personagem)
+	local quadro = Golpe.escudo(personagem)
+	estado.quadro = quadro or estado.quadro
+	liga("proprio", quadro ~= nil, if quadro then 24 else 13)
+	liga("golpeia", instante ~= nil and golpe.dano > 0 and not quadro and instante < golpe.solta, 16)
+	liga("soco", instante ~= nil and golpe.punho == "Left Arm" and instante < golpe.encadeia, 26)
+	liga("aberto", nome == "Quebrada" and (instante :: number) < 0.55, 16)
+	liga("fora", nome == "Tranco", 18)
+	estado.cansaco = Ofegante.respiro(personagem)
+	-- Nas costas ele é mais largo que o corpo: os braços balançam mais abertos e vão menos para trás
+	local atras = (1 - suave(0, NAS_COSTAS, k)) * (1 - rolando) * (1 - ocupado)
+	pose.armZR += ABRE_BRACO * atras
+	pose.armZL += ABRE_BRACO * atras
+	pose.armXR += math.max(-pose.armXR, 0) * MENOS_ATRAS * atras
+	pose.armXL += math.max(-pose.armXL, 0) * MENOS_ATRAS * atras
+	if k <= 0 then
+		return
 	end
-	for campo, valor in solto do
-		pose[campo] = valor
+
+	local investe, bloqueio, impacto, lado = Saque.sinais(personagem)
+	local alvo: Pose = {}
+	local parado = (1 - andando) * (1 - noAr)
+	for _, campo in CAMPOS do
+		local passada = lerp(lerp(Poses.ANDANDO[campo], Poses.DE_LADO[campo], correndo), Poses.INVESTIDA[campo], investe)
+		alvo[campo] = lerp(lerp(passada, Poses.GUARDA[campo], parado), Poses.BLOQUEIO[campo], bloqueio)
 	end
+	-- O corpo respira, anda e golpeia, e o escudo vai junto só um pouco
+	local segue = 1 - math.clamp(bloqueio, 0, 1)
+	local acompanha = lerp(SOLTO * (1 - 0.6 * investe), NO_GOLPE, estado.golpeia) * (1 - 0.7 * math.clamp(bloqueio, 0, 1))
+	alvo.armXL += (pose.armXL - alvo.armXL) * acompanha
+	alvo.armYL += (pose.armYL - alvo.armYL) * acompanha
+	alvo.armZL += (pose.armZL - alvo.armZL) * acompanha
+	-- Com a lâmina recolhida na esquerda, o escudo sai da frente dela
+	local cede = math.clamp(lado - 40, 0, 60) * estado.golpeia
+	alvo.armXL -= cede * CEDE_BRACO
+	alvo.armYL += cede * CEDE_LADO
+	-- Virando o tronco ou recuando o braço, a frente do escudo vira para fora com eles
+	alvo.escudoY += segue * (0.6 * (pose.yaw + pose.chestY - TORCIDO) * (1 - 0.6 * investe) + 0.7 * math.max(30 - alvo.armXL, 0) * estado.golpeia)
+	-- Golpe do estilo: a pose é toda dele
+	local dele = estado.quadro
+	if dele and estado.proprio > 0.001 then
+		for _, campo in CAMPOS do
+			alvo[campo] = lerp(alvo[campo], dele[campo], estado.proprio)
+		end
+	end
+	-- Golpe segurado: o escudo cede e a parte de cima vem para trás
+	alvo.armXL -= impacto * 9
+	alvo.escudoX += impacto * 13
+	-- Ferido, ele pesa
+	local ferido = Ferido.peso(personagem)
+	alvo.armXL -= 12 * ferido
+	alvo.escudoX -= 6 * ferido
+	for _, campo in CAMPOS do
+		alvo[campo] = lerp(alvo[campo], Poses.ABERTO[campo], math.max(estado.aberto, 0.4 * estado.fora))
+	end
+	-- O soco da mão esquerda sai com o escudo na frente
+	for _, campo in DO_BRACO do
+		alvo[campo] = lerp(alvo[campo], pose[campo], estado.soco)
+	end
+	alvo.escudoY *= 1 - estado.soco
+	-- Ofegante, o braço é o do cansaço e o escudo pende dele
+	for _, campo in DO_BRACO do
+		alvo[campo] = lerp(alvo[campo], pose[campo], estado.cansaco)
+	end
+
+	-- A mão vai até as costas, pega e volta para a frente
+	local alcanca, traz = suave(0, NAS_COSTAS, k), suave(NAS_COSTAS, 1, k)
+	local livre = (1 - rolando) * (1 - ocupado)
+	for _, campo in DO_BRACO do
+		pose[campo] = lerp(pose[campo], lerp(Poses.PEGAR[campo], alvo[campo], traz), alcanca * livre)
+	end
+	-- Por números, e não de uma direção à outra: assim ele sempre dá a volta pelo lado esquerdo
+	local x, y, z = lerp(Poses.PEGAR.escudoX, alvo.escudoX, traz), lerp(Poses.PEGAR.escudoY, alvo.escudoY, traz), lerp(Poses.PEGAR.escudoZ, alvo.escudoZ, traz)
+	estado.mira = CFrame.fromEulerAnglesYXZ(math.rad(x), math.rad(y), math.rad(z))
 end
 
--- Encaixa o escudo no braço. "braco" = posição do braço esquerdo no espaço do personagem, com a pose do quadro
-function Escudo.posicionar(personagem: Model, braco: CFrame)
+-- Encaixa o escudo. "braco" (esquerdo) e "tronco" = posições no espaço do personagem, com a pose do quadro.
+-- Devolve onde ele está quando vai nas costas, para o rolamento
+function Escudo.posicionar(personagem: Model, braco: CFrame, tronco: CFrame): CFrame?
 	local estado = estados[personagem]
-	if estado and estado.junta then
-		local mira = braco.Rotation:Inverse() * estado.mira
-		estado.junta.Transform = Porte.noBraco(Porte.DESCANSO:Lerp(mira, estado.combate), RECOLHE * estado.rolando)
+	if not estado or not estado.junta then
+		return nil
 	end
+	local costas = Porte.nasCostas(estado.fundo, estado.abre)
+	local k = estado.saque
+	if k <= NAS_COSTAS then
+		estado.junta.Transform = costas
+		return tronco * costas
+	end
+	local daMao = braco.Rotation:Inverse() * estado.mira
+	local noBraco = braco * Porte.noBraco(daMao:Lerp(Porte.DESCANSO, estado.cansaco))
+	-- Primeiro desencosta das costas, depois já é da mão
+	local passou = suave(NAS_COSTAS, SOLTA_COSTAS, k)
+	local volta = VOLTA * math.sin(math.pi * passou) -- contorna o ombro em vez de cortar caminho pelo corpo
+	estado.junta.Transform = CFrame.new(volta) * costas:Lerp(tronco:Inverse() * noBraco, passou)
+	return nil
 end
 
 return Escudo

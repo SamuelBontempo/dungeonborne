@@ -91,10 +91,12 @@ local function mostrar(de: BasePart?, alvo: Model, ponto: Vector3, pesado: boole
 end
 
 -- Acerto do próprio jogador, na hora
-function Impactos.acertar(root: BasePart, alvo: Model, ponto: Vector3, pesado: boolean)
+-- "forte" = tem o peso de um pesado sem quebrar a defesa (o contra-golpe)
+function Impactos.acertar(root: BasePart, alvo: Model, ponto: Vector3, pesado: boolean, forte: boolean?)
 	local bloqueado = alvo:GetAttribute("Bloqueando") == true and not pesado
-	mostrar(root, alvo, ponto, pesado, bloqueado)
-	trancoVelocidade += direcao(root, ponto) * (if pesado then 7 else 2.6) - Vector3.yAxis * (if pesado then 5 else 1)
+	local peso = pesado or forte == true
+	mostrar(root, alvo, ponto, peso, bloqueado)
+	trancoVelocidade += direcao(root, ponto) * (if peso then 7 else 2.6) - Vector3.yAxis * (if peso then 5 else 1)
 end
 
 -- Resposta do servidor; "meu" = o acerto que este cliente já mostrou

@@ -73,6 +73,7 @@ type Estado = {
 	embalo: number, -- balanço do braço direito, atrasado: é o que move a ponta da espada
 	quique: number, -- sobe e desce do corpo, também atrasado
 	punhos: boolean, -- em combate sem arma
+	escudo: number, -- 0 a 1: luta com espada e escudo, com outras poses
 	brilhoPunho: any?,
 	pedidoArma: boolean?, -- se havia arma quando ele pediu
 	pedido: boolean?, -- escolha do próprio jogador, sem esperar o servidor
@@ -126,7 +127,7 @@ local function estadoDe(personagem: Model): Estado
 		return atual
 	end
 	local novo: Estado = {
-		punhos = false,
+		punhos = false, escudo = 0,
 		naMao = false, balanco = { valor = 0, velocidade = 0 }, rolando = 0,
 		progresso = 0, embalo = 0, quique = 0, noPasso = false, leva = 0, soltaLeva = 0,
 		guarda = { valor = 1, velocidade = 0 }, tras = { valor = 0, velocidade = 0 },
@@ -182,12 +183,12 @@ function Saque.pedirBloqueio(personagem: Model, bloqueando: boolean)
 	estadoDe(personagem).pedidoBloqueio = bloqueando
 end
 
--- Para o Escudo: quanto a arma ou os punhos já subiram, o quanto bloqueia, o tranco do golpe segurado e quantos
--- graus a ponta da lâmina está para a esquerda
+-- Para o Escudo: o quanto corre para a frente, o quanto bloqueia, o tranco do golpe segurado e quantos graus a
+-- ponta da lâmina está para a esquerda
 function Saque.sinais(personagem: Model): (number, number, number, number)
 	local estado = estadoDe(personagem)
 	local lado = if estado.ultimo and not estado.punhos then estado.ultimo.laminaY or 0 else 0
-	return estado.progresso, estado.bloqueio.valor, estado.impacto.valor, lado
+	return math.clamp(estado.tras.valor, 0, 1), estado.bloqueio.valor, estado.impacto.valor, lado
 end
 
 -- Cabo da espada que está na mão (a lâmina sai dele em +Y), ou nil
@@ -369,6 +370,20 @@ local function comEspada(estado: Estado, pose: Pose, mov: Movimento): Pose
 	corpo.chestY = pose.chestY * lerp(1, 0.85, tras) - 8 * tras
 	corpo.headY = pose.headY * lerp(1, 0.85, tras) + 7 * tras
 
+	-- Com o escudo ela não arrasta: vai armada na cintura, a ponta para a frente. Andando o braço acompanha os
+	-- passos; correndo é uma investida, o corpo inclinado atrás do escudo e a estocada pronta
+	if estado.escudo > 0.001 then
+		local investe = math.clamp(tras, 0, 1)
+		misturar(corpo, {
+			pitch = pose.pitch - 5 * investe, chestX = pose.chestX - 3 * investe,
+			chestY = pose.chestY * lerp(0.6, 0.3, investe) - lerp(8, 17, investe),
+			headX = pose.headX + 7 * investe, headY = pose.headY * lerp(0.6, 0.3, investe) + lerp(7, 16, investe),
+			armXR = lerp(12, -26, investe) + estado.embalo * lerp(0.3, 0.16, investe), armYR = 0,
+			armZR = lerp(13, 17, investe),
+			laminaX = lerp(8, 6, investe) + estado.embalo * 0.07 - estado.quique * 22, laminaY = lerp(6, 4, investe),
+		}, estado.escudo)
+	end
+
 	-- De lado ou de costas não faz sentido arrastar a espada: a ponta fica no adversário, com o
 	-- braço acompanhando os passos, e o tronco não se joga para trás
 	local alerta = estado.alerta.valor
@@ -390,6 +405,7 @@ local function comEspada(estado: Estado, pose: Pose, mov: Movimento): Pose
 	local bracosEmGuarda = estado.guarda.valor
 	if parado > 0.001 or bracosEmGuarda > 0.001 then
 		local guarda = table.clone(PosesEspada.GUARDA) :: Pose
+		misturar(guarda, PosesEscudo.CORPO, estado.escudo)
 		local respiro, atraso, balanco = math.sin(t * 2.1), math.sin(t * 2.1 - 0.8), math.sin(t * 0.9)
 		guarda.crouch += 0.016 * (1 - respiro)
 		guarda.x += balanco * 0.035
@@ -474,7 +490,7 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 		local peso = Passo.peso(instante)
 		-- Braços e espada entram no passo um pouco depois das pernas, sem estalo
 		local entra = Quadros.suave(0, ENTRA_BRACOS, instante)
-		local arrasto = if estado.punhos then 0 else math.clamp(estado.arrasto.valor, 0, 1)
+		local arrasto = if estado.punhos then 0 else math.clamp(estado.arrasto.valor, 0, 1) * (1 - estado.escudo)
 		local daVez = peso * (1 - arrasto) * entra
 		local passo = Passo.pose(personagem, instante, estado.punhos)
 		if estado.leva > 0 and not estado.punhos then
@@ -482,8 +498,8 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 			for campo in daEspada do
 				passo[campo] = lerp(passo[campo], corpo[campo], estado.leva)
 			end
-			passo.armXR = lerp(passo.armXR, -32, estado.leva)
-			passo.armZR = lerp(passo.armZR, 20, estado.leva)
+			passo.armXR = lerp(passo.armXR, -32, estado.leva * (1 - estado.escudo)) -- com o escudo ela já vai armada
+			passo.armZR = lerp(passo.armZR, 20, estado.leva * (1 - estado.escudo))
 			daVez = lerp(daVez, peso, estado.leva)
 		end
 		Ferido.passo(personagem, passo, instante, 1)
@@ -574,7 +590,9 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 	end
 	estado.noPasso = noPasso
 	-- Vindo da corrida, primeiro a espada volta para a frente e só depois sobe para a guarda
-	local livre = 1 - 0.75 * math.clamp(estado.arrasto.valor, 0, 1)
+	local comEscudo = if not estado.punhos and personagem:GetAttribute(Porte.AtributoEscudo) then 1 else 0
+	estado.escudo = if k <= 0 then comEscudo else estado.escudo + (comEscudo - estado.escudo) * (1 - math.exp(-12 * dt))
+	local livre = 1 - 0.75 * math.clamp(estado.arrasto.valor, 0, 1) * (1 - estado.escudo)
 	moverMola(estado.guarda, (1 - mov.andando) * (1 - mov.noAr) * livre * (1 - estado.leva), 110, 21, dt)
 	local paraFrente = math.clamp((mov.frente - 0.1) / 0.5, 0, 1)
 	moverMola(estado.tras, math.max(mov.correndo * mov.andando * paraFrente, estado.leva), 90, 19, dt)
@@ -630,7 +648,8 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 		estado.brilho:atualizar(carga, desdeCheia, desdeSaida)
 	end
 	local cabo = Saque.cabo(personagem)
-	if cabo and visivel and Golpe.cortando(personagem) then
+	local _, golpeAtual = Golpe.atual(personagem)
+	if cabo and visivel and Golpe.cortando(personagem) and not golpeAtual.bate then
 		Rastro.cortar(cabo, PONTA, Golpe.alcance(personagem), pesado)
 	end
 

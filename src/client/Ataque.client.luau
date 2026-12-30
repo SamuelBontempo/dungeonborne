@@ -22,6 +22,7 @@ local PES = 3 -- do centro do corpo ao chão, em pé
 local ALTO = 1 -- studs dos pés ao chão para o clique virar golpe aéreo: um degrau não conta
 local PULO_JUNTO = 0.1 -- pular até este tempo depois do clique ainda vira golpe aéreo
 local PUNHO = Vector3.new(1.7, 2.2, 1.7) -- caixa do soco, em volta do punho
+local ESCUDO = Vector3.new(2.6, 3, 2) -- caixa do golpe com o escudo, na frente dele
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -37,6 +38,8 @@ local Giro = require(script.Parent:WaitForChild("Giro")) :: any
 local Impactos = require(script.Parent:WaitForChild("Impactos")) :: any
 local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
 local MenuJogo = require(script.Parent:WaitForChild("MenuJogo")) :: any
+local Impulso = require(ReplicatedStorage:WaitForChild("Impulso")) :: any
+local Porte = require(script.Parent:WaitForChild("Porte")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
 local Rolamento = require(script.Parent:WaitForChild("Rolamento")) :: any
 local Saque = require(script.Parent:WaitForChild("Saque")) :: any
@@ -48,7 +51,7 @@ local jogador = Players.LocalPlayer
 local evento = ReplicatedStorage:WaitForChild("AtaqueEvent") :: RemoteEvent
 
 type DoPasso = { frente: number, lado: number, instante: number }
-type Pedido = { pesado: boolean, desde: number, ate: number }
+type Pedido = { pesado: boolean, desde: number, ate: number, contra: boolean? } -- contra: clicou com a defesa erguida
 type Controle = {
 	id: string,
 	personagem: Model,
@@ -88,7 +91,10 @@ local function podeClicar(): boolean
 end
 
 local function pedir(pesado: boolean)
-	pedido = { pesado = pesado, desde = os.clock(), ate = os.clock() + MEMORIA }
+	local personagem = jogador.Character
+	local contra = pesado and personagem ~= nil and Saque.bloqueando(personagem)
+		and personagem:GetAttribute(Porte.AtributoEscudo) ~= nil
+	pedido = { pesado = pesado, desde = os.clock(), ate = os.clock() + MEMORIA, contra = contra }
 end
 
 Passo.pedirGolpe = function()
@@ -190,7 +196,14 @@ end
 -- Procura quem está no caminho da lâmina entre o quadro anterior ("antes") e este. Devolve onde ela está agora
 local function varrer(personagem: Model, golpe: any, antes: CFrame?, aoTocar: (Model, Vector3) -> ()): CFrame?
 	local agora: CFrame, caixaTamanho: Vector3
-	if golpe.punho then
+	if golpe.bate then
+		local escudo = personagem:FindFirstChild(Porte.NomeEscudo)
+		local punho = escudo and escudo:FindFirstChild("Punho") :: BasePart?
+		if not punho then
+			return nil
+		end
+		agora, caixaTamanho = punho.CFrame * CFrame.new(0, 0, -0.7), ESCUDO
+	elseif golpe.punho then
 		local braco = personagem:FindFirstChild(golpe.punho) :: BasePart?
 		if not braco then
 			return nil
@@ -232,7 +245,7 @@ local function cortar(atual: Controle, golpe: any)
 		evento:FireServer("Acertou", modelo, ponto)
 		-- Tudo o que quem bateu sente é na hora, sem esperar o servidor
 		Golpe.congelar(atual.personagem, golpe.parada)
-		Impactos.acertar(atual.root, modelo, ponto, golpe.pesado == true)
+		Impactos.acertar(atual.root, modelo, ponto, golpe.pesado == true, golpe.repele ~= nil)
 	end) or atual.lamina
 end
 
@@ -435,8 +448,8 @@ local function cair(atual: Controle, golpe: any, t: number)
 	end
 end
 
--- Qual golpe o clique vira
-local function escolher(pesado: boolean, personagem: Model, humanoid: Humanoid, root: BasePart, emGolpe: boolean): string
+-- Qual golpe o clique vira, ainda sem contar o escudo
+local function escolherBase(pesado: boolean, personagem: Model, humanoid: Humanoid, root: BasePart, emGolpe: boolean): string
 	local seguinte = if proximo and os.clock() < retomarAte then proximo else nil
 	if Saque.desarmado(personagem) then
 		return if pesado then "SocoPesado" elseif seguinte and Golpes[seguinte].punho then seguinte else "Soco1"
@@ -461,6 +474,15 @@ local function escolher(pesado: boolean, personagem: Model, humanoid: Humanoid, 
 		return "Corrida"
 	end
 	return if seguinte and not Golpes[seguinte].punho then seguinte else "Leve1"
+end
+
+local function escolher(atual: Pedido, personagem: Model, humanoid: Humanoid, root: BasePart, emGolpe: boolean): string
+	if atual.contra then
+		return "Contragolpe"
+	end
+	local id = escolherBase(atual.pesado, personagem, humanoid, root, emGolpe)
+	local comEscudo = Golpes[id].comEscudo
+	return if comEscudo and personagem:GetAttribute(Porte.AtributoEscudo) then comEscudo else id
 end
 
 local function mover(atual: Controle, golpe: any, t: number)
@@ -529,6 +551,33 @@ local function carregar(personagem: Model, golpe: any, t: number)
 	end
 end
 
+-- Segurou um contra-golpe no bloqueio: a guarda continua erguida, mas o corpo é jogado para trás
+local empurrados: number? = nil
+local empurrao: { inicio: number, dir: Vector3, golpe: any }? = nil
+
+local function serEmpurrado(personagem: Model, humanoid: Humanoid)
+	local vezes = (personagem:GetAttribute("Empurrado") :: number?) or 0
+	if empurrados and vezes > empurrados then
+		local para = personagem:GetAttribute("AtingidoDe")
+		if typeof(para) == "Vector3" then
+			empurrao = { inicio = os.clock(), dir = para, golpe = Impulso.empurrao(personagem:GetAttribute("Empurrao")) }
+		end
+	end
+	empurrados = vezes
+	local atual = empurrao
+	if not atual then
+		return
+	end
+	local t = os.clock() - atual.inicio
+	if t >= atual.golpe.avanco[2] or Golpe.atual(personagem) or Passo.instante(personagem) or Rolamento.instante(personagem) then
+		empurrao = nil
+		Velocidade.impor("Empurrao", nil)
+		return
+	end
+	Velocidade.impor("Empurrao", Impulso.golpe(atual.golpe, t, 0, 1))
+	humanoid:Move(atual.dir)
+end
+
 -- Depois dos controles, do Dash e do Bloqueio: o que eles decidiram neste quadro já vale
 RunService:BindToRenderStep("Ataque", Enum.RenderPriority.Input.Value + 3, function()
 	local personagem = jogador.Character
@@ -539,9 +588,11 @@ RunService:BindToRenderStep("Ataque", Enum.RenderPriority.Input.Value + 3, funct
 		soltar()
 	end
 	if not personagem or not humanoid or not root or humanoid.Health <= 0 then
-		pedido = nil
+		pedido, empurrao = nil, nil
+		Velocidade.impor("Empurrao", nil)
 		return
 	end
+	serEmpurrado(personagem, humanoid)
 
 	if Passo.instante(personagem) and Passo.frente(personagem) > 0.5 then
 		passoFrenteAte = os.clock() + DEPOIS_DO_PASSO
@@ -555,7 +606,7 @@ RunService:BindToRenderStep("Ataque", Enum.RenderPriority.Input.Value + 3, funct
 	if atual and (not t or t >= golpe.encadeia) and not Golpe.preso(personagem) and Saque.pronta(personagem) and not humanoid.Sit
 		and Vigor.pode() and Cadencia.pode(folego, atual.pesado, 0) and passoLibera(personagem, atual.pesado) and not Rolamento.instante(personagem)
 		and humanoid:GetState() ~= Enum.HumanoidStateType.Climbing then
-		local novo = escolher(atual.pesado, personagem, humanoid, root, t ~= nil)
+		local novo = escolher(atual, personagem, humanoid, root, t ~= nil)
 		passoFrenteAte = 0
 		local instante = Passo.instante(personagem)
 		local passo: DoPasso? = if instante
@@ -570,7 +621,7 @@ RunService:BindToRenderStep("Ataque", Enum.RenderPriority.Input.Value + 3, funct
 	end
 
 	-- Clicou um instante antes de pular: o golpe que mal começou vira o aéreo
-	if id == "Leve1" and t < PULO_JUNTO and humanoid.Jump and not noAr(humanoid) then
+	if (id == "Leve1" or id == "Escudo1") and t < PULO_JUNTO and humanoid.Jump and not noAr(humanoid) then
 		Golpe.encerrar(personagem) -- libera o pulo
 		Cadencia.desfazer(folego)
 		Vigor.devolver(gasto)
@@ -628,7 +679,7 @@ RunService.PostSimulation:Connect(function()
 end)
 
 -- Golpes dos outros jogadores e o resultado de todos
-evento.OnClientEvent:Connect(function(acao: string, personagem: Model?, a: any, b: any, c: any, d: any)
+evento.OnClientEvent:Connect(function(acao: string, personagem: Model?, a: any, b: any, c: any, d: any, _dano: any, forte: any)
 	if not personagem then
 		return
 	end
@@ -646,6 +697,6 @@ evento.OnClientEvent:Connect(function(acao: string, personagem: Model?, a: any, 
 		if golpe and personagem ~= jogador.Character then
 			Golpe.congelar(personagem, golpe.parada) -- quem apanha vê o mesmo peso que quem bateu sente
 		end
-		Impactos.resultado(personagem, a, b, c, d, personagem == jogador.Character)
+		Impactos.resultado(personagem, a, b, c, d or (forte == true and c ~= "Bloqueado"), personagem == jogador.Character)
 	end
 end)
