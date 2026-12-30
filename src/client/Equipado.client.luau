@@ -1,20 +1,20 @@
 --!strict
--- Equipado: o quadrado embaixo, no meio da tela, com o que está nas mãos (IconeArma) e, no canto de cima à
--- direita, a tecla que saca. A moldura acende com a arma em punho. Desliga em Configurações > Interface.
+-- Equipado: o quadrado pequeno no canto de baixo, à direita, com o estilo de luta do que está nas mãos
+-- (IconeEstilo) e, no canto dele, a tecla que saca. A moldura acende com a arma em punho. Desliga em Configurações > Interface.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
 local EstiloMenu = require(script.Parent:WaitForChild("EstiloMenu")) :: any
-local IconeArma = require(script.Parent:WaitForChild("IconeArma")) :: any
+local IconeEstilo = require(script.Parent:WaitForChild("IconeEstilo")) :: any
 local PecasHud = require(script.Parent:WaitForChild("PecasHud")) :: any
 local Teclas = require(script.Parent:WaitForChild("Teclas")) :: any
 
-local DESENHO = 26 -- lado do desenho, em quadradinhos
-local BORDA = 3 -- contorno, moldura e contorno de dentro
+local DESENHO: number = IconeEstilo.LADO -- em quadradinhos
+local BORDA = 2 -- contorno e moldura
 local LADO = DESENHO + BORDA * 2
-local SOBRA = 4 -- quanto a plaquinha da tecla passa do quadrado para cima e para a direita
+local SOBRA = 3 -- quanto a plaquinha da tecla passa do quadrado para cima e para a direita
 local MARGEM = 4 -- até o fim da tela
 -- Nomes que não cabem na plaquinha
 local CURTAS: { [string]: string } = {
@@ -27,16 +27,14 @@ local bloco = PecasHud.bloco
 local ESCURO = PecasHud.ESCURO
 local jogador = Players.LocalPlayer
 
--- Sobra igual dos dois lados, para o quadrado ficar no meio
-local gui, corpo = PecasHud.tela("EquipadoGui", LADO + SOBRA * 2, LADO + SOBRA + MARGEM, function(area: Vector2, tamanho: Vector2)
-	return Vector2.new((area.X - tamanho.X) / 2, area.Y - tamanho.Y)
+local gui, corpo = PecasHud.tela("EquipadoGui", LADO + SOBRA + MARGEM, LADO + SOBRA + MARGEM, function(area: Vector2, tamanho: Vector2)
+	return Vector2.new(area.X - tamanho.X, area.Y - tamanho.Y)
 end)
 
-local fundo = bloco(corpo, SOBRA, SOBRA, LADO, LADO, ESCURO)
+local fundo = bloco(corpo, 0, SOBRA, LADO, LADO, ESCURO)
 local claras = { bloco(fundo, 1, 1, LADO - 2, 1, PecasHud.OURO), bloco(fundo, 1, 2, 1, LADO - 3, PecasHud.OURO) }
 local escuras = { bloco(fundo, 2, LADO - 2, LADO - 3, 1, PecasHud.BRONZE), bloco(fundo, LADO - 2, 2, 1, LADO - 4, PecasHud.BRONZE) }
 local interior = bloco(fundo, BORDA, BORDA, DESENHO, DESENHO, Color3.fromHex("261F1B"))
-bloco(interior, 0, 0, DESENHO, 1, Color3.fromHex("1A1514")) -- sombra da moldura
 
 local mao = bloco(interior, 0, 0, DESENHO, DESENHO, ESCURO)
 mao.BackgroundTransparency = 1
@@ -52,17 +50,16 @@ local function acender(sacada: boolean)
 	end
 end
 
-local function desenhar(arma: string?, escudo: string?)
+local function desenhar(estilo: string)
 	mao:ClearAllChildren()
-	local desenho = IconeArma.desenhar(arma, escudo, DESENHO)
-	for y = 0, DESENHO - 1 do
+	for y = 1, DESENHO do
 		-- Vizinhos da mesma cor viram uma faixa só
-		local inicio, cor = 0, nil :: Color3?
-		for x = 0, DESENHO do
-			local nova = if x < DESENHO then desenho[y][x] else nil
+		local inicio, cor = 1, nil :: Color3?
+		for x = 1, DESENHO + 1 do
+			local nova = IconeEstilo.cor(estilo, x, y)
 			if nova ~= cor then
 				if cor then
-					bloco(mao, inicio, y, x - inicio, 1, cor)
+					bloco(mao, inicio - 1, y - 1, x - inicio, 1, cor)
 				end
 				inicio, cor = x, nova
 			end
@@ -87,15 +84,13 @@ local function escreverTecla()
 	if not placa.Visible then
 		return
 	end
-	-- Cresce para a esquerda, presa no canto. Nome muito comprido passa do quadrado, mas continua legível
+	-- Cresce para a esquerda, presa no canto
 	local texto = PecasHud.largura(nome, PecasHud.LETRAS)
-	local largura = math.max(texto + 6, 9)
-	placa.Position = UDim2.fromOffset(SOBRA * 2 + LADO - largura, 0)
-	placa.Size = UDim2.fromOffset(largura, 11)
-	bloco(placa, 1, 1, largura - 2, 9, PecasHud.BRONZE)
-	bloco(placa, 1, 1, largura - 2, 1, PecasHud.OURO)
-	bloco(placa, 2, 2, largura - 4, 7, Color3.fromHex("352D26"))
-	PecasHud.escrever(placa, nome, PecasHud.LETRAS, (largura - texto) // 2, 3, function()
+	local largura = texto + 4
+	placa.Position = UDim2.fromOffset(LADO + SOBRA - largura, 0)
+	placa.Size = UDim2.fromOffset(largura, 9)
+	bloco(placa, 1, 1, largura - 2, 7, PecasHud.FERRUGEM)
+	PecasHud.escrever(placa, nome, PecasHud.LETRAS, 2, 2, function()
 		return PecasHud.PONTO
 	end)
 end
@@ -110,12 +105,10 @@ RunService.PreRender:Connect(function()
 	if not gui.Enabled or not personagem then
 		return
 	end
-	local arma = personagem:GetAttribute("Arma") :: string?
-	local escudo = personagem:GetAttribute("Escudo") :: string?
-	local agora = `{arma} {escudo}`
-	if agora ~= desenhado then
-		desenhado = agora
-		desenhar(arma, escudo)
+	local estilo = IconeEstilo.de(personagem:GetAttribute("Arma") ~= nil, personagem:GetAttribute("Escudo") ~= nil)
+	if estilo ~= desenhado then
+		desenhado = estilo
+		desenhar(estilo)
 	end
 	acender(personagem:GetAttribute("EspadaSacada") == true)
 end)
