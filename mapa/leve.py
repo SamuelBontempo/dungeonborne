@@ -105,6 +105,19 @@ def aliviar(obras):
                 break
         else:
             faz[i] = False
+    # ---- mas chao, parede e forro em volta de uma luz seguram ela dentro de casa: sem sombra, a luz vaza para fora
+    luzes = [(o.nome, q["p"], q["luz"][2]) for o in obras for q in o.pecas if q.get("luz")]
+    seguram = 0
+    for i in range(n):
+        o, q = P[i]
+        if faz[i] or id(q) in fora or not tem_sombra(q) or q.get("transp") or sorted(q["s"])[1] < 2.4:
+            continue
+        for dona, p, alcance in luzes:
+            if dona is o and np.linalg.norm(np.maximum(abs(R[i].T @ (p - C[i])) - S[i], 0)) < alcance * .8:
+                faz[i] = True
+                seguram += 1
+                break
+    print(f"{seguram} pecas com sombra so para segurar luz")
     for i in range(n):
         if tem_sombra(P[i][1]) and not faz[i]:
             P[i][1]["sombra"] = False
