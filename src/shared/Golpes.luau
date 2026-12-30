@@ -134,27 +134,28 @@ local Golpes: { [string]: Golpe } = {
 		avanco = { 0.06, 0.27, 17 }, abertura = 90, parada = 0.1, tranco = 0.75, proximo = "Leve1",
 		escudo = true, bate = true, repele = 30, guarda = 0.22,
 	},
-	-- Desarmado (PosesPunhos): mais rápido e mais barato que a espada, com menos dano e alcance
+	-- Desarmado (PosesPunhos): mais rápido e mais barato que a espada, com menos dano. O braço é curto, então quem
+	-- cobre a distância é o corpo: o avanço é maior que o da espada
 	Soco1 = { -- jab de esquerda
 		duracao = 0.48, impacto = { 0.07, 0.2 }, encadeia = 0.24, solta = 0.31, dano = 5, vigor = 7,
-		avanco = { 0.03, 0.2, 12 }, abertura = 80, parada = 0.035, tranco = 0.42, proximo = "Soco2", punho = "Left Forearm",
+		avanco = { 0.02, 0.21, 21 }, abertura = 80, parada = 0.035, tranco = 0.42, proximo = "Soco2", punho = "Left Forearm",
 	},
 	Soco2 = { -- direto de direita
 		duracao = 0.54, impacto = { 0.1, 0.24 }, encadeia = 0.29, solta = 0.37, dano = 6, vigor = 7,
-		avanco = { 0.05, 0.22, 13 }, abertura = 80, parada = 0.045, tranco = 0.42, proximo = "Soco3", punho = "Right Forearm",
+		avanco = { 0.04, 0.25, 21 }, abertura = 80, parada = 0.045, tranco = 0.42, proximo = "Soco3", punho = "Right Forearm",
 	},
 	Soco3 = { -- gancho de esquerda
 		duracao = 0.6, impacto = { 0.13, 0.28 }, encadeia = 0.35, solta = 0.42, dano = 7, vigor = 8,
-		avanco = { 0.07, 0.26, 12 }, abertura = 100, parada = 0.05, tranco = 0.55, proximo = "Soco4", punho = "Left Forearm",
+		avanco = { 0.06, 0.29, 21 }, abertura = 100, parada = 0.05, tranco = 0.55, proximo = "Soco4", punho = "Left Forearm",
 	},
 	Soco4 = { -- de baixo para cima, com o corpo todo
 		duracao = 0.84, impacto = { 0.25, 0.41 }, encadeia = 0.58, solta = 0.63, dano = 11, vigor = 12,
-		avanco = { 0.18, 0.38, 17 }, abertura = 80, parada = 0.08, tranco = 0.5, proximo = "Soco1", punho = "Right Forearm",
+		avanco = { 0.15, 0.41, 23 }, abertura = 80, parada = 0.08, tranco = 0.5, proximo = "Soco1", punho = "Right Forearm",
 		fecha = true,
 	},
 	SocoPesado = { -- clique direito
 		duracao = 1.04, impacto = { 0.42, 0.6 }, encadeia = 0.74, solta = 0.8, dano = 19, vigor = 21,
-		avanco = { 0.36, 0.57, 24 }, abertura = 80, parada = 0.11, tranco = 0.75, proximo = "Soco1", punho = "Right Forearm",
+		avanco = { 0.34, 0.59, 28 }, abertura = 80, parada = 0.11, tranco = 0.75, proximo = "Soco1", punho = "Right Forearm",
 		pesado = true, carga = { 0.3, 0.9, 1.7 }, cargaDano = 1.8, aviso = 0.32,
 	},
 	-- Guardado para virar habilidade, a pedido do Samuel: volta completa com a espada aberta
