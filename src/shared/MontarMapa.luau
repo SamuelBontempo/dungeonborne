@@ -4,7 +4,7 @@
 
 type Extra = {
 	transparencia: number?, nome: string?, tag: string?, escala: number?, angulo: number?,
-	luz: { any }?, dentroDe: string?,
+	luz: { any }?, dentroDe: string?, trancada: boolean?,
 }
 export type Dados = {
 	cores: { string }, materiais: { string }, giros: string, extras: { [number]: Extra }, pecas: string,
@@ -90,7 +90,10 @@ function MontarMapa.abrir(dados: Dados, pai: Instance): () -> boolean
 					dentro[extra.dentroDe] = sub
 				end
 				if extra.angulo then
-					sub:SetAttribute("Angulo", extra.angulo)
+					parte:SetAttribute("Angulo", extra.angulo)
+				end
+				if extra.trancada then
+					sub:SetAttribute("Trancada", true)
 				end
 				onde = sub
 			end
