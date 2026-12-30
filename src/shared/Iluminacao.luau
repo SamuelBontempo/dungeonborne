@@ -20,7 +20,12 @@ type Cena = {
 	raios: number, -- força dos raios de sol (0 = sem)
 	desfoque: Valores?, -- DepthOfFieldEffect
 	nuvens: Valores?,
+	noite: { luz: Valores, ar: Valores, nuvens: Valores }?, -- com isto a cena segue o horário (Iluminacao.HORA)
 }
+
+-- Attribute do Workspace com o horário do mapa (0 a 24), igual para todos. Sem ele vale o ClockTime da cena.
+-- Hoje só o "/hora" do HoraTeste escreve; um ciclo de dia e noite escreveria aqui também
+Iluminacao.HORA = "Hora"
 
 local CENAS: { [string]: Cena } = {
 	Mapa = {
@@ -44,6 +49,18 @@ local CENAS: { [string]: Cena } = {
 		raios = 0.07,
 		desfoque = { FarIntensity = 0.22, NearIntensity = 0, FocusDistance = 20, InFocusRadius = 130 },
 		nuvens = { Cover = 0.56, Density = 0.35, Color = Color3.fromRGB(255, 246, 232) },
+		noite = {
+			luz = {
+				Brightness = 1.4, ExposureCompensation = 0.15,
+				Ambient = Color3.fromRGB(48, 46, 62), OutdoorAmbient = Color3.fromRGB(54, 60, 98),
+				ColorShift_Top = Color3.new(), EnvironmentDiffuseScale = 0.4,
+			},
+			ar = {
+				Offset = 0, Glare = 0, Haze = 1,
+				Color = Color3.fromRGB(76, 88, 140), Decay = Color3.fromRGB(34, 38, 74),
+			},
+			nuvens = { Color = Color3.fromRGB(70, 78, 112) },
+		},
 	},
 	Portao = {
 		luz = {
@@ -90,6 +107,21 @@ local function efeito(classe: string, pai: Instance): Instance
 	return achado :: Instance
 end
 
+-- 0 = dia, 1 = noite; muda aos poucos no nascer e no pôr do sol
+local function escuro(hora: number): number
+	return math.clamp(math.max(hora - 17, 7 - hora) / 1.6, 0, 1)
+end
+
+-- "de" com os valores de "para" misturados nele
+local function misturar(de: Valores, para: Valores, quanto: number): Valores
+	local novo = table.clone(de)
+	for nome, valor in para do
+		local antes = de[nome]
+		novo[nome] = if typeof(valor) == "Color3" then antes:Lerp(valor, quanto) else antes + (valor - antes) * quanto
+	end
+	return novo
+end
+
 local function aplicar()
 	local clima = CENAS[cena]
 	por(Lighting, { GlobalShadows = opcoes.sombras })
@@ -102,24 +134,35 @@ local function aplicar()
 	if not opcoes.reflexos then
 		luz.EnvironmentSpecularScale = 0.3
 	end
+	local doAr, dasNuvens, raios = clima.ar, clima.nuvens or {}, clima.raios
+	local noite, hora = clima.noite, workspace:GetAttribute(Iluminacao.HORA)
+	if noite and type(hora) == "number" then
+		local quanto = escuro(hora)
+		luz = misturar(luz, noite.luz, quanto)
+		luz.ClockTime = hora
+		doAr, dasNuvens = misturar(doAr, noite.ar, quanto), misturar(dasNuvens, noite.nuvens, quanto)
+		raios *= 1 - quanto
+	end
 	por(Lighting, luz)
 
 	local ar = efeito("Atmosphere", Lighting)
-	por(ar, clima.ar)
+	por(ar, doAr)
 	if not opcoes.ceu and not clima.arSempre then
 		por(ar, { Density = 0.18, Haze = 0, Glare = 0 })
 	end
 	por(efeito("BloomEffect", Lighting), clima.brilho)
 	por(efeito("BloomEffect", Lighting), { Enabled = opcoes.brilho })
-	por(efeito("SunRaysEffect", Lighting), { Enabled = opcoes.brilho and clima.raios > 0, Intensity = clima.raios, Spread = 0.6 })
+	por(efeito("SunRaysEffect", Lighting), { Enabled = opcoes.brilho and raios > 0, Intensity = raios, Spread = 0.6 })
 	por(efeito("ColorCorrectionEffect", Lighting), clima.cor)
 	local desfoque = efeito("DepthOfFieldEffect", Lighting)
 	por(desfoque, { Enabled = opcoes.desfoque and clima.desfoque ~= nil })
 	por(desfoque, clima.desfoque or {})
 	local nuvens = efeito("Clouds", workspace.Terrain)
 	por(nuvens, { Enabled = opcoes.ceu and clima.nuvens ~= nil })
-	por(nuvens, clima.nuvens or {})
+	por(nuvens, dasNuvens)
 end
+
+workspace:GetAttributeChangedSignal(Iluminacao.HORA):Connect(aplicar)
 
 function Iluminacao.cena(nome: string)
 	cena = nome
