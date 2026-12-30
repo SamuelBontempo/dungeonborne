@@ -4,7 +4,7 @@ Jogo de Roblox sincronizado com Rojo (ver default.project.json).
 
 - Scripts em src/server, src/shared, src/client e src/character. Arquivos .rbxm sao binarios.
 - O PC do Samuel puxa a branch main automaticamente (atualizar.bat) enquanto o iniciar.bat esta aberto.
-- O mapa (Workspace) nao esta no repositorio.
+- O mapa e montado por codigo quando o servidor abre (ver Mapa e vila): nao aparece no modo de edicao do Studio, so no Play. O resto do Workspace (Baseplate, spawn, EspadaMedieval) esta so no place.
 
 ## Estado em 28/12/2026
 
@@ -102,7 +102,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
   - `src/server/Ataques.luau`: regras dos golpes (o AtaqueHandler so recebe os pedidos dos jogadores). `src/shared/Impulso.luau`: velocidade do corpo no golpe e no passo, igual para jogador (cliente) e inimigo (servidor).
   - Quem confere se o golpe do inimigo encostou e o cliente de quem apanha (`levar` no Ataque, pedido `Levou`): vale o que ele viu na tela. Um cliente adulterado pode nao avisar; quando houver recompensa, conferir tambem no servidor.
   - O inimigo anda em linha reta, sem desviar de paredes.
-- `src/server/BonecosTreino.server.luau`: dois bonecos perto do spawn, um deles com escudo. Qualquer Model com Humanoid e HumanoidRootPart ja pode apanhar.
+- `src/server/BonecosTreino.server.luau`: dois bonecos no campo de treino da vila (a oeste da praca), um deles com escudo. Qualquer Model com Humanoid e HumanoidRootPart ja pode apanhar.
 
 ### Combate desarmado
 - Pedido do Samuel: R sem arma na mao direita = guarda com os punhos, com tudo o que a espada tem (F bloqueia, Q vira passo com as mesmas regras de direcao), combo de 4 socos no esquerdo (`Soco1` a `Soco4`: jab, direto, gancho, de baixo para cima) e `SocoPesado` no direito, que carrega e quebra a defesa.
@@ -257,6 +257,15 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `Customizar.luau` e so a interface (abas, miniaturas, cores; layout proprio para tela em pe). Camera e personagem ficam no MenuController (`FOCOS` = enquadramento de cada categoria).
 - PRONTO salva; VOLTAR descarta. Traits e sorteio de raca ficaram de fora por enquanto, a pedido do Samuel.
 - Logo em imagem, fundo transparente: `assets/logo-dungeonborne.png`.
+
+### Mapa e vila
+- Pedido do Samuel (30/12/2026): vila inicial medieval em blocos numa planicie, sem moradores e sem ligacao com nada (as areas novas vem depois). Nem gigante nem vazia; detalhe em cada construcao.
+- `mapa/` (Python) e a fonte: `base.py` (cores e pecas: parede, telhado, janela, moveis), `construcoes.py` (cada construcao), `natureza.py` (terreno, riacho, estradas, arvores), `gera.py` (o que fica onde). Mudou algo: `cd mapa && python3 gera.py`, que reescreve `src/server/Mapa/<Grupo>/<Obra>.luau`. Nunca editar esses arquivos a mao.
+- `src/server/MapaHandler.server.luau` monta tudo em `Workspace.Mapa` (uns 15 mil blocos). Quem coloca coisa no chao espera por ele, como BonecosTreino e InimigoTreino. Ele tambem abaixa o Baseplate (topo em -6), para o leito do riacho caber.
+- Nunca mandar milhares de instancias pelo Rojo (`.model.json`): travou o Studio por 10 minutos e chegou pela metade.
+- `src/client/VilaViva.client.luau`: pas do moinho, chamas e fumaca, pelas tags `VilaPas`, `VilaFogo` e `VilaFumaca`.
+- Conferir antes de publicar: `python3 confere.py piscam` (faces no mesmo plano; `planos.py` ja separa sozinho as que acha) e `python3 confere.py anda` (se da para chegar a pe a cada interior). Ver sem Studio: `vila/ver.js` nos arquivos do projeto.
+- No jogo a luz puxa para o azul: verde e palha mais quentes, pedra mais clara do que parece no visualizador.
 
 ### Observacoes
 - As calcas sao as pecas mais simples (camisa e bota cobrem boa parte das pernas); candidatas ao proximo polimento.
