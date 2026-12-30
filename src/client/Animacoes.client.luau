@@ -663,11 +663,12 @@ local function turnBody(rig, body)
 	end
 end
 
-local SHIELD_ROLL = Vector3.new(1.2, 2.4, 0.3) -- quase todo o escudo: contar até as pontas faria o corpo saltar
+local SHIELD_ROLL = 0.32 -- studs que o corpo fica mais alto ao passar por cima do escudo
 
 -- Rolamento: gira o corpo inteiro já posado e apoia o ponto mais baixo dele no chão
--- "extra" = escudo nas costas, no espaço do personagem: o corpo passa por cima dele em vez de afundá-lo no chão
-local function applyRoll(rig, k, weight, extra)
+-- "shield" = há um escudo nas costas. Ele não conta como parte que encosta no chão: grande e chato, jogava o corpo para
+-- cima de uma vez no meio da volta, e parecia um pulo. O corpo só passa um pouco mais alto, subindo e descendo aos poucos
+local function applyRoll(rig, k, weight, shield)
 	local turn = rotateAbout(Rolamento.Centro * rig.scale, Rolamento.giro(k))
 	-- Máximo suave entre as partes, para a troca de quem encosta no chão não dar tranco
 	local width, y = 0.1 * rig.scale, nil
@@ -680,10 +681,10 @@ local function applyRoll(rig, k, weight, extra)
 			touch(turn * joint.delta * joint.rest, joint.part1.Size)
 		end
 	end
-	if extra then
-		touch(turn * extra, SHIELD_ROLL)
-	end
 	y = (y or 0) + Rolamento.salto(k) * rig.scale
+	if shield then
+		y += SHIELD_ROLL * rig.scale * Rolamento.deCostas(k)
+	end
 	local body = CFrame.new(0, y * weight, 0) * turn
 	turnBody(rig, body)
 end

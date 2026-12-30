@@ -34,6 +34,8 @@ export type Golpe = {
 	comEscudo: string?, -- com um escudo no braço, este golpe vira aquele
 	escudo: boolean?, -- só sai com um escudo
 	bate: boolean?, -- quem acerta é o escudo, não a lâmina
+	semArma: boolean?, -- só sai com o escudo e mais nada
+	borda: number?, -- a borda do escudo que risca o ar: 1 = a de cima, -1 = a de baixo
 	repele: number?, -- studs/s com que quem levou é jogado para longe
 	guarda: number?, -- até este instante o golpe ainda bloqueia
 }
@@ -139,24 +141,59 @@ local Golpes: { [string]: Golpe } = {
 	Soco1 = { -- jab de esquerda
 		duracao = 0.48, impacto = { 0.07, 0.2 }, encadeia = 0.24, solta = 0.31, dano = 5, vigor = 7,
 		avanco = { 0.02, 0.21, 21 }, abertura = 80, parada = 0.035, tranco = 0.42, proximo = "Soco2", punho = "Left Forearm",
+		comEscudo = "So1",
 	},
 	Soco2 = { -- direto de direita
 		duracao = 0.54, impacto = { 0.1, 0.24 }, encadeia = 0.29, solta = 0.37, dano = 6, vigor = 7,
 		avanco = { 0.04, 0.25, 21 }, abertura = 80, parada = 0.045, tranco = 0.42, proximo = "Soco3", punho = "Right Forearm",
+		comEscudo = "So2",
 	},
 	Soco3 = { -- gancho de esquerda
 		duracao = 0.6, impacto = { 0.13, 0.28 }, encadeia = 0.35, solta = 0.42, dano = 7, vigor = 8,
 		avanco = { 0.06, 0.29, 21 }, abertura = 100, parada = 0.05, tranco = 0.55, proximo = "Soco4", punho = "Left Forearm",
+		comEscudo = "So3",
 	},
 	Soco4 = { -- de baixo para cima, com o corpo todo
 		duracao = 0.84, impacto = { 0.25, 0.41 }, encadeia = 0.58, solta = 0.63, dano = 11, vigor = 12,
 		avanco = { 0.15, 0.41, 23 }, abertura = 80, parada = 0.08, tranco = 0.5, proximo = "Soco1", punho = "Right Forearm",
-		fecha = true,
+		fecha = true, comEscudo = "So4",
 	},
 	SocoPesado = { -- clique direito
 		duracao = 1.04, impacto = { 0.42, 0.6 }, encadeia = 0.74, solta = 0.8, dano = 19, vigor = 21,
 		avanco = { 0.34, 0.59, 28 }, abertura = 80, parada = 0.11, tranco = 0.75, proximo = "Soco1", punho = "Right Forearm",
-		pesado = true, carga = { 0.3, 0.9, 1.7 }, cargaDano = 1.8, aviso = 0.32,
+		pesado = true, carga = { 0.3, 0.9, 1.7 }, cargaDano = 1.8, aviso = 0.32, comEscudo = "SoPesado",
+	},
+	-- Só o escudo (PosesEscudo): ele bate com a face e com as bordas. Os nomes dos cliques são os dos socos, e quem
+	-- troca é o "comEscudo". O dano sai do escudo (Itens). Correndo e pesado = Trombada; bloqueando e pesado = Contragolpe
+	So1 = { -- empurrão curto
+		duracao = 0.56, impacto = { 0.1, 0.24 }, encadeia = 0.3, solta = 0.38, dano = 8, vigor = 9,
+		avanco = { 0.04, 0.24, 20 }, abertura = 85, parada = 0.05, tranco = 0.55, proximo = "Soco2",
+		escudo = true, bate = true, semArma = true,
+	},
+	So2 = { -- varrida, da direita para a esquerda
+		duracao = 0.64, impacto = { 0.14, 0.29 }, encadeia = 0.37, solta = 0.45, dano = 9, vigor = 9,
+		avanco = { 0.06, 0.28, 19 }, abertura = 110, parada = 0.055, tranco = 0.58, proximo = "Soco3",
+		escudo = true, bate = true, semArma = true, borda = 1,
+	},
+	So3 = { -- a borda de baixo sobe
+		duracao = 0.66, impacto = { 0.15, 0.3 }, encadeia = 0.39, solta = 0.47, dano = 10, vigor = 10,
+		avanco = { 0.07, 0.3, 19 }, abertura = 85, parada = 0.06, tranco = 0.72, proximo = "Soco4",
+		escudo = true, bate = true, semArma = true, borda = -1,
+	},
+	So4 = { -- fecha: martelada com as duas mãos
+		duracao = 0.96, impacto = { 0.29, 0.45 }, encadeia = 0.64, solta = 0.7, dano = 17, vigor = 16,
+		avanco = { 0.2, 0.43, 22 }, abertura = 80, parada = 0.09, tranco = 0.6, proximo = "Soco1", fecha = true,
+		escudo = true, bate = true, semArma = true, borda = 1,
+	},
+	SoPesado = { -- o corpo inteiro atrás do escudo
+		duracao = 1.1, impacto = { 0.43, 0.6 }, encadeia = 0.78, solta = 0.84, dano = 26, vigor = 24,
+		avanco = { 0.36, 0.58, 27 }, abertura = 85, parada = 0.12, tranco = 0.8, proximo = "Soco1", pesado = true,
+		carga = { 0.3, 0.9, 1.7 }, cargaDano = 1.8, aviso = 0.32, escudo = true, bate = true, semArma = true, repele = 14,
+	},
+	SoCorrida = { -- da investida, a borda de cima no rosto
+		duracao = 0.76, impacto = { 0.1, 0.28 }, encadeia = 0.4, solta = 0.5, dano = 13, vigor = 14,
+		avanco = { 0, 0.42, 28 }, abertura = 80, parada = 0.07, tranco = 0.6, proximo = "Soco2",
+		escudo = true, bate = true, semArma = true,
 	},
 	-- Guardado para virar habilidade, a pedido do Samuel: volta completa com a espada aberta
 	Giro = {

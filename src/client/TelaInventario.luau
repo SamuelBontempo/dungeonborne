@@ -183,6 +183,7 @@ local function ficha(item: any): { { nome: string, valor: string, bom: boolean? 
 		table.insert(lista, { nome = "Dano segurado no bloqueio", valor = `{math.round(item.escudo.segura * 100)}%`, bom = true })
 		local gasto = math.round((1 - CustosVigor.vezesBloqueio(item)) * 100)
 		table.insert(lista, { nome = "Vigor gasto ao bloquear", valor = `-{gasto}%`, bom = true })
+		table.insert(lista, { nome = "Dano sem espada", valor = EstiloMenu.decimal(Golpes.So1.dano * Status.dano(jogador, item.escudo)) })
 	end
 	local peca = Armadura.daPeca(item)
 	for _, efeito in Armadura.EFEITOS do

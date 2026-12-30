@@ -86,6 +86,19 @@ function Porte.fundoCostas(personagem: Model): number
 	return math.min(fundo, FUNDO) + CURVA
 end
 
+-- O escudo no corpo do personagem: a peça que o prende e a altura da borda de cima a partir dela
+local BORDA = 1.25
+function Porte.punhoDoEscudo(personagem: Model): (BasePart?, number)
+	local escudo = personagem:FindFirstChild(Porte.NomeEscudo)
+	return if escudo then escudo:FindFirstChild("Punho") :: BasePart? else nil, BORDA
+end
+
+-- Onde fica essa borda no mundo, ou nil
+function Porte.borda(personagem: Model): Vector3?
+	local punho, altura = Porte.punhoDoEscudo(personagem)
+	return if punho then punho.CFrame:PointToWorldSpace(Vector3.new(0, altura, 0)) else nil
+end
+
 -- Copia um modelo de Equipamentos com as peças soldadas na principal
 function Porte.copiar(nome: string?, principal: string): (Model?, BasePart?)
 	local pasta = ReplicatedStorage:FindFirstChild("Equipamentos")

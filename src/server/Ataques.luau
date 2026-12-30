@@ -54,6 +54,7 @@ function Ataques.comecar(jogador: Quem, personagem: Model, id: any, frente: any,
 	if not golpe or golpe.dano <= 0 or golpe.reservado or personagem:GetAttribute("EspadaSacada") ~= true
 		or personagem:GetAttribute("Atordoado") == true or Andamentos.trancado(jogador)
 		or (not golpe.bate and (golpe.punho ~= nil) ~= (personagem:GetAttribute("Arma") == nil)) -- soco só sem arma
+		or (golpe.semArma and personagem:GetAttribute("Arma") ~= nil)
 		or (golpe.escudo and personagem:GetAttribute("Escudo") == nil) then
 		return false
 	end
@@ -156,7 +157,12 @@ function Ataques.acertar(jogador: Quem, personagem: Model, tocado: any, ponto: a
 
 	andamento.atingidos[alvo] = true
 	local vezes = 1 + ((golpe.cargaDano or 1) - 1) * andamento.carga
-	vezes *= Status.dano(jogador, Itens.obter(personagem:GetAttribute("Arma")), golpe.pesado)
+	local arma = Itens.obter(personagem:GetAttribute("Arma"))
+	if not arma and golpe.bate then
+		local escudo = Itens.obter(personagem:GetAttribute("Escudo"))
+		arma = escudo and escudo.escudo -- só com o escudo, a arma é ele
+	end
+	vezes *= Status.dano(jogador, arma, golpe.pesado)
 	-- Uma casa decimal: arredondar para inteiro esconderia os pontos nos golpes leves
 	local bruto = math.round(golpe.dano * vezes * 10) / 10
 	local dano, resultado = Combate.causarDano(alvo, bruto, root.Position, golpe.pesado, golpe.tranco, jogador, golpe.repele)

@@ -21,6 +21,7 @@ local NAS_COSTAS = 0.34 -- parte do caminho em que a mão chega ao escudo; dali 
 local SOLTA_COSTAS = 0.8 -- e a parte em que ele já está inteiro na mão
 local VOLTA = Vector3.new(-0.35, 0.1, 0.75) -- studs para fora do corpo no meio dessa volta
 local MEDIR = 0.5 -- de quanto em quanto tempo confere a grossura de capa e armadura nas costas
+local ENCOLHE, RENTE = 0.45, 0.5 -- studs que ele se aperta contra as costas no rolamento, e até onde
 local ABRE_BRACO, MENOS_ATRAS = 7, 0.45 -- graus, e parte do balanço para trás que se perde com ele nas costas
 local SOLTO = 0.22 -- parte do movimento do braço esquerdo que passa em combate
 local NO_GOLPE = 0.7 -- e nos golpes só da espada: o escudo abre para trás e a lâmina passa livre na frente do corpo
@@ -46,6 +47,7 @@ type Estado = {
 	soco: number, -- a mão do escudo está dando um soco
 	aberto: number, -- defesa quebrada
 	fora: number, -- levou um golpe
+	rolando: number,
 	fundo: number, -- quanto as costas são grossas
 	medidoEm: number,
 	abre: number, -- a ponta batendo atrás na corrida
@@ -109,7 +111,7 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 		end
 		estado = {
 			saque = if Saque.sacada(personagem) then 1 else 0, cansaco = 0, golpeia = 0, proprio = 0, soco = 0,
-			aberto = 0, fora = 0, fundo = 0.6, medidoEm = 0,
+			aberto = 0, fora = 0, rolando = 0, fundo = 0.6, medidoEm = 0,
 			alvo = table.clone(Poses.GUARDA), alvoAntes = table.clone(Poses.GUARDA), dtAlvo = 1 / 60, abre = 0, altura = 0, mira = CFrame.identity,
 		} :: Estado
 		estados[personagem] = estado
@@ -131,6 +133,7 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 	local function liga(campo: string, ligado: boolean, rapidez: number)
 		ir(campo, if ligado then 1 else 0, rapidez)
 	end
+	estado.rolando = rolando
 	-- Nas costas ele bate de leve com os passos, e na corrida a ponta sai da frente das pernas
 	ir("abre", andando * lerp(4, 18, correndo) + 5 * noAr + math.abs(pose.armXL) * 0.08 * andando, 9)
 
@@ -229,7 +232,9 @@ function Escudo.posicionar(personagem: Model, braco: CFrame, tronco: CFrame, cha
 	if not estado or not estado.junta then
 		return nil
 	end
-	local costas = Porte.nasCostas(estado.fundo, estado.abre)
+	local fundo = estado.fundo
+	fundo = lerp(fundo, math.min(fundo, math.max(fundo - ENCOLHE, RENTE)), estado.rolando)
+	local costas = Porte.nasCostas(fundo, estado.abre * (1 - estado.rolando))
 	local k = estado.saque
 	if k <= NAS_COSTAS then
 		estado.junta.Transform = costas
