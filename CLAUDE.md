@@ -240,11 +240,20 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - Tecla ja usada por outra acao: as duas trocam. Shift, Ctrl e Alt valem dos dois lados.
 - Andar e pular sao do Roblox: `Movimento.client.luau` troca os InputBindings do PlayerModule (fica em StarterPlayer, `ControlesRoblox.luau`). `Camera.client.luau`: sensibilidade, eixo invertido e campo de visao (unico que escreve o FieldOfView no jogo).
 - `Som.client.luau`: SoundGroups Geral > Musica e Efeitos. Sound novo entra em Efeitos; musica = Attribute `Musica` = true ou guardada no SoundService. Hoje o jogo so tem os sons de movimento do Roblox.
-- Graficos ficam para depois (Samuel): secao nova = uma linha em `SECOES`.
+- Secao nova = uma linha em `SECOES`; as linhas se apertam sozinhas ate caber (umas 9).
+
+### Iluminacao e graficos
+- Pedido do Samuel (30/12/2026): jogo lindo, com uma pequena "RTX", sem abandonar computador fraco: nivel escolhido sozinho por aparelho, tudo desligavel nas configuracoes.
+- `src/shared/Iluminacao.luau`: unico lugar que mexe no Lighting e nos efeitos (Atmosphere, Bloom, SunRays, ColorCorrection, DepthOfField, Clouds). Um clima por cena (`Mapa`, `Portao`, `Taverna`); lugar novo com luz propria = entrada em `CENAS` + `Iluminacao.cena(nome)`.
+- `LightingStyle` (Realistic) e `PrioritizeLightingQuality` ficam no `default.project.json`: script de jogo NAO pode escrever (da erro e para o script; o `execute_luau` pode, entao testar ali engana). Mudou essa parte do projeto: reabrir o iniciar.bat e dar Connect.
+- Com a qualidade do Roblox baixa o motor desenha a luz sem sombra por pixel, mais clara: conferir cena nova dos dois jeitos.
+- `Preferencias.NIVEIS`: Muito baixo, Baixo, Medio, Alto, Ultra. Opcao de grafico nova = linha em `OPCOES` com `doNivel = true` + o valor em cada nivel. Mexer num detalhe vira "Personalizado". Quem le usa `Ajustes.valor` normalmente.
+- `src/client/Desempenho.client.luau`: em "Automatico" mede o tempo dos quadros e sobe ou desce um nivel (comeca no Medio, celular no Baixo). So mede; nao salva, porque a conta pode abrir noutro aparelho.
+- `src/client/Graficos.client.luau`: sombra das luzes (tag `LuzComSombra`, so as 6 mais perto da camera), agua que reflete, poeira. Fagulhas e tremor do fogo: `VilaViva`. Luz nova de mapa ja ganha a tag no MontarMapa.
 
 ### Menu inicial e logo
 - `src/gui/MainMenuGui/` (texto, nao e mais .rbxm). `Letras.luau`: alfabeto em cubos da logo e do PLAY. `Cenario.luau`: cenario 3D (portao da masmorra, fogo, logo, heroi). `MenuController.client.luau`: camera, botoes e passagem para o jogo.
-- O cenario so existe no cliente, em (0, 2000, 0), e e destruido no PLAY. A noite tambem e so no cliente: `ajustar()` guarda cada valor do Lighting e devolve no fim.
+- O cenario so existe no cliente, em (0, 2000, 0), e e destruido no PLAY. A noite tambem e so no cliente: `Iluminacao.cena("Portao")`, e `"Mapa"` no PLAY.
 - O heroi do menu e uma copia do personagem do jogador, entao mostra a aparencia atual dele.
 - A espada fincada ao lado do heroi e a `EspadaMedieval` do jogo (`Cenario:colocarHeroi`). A que sublinha a logo e desenho da logo.
 - `src/server/MenuInicialHandler.server.luau`: quem esta no menu inicial (Attribute `NoMenu` do Player) fica com o personagem ancorado em (0, 6000, 0), fora da vista, e o Combate nao da dano nele. No PLAY volta para onde nasceu.

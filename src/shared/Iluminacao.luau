@@ -47,8 +47,8 @@ local CENAS: { [string]: Cena } = {
 	},
 	Portao = {
 		luz = {
-			ClockTime = 0, GeographicLatitude = 0, Brightness = 1.6, ExposureCompensation = 0.1,
-			Ambient = Color3.fromRGB(44, 48, 78), OutdoorAmbient = Color3.fromRGB(52, 58, 96),
+			ClockTime = 0, GeographicLatitude = 0, Brightness = 1.6, ExposureCompensation = 0.2,
+			Ambient = Color3.fromRGB(66, 66, 96), OutdoorAmbient = Color3.fromRGB(66, 72, 114),
 			ColorShift_Top = Color3.new(),
 			EnvironmentDiffuseScale = 0.3, EnvironmentSpecularScale = 1, ShadowSoftness = 0.2,
 		},

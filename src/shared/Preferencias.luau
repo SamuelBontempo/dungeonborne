@@ -76,7 +76,7 @@ Preferencias.OPCOES = {
 	{ id = "Graficos", secao = "Graficos", nome = "Qualidade", ajuda = "Automático: o jogo mede o seu aparelho e escolhe", padrao = "Automatico", escolhas = QUALIDADES },
 	{ id = "LuzAvancada", secao = "Graficos", nome = "Iluminação avançada", ajuda = "Tochas e lampiões fazem sombra; é o que mais pesa", padrao = "Sim", escolhas = LIGA, doNivel = true },
 	{ id = "Sombras", secao = "Graficos", nome = "Sombras do sol", ajuda = "Desligar alivia bastante um computador fraco", padrao = "Sim", escolhas = LIGA, doNivel = true },
-	{ id = "Reflexos", secao = "Graficos", nome = "Reflexos", ajuda = "O céu na água, no metal e nas janelas", padrao = "Sim", escolhas = LIGA, doNivel = true },
+	{ id = "Reflexos", secao = "Graficos", nome = "Reflexos", ajuda = "O céu na água e no metal", padrao = "Sim", escolhas = LIGA, doNivel = true },
 	{ id = "BrilhoLuz", secao = "Graficos", nome = "Brilho e raios de sol", ajuda = "O halo em volta do fogo e do sol", padrao = "Sim", escolhas = LIGA, doNivel = true },
 	{ id = "CeuNeblina", secao = "Graficos", nome = "Nuvens e neblina", ajuda = "O ar que clareia as colinas ao longe", padrao = "Sim", escolhas = LIGA, doNivel = true },
 	{ id = "Desfoque", secao = "Graficos", nome = "Desfoque ao longe", ajuda = "Suaviza o que está muito distante", padrao = "Nao", escolhas = LIGA, doNivel = true },

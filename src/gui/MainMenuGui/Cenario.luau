@@ -303,8 +303,8 @@ function Cenario:_construirLogo()
 	peca(17, 72, 10, 10, 1.4, CORES.acoEscuro)
 	peca(75, 76, 9.25, 9.5, 1.2, CORES.aco)
 
-	self:_luz(LOGO_CENTRO + Vector3.new(-9, 3, 11), Color3.fromHex("FFF1DC"), 0.28, 24)
-	self:_luz(LOGO_CENTRO + Vector3.new(9, 3, 11), Color3.fromHex("FFF1DC"), 0.28, 24)
+	self:_luz(LOGO_CENTRO + Vector3.new(-9, 3, 11), Color3.fromHex("FFF1DC"), 0.6, 30)
+	self:_luz(LOGO_CENTRO + Vector3.new(9, 3, 11), Color3.fromHex("FFF1DC"), 0.6, 30)
 	self.luzBrasa = self:_luz(LOGO_CENTRO + Vector3.new(1, 0, 2.5), CORES.brasa, 0, 12)
 end
 

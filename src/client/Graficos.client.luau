@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 
 local Iluminacao = require(ReplicatedStorage:WaitForChild("Iluminacao")) :: any
 local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
+local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
 
 --------------------------------------------------------------------------------
 -- SOMBRAS DAS LUZES
@@ -115,7 +116,7 @@ poeira.LightEmission = 0.4
 poeira.Lifetime = NumberRange.new(5, 9)
 poeira.Speed = NumberRange.new(0.2, 0.7)
 poeira.SpreadAngle = Vector2.new(180, 180)
-poeira.Size = NumberSequence.new(0.05)
+poeira.Size = NumberSequence.new(0.035)
 poeira.Transparency = NumberSequence.new({
 	NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.35),
 	NumberSequenceKeypoint.new(0.7, 0.35), NumberSequenceKeypoint.new(1, 1),
@@ -124,7 +125,9 @@ poeira.Parent = ar
 ar.Parent = workspace
 RunService.PreRender:Connect(function()
 	local camera = workspace.CurrentCamera
-	if poeira.Rate > 0 and camera then
+	-- No menu inicial não: o cenário dele já tem os seus vagalumes
+	poeira.Enabled = not MenuInicial.aberto()
+	if poeira.Enabled and poeira.Rate > 0 and camera then
 		ar.CFrame = CFrame.new(camera.CFrame * Vector3.new(0, 0, -14))
 	end
 end)
