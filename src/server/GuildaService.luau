@@ -17,6 +17,7 @@ local Guildas = require(ReplicatedStorage:WaitForChild("Guildas")) :: any
 local JogadorStore = require(script.Parent:WaitForChild("JogadorStore")) :: any
 
 local VALIDADE = 60 -- segundos que uma guilda ou o ranking lidos continuam valendo neste servidor
+local ENTRE_PEDIDOS = 1 -- segundos: cada pedido lê o DataStore, e a cota dele é a mesma dos saves de todos
 local ESPERA_NOME = 60 -- o Roblox pede no máximo um texto filtrado por minuto de cada jogador
 
 type Ficha = {
@@ -26,7 +27,7 @@ type Ficha = {
 	criada: number,
 	membros: { [string]: number }, -- UserId -> quando entrou. Sem ninguém = a guilda acabou e o nome está livre
 }
-type Sessao = { guilda: string?, carregou: boolean, ocupado: boolean, nomeEm: number }
+type Sessao = { guilda: string?, carregou: boolean, ocupado: boolean, pedidoEm: number, nomeEm: number }
 
 local final = if RunService:IsStudio() then "_Studio" else ""
 local loja: any, pontos: any = nil, nil
@@ -380,13 +381,19 @@ function GuildaService.pedir(jogador: Player, acao: any, texto: any): (string?, 
 		if jogador.Parent ~= Players then
 			return "Falhou"
 		end
-		sessao = { guilda = nil, carregou = false, ocupado = false, nomeEm = -math.huge }
+		sessao = { guilda = nil, carregou = false, ocupado = false, pedidoEm = -math.huge, nomeEm = -math.huge }
 		sessoes[jogador] = sessao
 	end
 	if sessao.ocupado then
 		return "Falhou"
 	end
 	sessao.ocupado = true
+	-- Pediu depressa demais: espera a vez em vez de recusar
+	local falta = sessao.pedidoEm + ENTRE_PEDIDOS - os.clock()
+	if falta > 0 then
+		task.wait(falta)
+	end
+	sessao.pedidoEm = os.clock()
 	local ok, recusa, resposta = pcall(atender, jogador, sessao, acao, texto)
 	sessao.ocupado = false
 	if not ok then

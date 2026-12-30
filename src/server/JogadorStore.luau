@@ -6,6 +6,11 @@ local DataStoreService = game:GetService("DataStoreService")
 local RunService = game:GetService("RunService")
 
 local TENTATIVAS = 3
+local AO_SALVAR = 5 -- insiste mais: quem está saindo não tem outra chance (uns 10 segundos)
+
+-- Attribute do Player quando algum dado dele não carregou: joga com o padrão e nada é salvo por cima do que existe.
+-- O AvisoSave (cliente) avisa na tela
+local SEM_SAVE = "SemSave"
 
 export type Loja = {
 	carregar: (userId: number) -> (boolean, any), -- (true, dado ou nil) se leu; (false, erro) se não
@@ -24,14 +29,15 @@ local function semAcesso(erro: any): boolean
 	return string.find(tostring(erro), "Studio", 1, true) ~= nil
 end
 
-local function tentar(acao: () -> any): (boolean, any)
+local function tentar(acao: () -> any, vezes: number?): (boolean, any)
+	local limite = vezes or TENTATIVAS
 	local ok, resultado = false, "DataStore indisponível" :: any
-	for tentativa = 1, TENTATIVAS do
+	for tentativa = 1, limite do
 		ok, resultado = pcall(acao)
 		if ok or semAcesso(resultado) then
 			break
 		end
-		if tentativa < TENTATIVAS then
+		if tentativa < limite then
 			task.wait(tentativa)
 		end
 	end
@@ -39,6 +45,7 @@ local function tentar(acao: () -> any): (boolean, any)
 end
 
 JogadorStore.tentar = tentar -- para quem tem DataStore próprio (guildas)
+JogadorStore.SEM_SAVE = SEM_SAVE
 
 -- "campo" é onde o dado fica dentro do registro salvo
 function JogadorStore.nova(nome: string, campo: string): Loja
@@ -70,7 +77,7 @@ function JogadorStore.nova(nome: string, campo: string): Loja
 				return loja:UpdateAsync(chave(userId), function()
 					return { Version = 1, [campo] = dado, UpdatedAt = os.time() }, { userId }
 				end)
-			end)
+			end, AO_SALVAR)
 			salvando -= 1
 			return ok, resultado
 		end,

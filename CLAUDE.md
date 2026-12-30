@@ -310,6 +310,13 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - O martelo e a espada em brasa sao do Ferreiro, nao do mapa; a altura da bigorna, dos bancos onde alguem senta e dos estrados foi feita para eles.
 - Mexeu em rota ou no mapa perto delas: `npcs/` nos arquivos do projeto (`rotas.py` acusa quem encosta em parede, movel ou outro morador; `v.sh` mostra a pose sem Studio).
 
+### Regras da revisao (30/12/2026)
+- Dado que nao carregou = Attribute `SemSave` do Player (`JogadorStore.SEM_SAVE`): joga com o padrao, nada e salvo por cima e o `AvisoSave` (cliente) avisa na tela. Dado novo por jogador faz o mesmo.
+- Laco que passa por todos os personagens a cada quadro (Animacoes, Moradores, inimigos) chama cada um com `pcall`: um com defeito nao para os outros. O erro aparece uma vez no Output.
+- Estado do servidor guardado por jogador (golpe, tranco) zera no `CharacterAdded`, nao so ao sair.
+- Pedido de cliente que le DataStore tem intervalo minimo (`ENTRE_PEDIDOS` na guilda): a cota e uma so para o servidor inteiro, a mesma dos saves.
+- Ainda falta, por fase: trava de sessao nos saves (antes de loot e troca), conferir no servidor a velocidade, o dash e o golpe que o inimigo acerta (antes de PvP valendo algo), desvio de paredes do inimigo, comandos na tela para celular e controle (hoje o combate e so teclado e mouse).
+
 ### Observacoes
 - As calcas sao as pecas mais simples (camisa e bota cobrem boa parte das pernas); candidatas ao proximo polimento.
 - Se um merge troca o unico arquivo de uma pasta (como `src/gui`), o git apaga e recria a pasta e o Rojo aberto pode perder os arquivos novos no Studio. Mudar o `default.project.json` faz ele reler tudo; se nao bastar, reabrir o iniciar.bat e conectar de novo.

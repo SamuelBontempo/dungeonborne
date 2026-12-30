@@ -14,6 +14,7 @@ local Articulacoes = require(ReplicatedStorage:WaitForChild("Articulacoes")) :: 
 local CharacterAppearanceModule = require(ReplicatedStorage:WaitForChild("CharacterAppearanceModule")) :: any
 local CatalogoAparencia = require(ReplicatedStorage:WaitForChild("CatalogoAparencia")) :: any
 local AparenciaStore = require(script.Parent:WaitForChild("AparenciaStore")) :: any
+local JogadorStore = require(script.Parent:WaitForChild("JogadorStore")) :: any
 
 local REQUIRED_PARTS = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
 local INTERVALO_TROCA = 0.5 -- segundos entre dois pedidos do mesmo jogador
@@ -128,6 +129,7 @@ local function onPlayerAdded(player: Player)
 		sessao.visual = CatalogoAparencia.sanear(salvo)
 	elseif not ok then
 		warn(`[PlayerAppearanceHandler] Visual de {player.Name} não carregou: {salvo}`)
+		player:SetAttribute(JogadorStore.SEM_SAVE, true)
 	end
 	publicar(player, sessao)
 end

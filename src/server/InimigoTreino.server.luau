@@ -88,8 +88,14 @@ while true do
 	end
 	BarraVida.pendurar(personagem, humanoid)
 	local cabeca = Inimigo.novo(personagem, humanoid, root, giro)
+	local avisou = false
 	while humanoid.Health > 0 and personagem:IsDescendantOf(workspace) do
-		cabeca:quadro(RunService.Heartbeat:Wait())
+		-- Um erro num quadro não pode deixar o inimigo parado para sempre
+		local ok, erro = pcall(cabeca.quadro, cabeca, RunService.Heartbeat:Wait())
+		if not ok and not avisou then
+			avisou = true
+			warn(`[InimigoTreino] {erro}`)
+		end
 	end
 	giro:Destroy() -- sem ele o corpo cai
 	Recompensas.pagar(personagem, EXP)

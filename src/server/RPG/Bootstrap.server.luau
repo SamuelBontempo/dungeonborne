@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local JogadorStore = require(script.Parent.Parent:WaitForChild("JogadorStore")) :: any
 local DataService = require(script.Parent.DataService)
 local StatusService = require(script.Parent.StatusService)
 local RPGConfig = require(ReplicatedStorage.Shared.RPGConfig)
@@ -83,6 +84,7 @@ local function setupPlayer(player: Player, session: Session)
 			player.Name,
 			tostring(loadError)
 		))
+		player:SetAttribute(JogadorStore.SEM_SAVE, true) -- antes do Create: o inventário consulta
 		StatusService.Create(player)
 		session.loaded = false
 	end

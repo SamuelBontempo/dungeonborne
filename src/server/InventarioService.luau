@@ -129,7 +129,8 @@ end
 -- Guarda o que o jogador não pode mais usar, como depois de redistribuir os pontos
 local function conferirEquipados(player: Player)
 	local sessao = sessaoPronta(player)
-	if not sessao then
+	-- Sem os status de verdade ele parece nível 1: não tirar o equipamento por isso
+	if not sessao or player:GetAttribute(JogadorStore.SEM_SAVE) then
 		return
 	end
 	local guardou = false
@@ -258,6 +259,7 @@ function InventarioService.entrar(player: Player)
 		sessao.dados, sessao.sujo = Inventario.sanear(salvo)
 	else
 		warn(`[InventarioService] Inventário de {player.Name} não carregou: {salvo}`)
+		player:SetAttribute(JogadorStore.SEM_SAVE, true)
 	end
 	sessao.carregou = ok
 	sessao.pronto = true
