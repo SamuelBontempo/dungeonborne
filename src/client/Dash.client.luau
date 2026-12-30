@@ -127,6 +127,20 @@ local function comecar()
 	end
 end
 
+-- De cabeça para baixo o tronco e a cabeça bateriam no chão e jogariam o personagem
+-- para cima. Durante o rolamento quem colide é o HumanoidRootPart, que fica em pé.
+-- O Humanoid só refaz a colisão quando muda de estado (pulo, queda): sem devolver aqui no
+-- fim, o personagem atravessaria as paredes até pular.
+local function trocarColisao(atual: Dash, rolando: boolean)
+	for _, nome in { "Torso", "Head" } do
+		local parte = atual.personagem:FindFirstChild(nome)
+		if parte and parte:IsA("BasePart") then
+			parte.CanCollide = not rolando
+		end
+	end
+	atual.root.CanCollide = rolando
+end
+
 local function terminar(atual: Dash)
 	dash = nil
 	liberadoEm = os.clock() + RECARGA
@@ -134,7 +148,7 @@ local function terminar(atual: Dash)
 	atual.humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
 	Giro.pedir("Dash", nil)
 	if not atual.olhar then
-		atual.root.CanCollide = false
+		trocarColisao(atual, false)
 	end
 end
 
@@ -170,18 +184,6 @@ local function continuar(atual: Dash)
 	if not andando or k < 0.85 then
 		humanoid:Move(atual.direcao)
 	end
-end
-
--- De cabeça para baixo o tronco e a cabeça bateriam no chão e jogariam o personagem
--- para cima. Durante o rolamento quem colide é o HumanoidRootPart, que fica em pé.
-local function trocarColisao(atual: Dash)
-	for _, nome in { "Torso", "Head" } do
-		local parte = atual.personagem:FindFirstChild(nome)
-		if parte and parte:IsA("BasePart") then
-			parte.CanCollide = false
-		end
-	end
-	atual.root.CanCollide = true
 end
 
 Teclas.aoApertar("Esquivar", function()
@@ -220,9 +222,9 @@ RunService:BindToRenderStep("Dash", Enum.RenderPriority.Input.Value + 1, functio
 	end
 end)
 
--- O Humanoid religa a colisão do tronco e da cabeça a cada passo da física
+-- A cada passo da física: se o Humanoid mudar de estado no meio, ele religa o tronco e a cabeça
 RunService.PreSimulation:Connect(function()
 	if dash and not dash.olhar then
-		trocarColisao(dash)
+		trocarColisao(dash, true)
 	end
 end)

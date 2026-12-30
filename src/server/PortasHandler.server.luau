@@ -39,7 +39,7 @@ evento.OnServerEvent:Connect(function(jogador: Player, porta: any, abrir: any)
 	if (porta:GetAttribute("Aberta") == true) == abrir or agora - (ultimo[porta] or 0) < Portas.ESPERA * 0.7 then
 		return
 	end
-	if not abrir and not Portas.livre(folha) then
+	if abrir and porta:GetAttribute("Trancada") == true or not abrir and not Portas.livre(folha) then
 		return
 	end
 	ultimo[porta] = agora

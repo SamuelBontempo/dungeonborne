@@ -90,9 +90,10 @@ def anda():
     A, G = 200, 0.5
     n = int(2 * A / G)
     cols = [[] for _ in range(n * n)]
+    trancadas = {(o.nome, q["sub"]) for o in obras for q in o.pecas if q.get("trancada")}  # as outras abrem
     for i in range(len(P)):
         q = P[i][1]
-        if q.get("colide") is False or (q.get("sub") or "").startswith("Porta"):
+        if q.get("colide") is False or (q.get("sub") or "").startswith("Porta") and (P[i][0], q["sub"]) not in trancadas:
             continue
         a = np.clip(np.floor((C[i] - EXT[i] + A) / G).astype(int), 0, n)
         b = np.clip(np.ceil((C[i] + EXT[i] + A) / G).astype(int), 0, n)

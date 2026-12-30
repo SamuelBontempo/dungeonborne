@@ -302,7 +302,7 @@ def taberna(x, z, giro):
         vv = [(L / 2 + p, y2, 4.6, 7.4) for p in portas]
         o.cheio(L, y2, topo - y2, 0.7, vv, "CDB78A", REBOCO)
         for c, y, w, a in vv:
-            o.porta(c, w, y + a, 0.7, viga, y=y2, fechada=True)
+            o.porta(c, w, y + a, 0.7, viga, y=y2, abre=1, para=1)
     # porta abre para o corredor: o muro foi desenhado com a frente (+Z) nos quartos
     for xx in (-7.1, 7.1):
         o.b(0.7, topo - y2, zf - zc - 0.35, xx, y2, (zf + zc + 0.35) / 2, "CDB78A", REBOCO)
@@ -352,7 +352,8 @@ def ferreiro(x, z, giro):
             o.d(L - 0.2, 0.9, t + 0.4, L / 2, h - 0.9, 0, viga, MAD)
             for v, (c, y, w, a) in zip(vaos, vv):
                 if v[4] == "p":
-                    o.porta(c, w, y + a, t + 0.2, viga, "5A3B28", y=0.7, abre=1)
+                    # a da rua fica trancada (pedido do Samuel): entra-se pela forja
+                    o.porta(c, w, y + a, t + 0.2, viga, "5A3B28", y=0.7, abre=1, trancada=k == 0)
                 else:
                     o.janela(c, y, w, a, t, viga, folhas="4A4E57")
     for i, j in ((-1, -1), (-1, 1), (1, -1)):

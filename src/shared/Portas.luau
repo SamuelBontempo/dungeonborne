@@ -1,7 +1,8 @@
 --!strict
 -- Portas: o que servidor e cliente precisam saber das portas que abrem. Cada porta é um Model com a tag "VilaPorta"
--- (no gerador do mapa: o.porta(..., fechada=True)), uma peça "Eixo" na dobradiça e o Attribute "Angulo", quanto ela
--- gira para abrir. Quem manda é o servidor, no Attribute "Aberta"; a folha só gira nos clientes.
+-- (no gerador do mapa: o.porta) com uma peça "Eixo" na dobradiça de cada folha, e nela o Attribute "Angulo", quanto a
+-- folha gira para abrir. Quem manda é o servidor, no Attribute "Aberta"; a folha só gira nos clientes. O Attribute
+-- "Trancada" impede de abrir: tirar ele (ou pôr false) destranca.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -13,23 +14,42 @@ Portas.EVENTO = "UsarPorta"
 Portas.ALCANCE = 7 -- studs do personagem até o meio da folha
 Portas.ESPERA = 0.35 -- segundos entre um uso e outro da mesma porta
 
-export type Folha = { eixo: CFrame, centro: CFrame, tamanho: Vector3, partes: { BasePart }, lugares: { CFrame }, solidas: { BasePart } }
+-- "eixo" e "angulo" são de cada peça: a dobradiça mais perto dela
+export type Folha = {
+	centro: CFrame, tamanho: Vector3, solidas: { BasePart },
+	partes: { BasePart }, lugares: { CFrame }, eixos: { CFrame }, angulos: { number },
+}
 
 -- Lê a porta como o servidor a montou, fechada. Chamar antes de girar a folha
 function Portas.ler(porta: Instance): Folha?
-	local eixo = porta:FindFirstChild("Eixo")
-	if not eixo or not eixo:IsA("BasePart") then
+	local dobradicas = {}
+	for _, peca in porta:GetChildren() do
+		if peca.Name == "Eixo" and peca:IsA("BasePart") then
+			table.insert(dobradicas, peca)
+		end
+	end
+	if #dobradicas == 0 then
 		return nil
 	end
-	local partes, lugares, solidas = {}, {}, {}
+	local base = dobradicas[1].CFrame
+	local partes, lugares, eixos, angulos, solidas = {}, {}, {}, {}, {}
 	local menor, maior = Vector3.one * math.huge, Vector3.one * -math.huge
 	for _, parte in porta:GetChildren() do
-		if parte:IsA("BasePart") and parte ~= eixo then
+		if parte:IsA("BasePart") and parte.Name ~= "Eixo" then
+			local dela = dobradicas[1]
+			for _, outra in dobradicas do
+				local plano = Vector3.new(1, 0, 1)
+				if ((outra.Position - parte.Position) * plano).Magnitude < ((dela.Position - parte.Position) * plano).Magnitude then
+					dela = outra
+				end
+			end
 			table.insert(partes, parte)
 			table.insert(lugares, parte.CFrame)
+			table.insert(eixos, dela.CFrame)
+			table.insert(angulos, math.rad(dela:GetAttribute("Angulo") :: number? or 88))
 			if parte.CanQuery then -- as tábuas; ferragem e trinco nunca colidem
 				table.insert(solidas, parte)
-				local p = eixo.CFrame:PointToObjectSpace(parte.Position)
+				local p = base:PointToObjectSpace(parte.Position)
 				menor, maior = menor:Min(p - parte.Size / 2), maior:Max(p + parte.Size / 2)
 			end
 		end
@@ -38,8 +58,8 @@ function Portas.ler(porta: Instance): Folha?
 		return nil
 	end
 	return {
-		eixo = eixo.CFrame, centro = eixo.CFrame * CFrame.new((menor + maior) / 2), tamanho = maior - menor,
-		partes = partes, lugares = lugares, solidas = solidas,
+		centro = base * CFrame.new((menor + maior) / 2), tamanho = maior - menor, solidas = solidas,
+		partes = partes, lugares = lugares, eixos = eixos, angulos = angulos,
 	}
 end
 

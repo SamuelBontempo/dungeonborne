@@ -226,37 +226,30 @@ class Obra:
                 self.d(0.36, 0.3, 0.36, fx, y - 0.35 + alto, zf, flores, LISO, a=self.u(0, 45), sombra=False)
 
     @objeto
-    def porta(self, x, w, h, t, cor, folha=None, y=0.0, abre=1, angulo=100, dupla=False, fechada=False):
-        """Batentes e folha aberta para dentro. O vao da parede tem o mesmo w e h.
-        fechada = porta de verdade: comeca fechada no meio do vao e o jogador abre com a tecla (ver Portas.luau)."""
+    def porta(self, x, w, h, t, cor, folha=None, y=0.0, abre=-1, dupla=False, para=-1, trancada=False):
+        """Batentes e folha, fechada no meio do vao; o jogador abre com a tecla (ver Portas.luau). O vao da parede tem
+        o mesmo w e h. abre = lado da dobradica; para = -1 abre para dentro, 1 para o lado +Z; trancada = nunca abre."""
         for l in (-1, 1):
             self.b(0.6, h - y, t + 0.72, x + l * (w / 2 + 0.05), y, 0, cor, MAD)
         self.b(w + 1.4, 0.9, t + 0.84, x, h - 0.15, 0, cor, MAD)
         folha = folha or C["porta"]
-        if fechada:  # o eixo fica na borda da folha; ela abre para +Z da moldura
-            self.portas += 1
-            self.sub = f"Porta{self.portas}"
-            fw, alto = w - 0.72, h - y - 0.24
-            with self.em(x + w / 2 - 0.45, y + 0.06, 0, a=180):
-                self.c(0.2, 0.2, 0.2, 0, alto / 2, 0, folha, colide=False, invisivel=True, eixo=True, angulo=88)
+        self.portas += 1
+        self.sub = f"Porta{self.portas}"
+        alto = h - y - 0.24
+        fw = w / 2 - 0.47 if dupla else w - 0.72
+        for lado in ((-1, 1) if dupla else (abre,)):
+            with self.em(x + lado * (w / 2 - 0.45), y + 0.06, 0, a=0 if lado < 0 else 180):
+                self.c(0.2, 0.2, 0.2, 0, alto / 2, 0, folha, colide=False, invisivel=True, eixo=True, angulo=88 * lado * para, trancada=trancada)
                 pw = (fw + 0.17) / 4
-                for i in range(4):
-                    self.b(pw, alto, 0.3 - 0.05 * (i % 2), -0.17 + pw * (i + 0.5), 0, 0, self.tom(folha), MAD, sombra=False)
+                for i in range(4):  # a da rua faz sombra: fechada, o sol nao entra por ela
+                    self.b(pw, alto, 0.3 - 0.05 * (i % 2), -0.17 + pw * (i + 0.5), 0, 0, self.tom(folha), MAD, sombra=para < 0)
                 for yy in (1.1, alto - 1.7):
                     self.d(fw - 0.3, 0.35, 0.42, fw / 2 - 0.05, yy, 0, C["ferro"], LISO, sombra=False)
                 self.d(0.3, 0.5, 0.75, fw - 0.5, alto * 0.45, 0, C["latao"], LISO, sombra=False)
-            self.sub = None
-            return
-        fw = (w - 0.7) / (2 if dupla else 1)
-        for lado in ((-1, 1) if dupla else (abre,)):
-            with self.em(x + lado * (w / 2 - 0.35), y + 0.1, -t / 2 - 0.2, a=angulo if lado < 0 else 180 - angulo):
-                n = 4 if fw > 3 else 3
-                pw = fw / n
-                for i in range(n):
-                    self.d(pw, h - y - 0.35, 0.3 - 0.05 * (i % 2), pw * (i + 0.5), 0, 0, self.tom(folha), MAD, sombra=False)
-                for yy in (1.1, h - y - 2.1):
-                    self.d(fw - 0.1, 0.35, 0.42, fw / 2, yy, 0, C["ferro"], LISO, sombra=False)
-                self.d(0.3, 0.5, 0.75, fw - 0.5, (h - y) * 0.45, 0, C["latao"], LISO, sombra=False)
+                if trancada:  # chapa da fechadura e a tranca atravessada do lado de dentro
+                    self.d(0.7, 1.0, 0.5, fw - 0.5, alto * 0.45 - 1.15, 0, C["ferro"], LISO, sombra=False)
+                    self.d(0.16, 0.34, 0.56, fw - 0.5, alto * 0.45 - 0.85, 0, C["breu"], LISO, sombra=False)
+        self.sub = None
 
     # ---- telhado de duas aguas, cumeeira em X
     @objeto

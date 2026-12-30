@@ -89,7 +89,8 @@ def modulo(pecas):
         if q.get("luz"):
             e.append('luz = {{ "{}", {:g}, {:g}, {} }}'.format(*q["luz"][:3], str(q["luz"][3]).lower()))
         if q.get("sub"):
-            e.append(f'dentroDe = "{q["sub"]}"' + (f', angulo = {q["angulo"]}' if q.get("angulo") else ""))
+            e.append(f'dentroDe = "{q["sub"]}"' + (f', angulo = {q["angulo"]}' if q.get("angulo") else "")
+                     + (", trancada = true" if q.get("trancada") else ""))
         if e:
             extras.append(f"\t\t[{i}] = {{ {', '.join(e)} }},")
     blocos = "\n".join(";".join(linhas[i:i + 6]) + ";" for i in range(0, len(linhas), 6))
