@@ -1,6 +1,6 @@
 -- Gerado por mapa/gera.py: nao editar a mao
 return {
-	cores = { "6A9A45", "72A34C" },
+	cores = { "8CAE42", "96B84B" },
 	materiais = { "Grass" },
 	giros = [[]],
 	sempre = true,

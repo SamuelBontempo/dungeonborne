@@ -18,11 +18,11 @@ C = dict(
     tabua=["7C5434", "88603C", "70492C", "8F6741"],
     ferro="2B2C34", aco="A9AEB6", latao="B98A3C", ouro="D9A441",
     telha=["8C4630", "9A5038", "7E3D2A", "A55B40"], ardosia=["4C5666", "566173", "434C5B", "606C7E"],
-    palha=["C49E55", "B58F49", "D0AC63", "A8843F"], musgo="6E8644",
+    palha=["DDA73F", "CF9936", "E6B44E", "BF8B30"], musgo="7E9238",
     vermelho="8E2B2B", vermelhoEscuro="6B1F22", azul="35567E", azulClaro="5C82A8", verde="4C6B3C", creme="E6D8B8",
-    cera="F0E3C4", brasa="FF7A24", luz="FFC56B", vidro="F2C879", breu="1C1512",
-    terra="6E4D34", terraEscura="553A27", caminho=["9A7A55", "8F704D", "A4845E", "86683F"],
-    agua="4E9FC0", espuma="E8F6FA",
+    cera="F0E3C4", brasa="FF7A24", luz="FFA23A", vidro="F2C879", breu="1C1512",
+    terra="8A6040", terraEscura="553A27", caminho=["C29A68", "B68E5D", "CBA573", "AD8556"],
+    agua="3E8CAE", espuma="E8F6FA",
 )
 
 
@@ -98,7 +98,7 @@ class Obra:
         f = 1 + self.u(-quanto, quanto)
         return "".join(f"{max(0, min(255, round(int(cor[i:i + 2], 16) * f))):02X}" for i in (0, 2, 4))
 
-    def luz(self, x, y, z, cor="FFB368", brilho=0.8, alcance=18):
+    def luz(self, x, y, z, cor="FFCB98", brilho=0.8, alcance=18):
         return self.c(0.2, 0.2, 0.2, x, y, z, cor, colide=False, invisivel=True, luz=(cor, brilho, alcance))
 
     def fogo(self, x, y, z, escala, luz=True):
@@ -205,7 +205,7 @@ class Obra:
             for i in range(int(w / 0.62)):
                 fx = x - w / 2 + 0.35 + i * 0.66
                 alto = self.u(0.3, 0.6)
-                self.d(0.5, alto, 0.5, fx, y - 0.3, zf, ["4F7A3A", "5E8C45"], GRAMA, sombra=False)
+                self.d(0.5, alto, 0.5, fx, y - 0.3, zf, ["6E9034", "7C9E3C"], GRAMA, sombra=False)
                 self.d(0.36, 0.3, 0.36, fx, y - 0.35 + alto, zf, flores, LISO, a=self.u(0, 45), sombra=False)
 
     def porta(self, x, w, h, t, cor, folha=None, y=0.0, abre=1, angulo=100, dupla=False):
@@ -441,7 +441,7 @@ class Obra:
                 self.d(0.13 * e, 0.8 * e, 0.13 * e, x + i * 0.36 * e, y - 1.52 * e, z + j * 0.36 * e, C["ferro"], sombra=False)
         self.d(0.95 * e, 0.2 * e, 0.95 * e, x, y - 1.7 * e, z, C["ferro"], sombra=False)
         if luz:
-            self.luz(x, y - 1.2 * e, z, "FFB368", luz[0], luz[1])
+            self.luz(x, y - 1.2 * e, z, "FFC088", luz[0], luz[1])
 
     def lampiao_parede(self, x, y, z, luz=(0.6, 14)):
         """Braco de ferro saindo da parede em +Z."""
@@ -509,7 +509,7 @@ class Obra:
             self.d(0.46, 0.26, 0.46, fx, y + h - 0.05, fz, cores, LISO, a=self.u(0, 90), sombra=False)
 
     def arbusto(self, x, z, e=1.0, y=0.0, flor=None):
-        cores = ["4C7A35", "588A3E", "44702F"]
+        cores = ["678C30", "759B38", "5B7E2A"]
         self.d(2.6 * e, 1.7 * e, 2.4 * e, x, y - 0.2, z, cores, GRAMA, a=self.u(0, 90))
         self.d(1.7 * e, 1.5 * e, 1.8 * e, x + self.u(-1, 1) * e, y - 0.1, z + self.u(-1, 1) * e, cores, GRAMA, a=self.u(0, 90))
         if flor:
@@ -517,7 +517,7 @@ class Obra:
                 self.d(0.34, 0.34, 0.34, x + self.u(-1, 1) * e, y + 1.35 * e, z + self.u(-0.9, 0.9) * e, flor, LISO, a=self.u(0, 90), sombra=False)
 
     def carvalho(self, x, z, e=1.0, y=0.0, cores=None):
-        cores = cores or self.r.choice([["4F7F36", "5B8E3F", "467330"], ["5F8C3A", "6B9A44", "557F33"], ["3F7238", "4A8042", "386632"]])
+        cores = cores or self.r.choice([["6C9130", "7AA038", "5F832A"], ["7C9A32", "8AA83C", "6F8C2C"], ["5A832F", "688F37", "4E7529"]])
         with self.em(x, y, z, a=self.u(0, 360)):
             h = self.u(7, 9.5) * e
             self.b(1.9 * e, h, 1.9 * e, 0, -0.5, 0, ["5F4129", "6B4A2F"], MAD)
@@ -534,7 +534,7 @@ class Obra:
             self.dc(5.4 * e, 3.6 * e, 5.4 * e, self.u(-1, 1) * e, h + 6.2 * e, self.u(-1, 1) * e, cores, GRAMA, a=30)
 
     def pinheiro(self, x, z, e=1.0, y=0.0):
-        cores = ["2F5B3A", "376843", "2A5234"]
+        cores = ["446F33", "4F7C3A", "3B632C"]
         with self.em(x, y, z, a=self.u(0, 360)):
             self.b(1.3 * e, 5 * e, 1.3 * e, 0, -0.5, 0, "553A26", MAD)
             yy, w = 2.8 * e, 8.4 * e
@@ -545,7 +545,7 @@ class Obra:
             self.d(w * 0.55, 2.2 * e, w * 0.55, 0, yy - 0.1, 0, cores, GRAMA, a=20)
 
     def betula(self, x, z, e=1.0, y=0.0):
-        cores = ["8FA84A", "9DB556", "83A043"]
+        cores = ["B3B03C", "C0BC48", "A3A234"]
         with self.em(x, y, z, a=self.u(0, 360)):
             self.b(1.1 * e, 11 * e, 1.1 * e, 0, -0.5, 0, "D9D5CA", LISO)
             for i in range(5):
@@ -563,7 +563,7 @@ class Obra:
                 self.dc(1.6 * e, 0.3, 1.4 * e, -0.2 * e, 1.85 * e, 0, C["musgo"], GRAMA, sombra=False)
 
     def capim(self, x, z, y=0.0):
-        cor = ["6FA046", "7DAF50", "649440"]
+        cor = ["8DB040", "9ABD4A", "80A238"]
         with self.em(x, y, z, a=self.u(0, 180)):
             self.dc(0.3, self.u(1.1, 1.9), 0.3, 0, 0.5, 0, cor, LISO, b=self.u(-14, 14), sombra=False)
             self.dc(0.3, self.u(0.8, 1.4), 0.3, 0.4, 0.35, 0.15, cor, LISO, g=-18, sombra=False)

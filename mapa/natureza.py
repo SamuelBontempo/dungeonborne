@@ -9,7 +9,7 @@ from base import C, GRAMA, LISO, MAD, NEON, PANO, SLA, TERRA, Obra
 M = 320  # meia largura da area detalhada
 CEL = 4  # studs por celula do chao
 N = 2 * M // CEL
-GRAMAS = ["6A9A45", "72A34C", "639140", "7BAA53"]
+GRAMAS = ["8CAE42", "96B84B", "83A53C", "A0C054"]
 RIO = 7.5  # meia largura do riacho
 LAGO = (206, 112, 46, 34)  # centro x, z e raios
 NASCENTE = -262
@@ -155,7 +155,7 @@ def chao(agua, alt):
     for q in juntar(agua):
         ret(q, -5.2, 1.6, "A08C66", "Sand", sombra=False)
     # a agua e uma chapa so, que passa por baixo da grama: varias lado a lado mostrariam as emendas
-    o.b(524, 2.3, 84, -4, -3.55, 111, C["agua"], LISO, colide=False, transp=0.42, sombra=False, agua=True)
+    o.b(524, 2.3, 84, -4, -3.55, 111, C["agua"], LISO, colide=False, transp=0.36, sombra=False, agua=True)
     # fora da area: a mesma grama ate o horizonte
     F = 1024
     for x0, x1, z0, z1 in ((-F, F, -F, -M), (-F, F, M, F), (-F, -M, -M, M), (M, F, -M, M)):
@@ -450,9 +450,9 @@ def treino():
     """Clareira cercada onde ficam os bonecos e o Espadachim."""
     o = Obra("CampoDeTreino", semente=281)
     x0, x1, z0, z1 = -146, -80, 24, 78
-    o.d(56, 0.08, 44, (x0 + x1) / 2, 0, (z0 + z1) / 2, "9C8259", TERRA, sombra=False)
+    o.d(56, 0.08, 44, (x0 + x1) / 2, 0, (z0 + z1) / 2, "C8A672", TERRA, sombra=False)
     for i in range(16):
-        o.d(o.u(6, 14), 0.1, o.u(6, 12), (x0 + x1) / 2 + o.u(-22, 22), 0.004 * i, (z0 + z1) / 2 + o.u(-15, 15), ["A88D62", "937A53", "A0865C"], TERRA, a=o.u(0, 90), sombra=False)
+        o.d(o.u(6, 14), 0.1, o.u(6, 12), (x0 + x1) / 2 + o.u(-22, 22), 0.004 * i, (z0 + z1) / 2 + o.u(-15, 15), ["D4B27E", "BE9C68", "CDAB78"], TERRA, a=o.u(0, 90), sombra=False)
     o.cerca([(-94, z0), (x0, z0), (x0, z1), (x1, z1), (x1, 44), (x1, 34)])
     with o.em(-88, 0, 72.6, a=180):  # suporte com espadas de madeira
         for l in (-1, 1):
@@ -493,7 +493,7 @@ def carvalho_velho():
             with o.em(0, h, 0, a=a):
                 r = math.radians(g)
                 o.c(1.6, c, 1.6, c / 2 * math.sin(r), c / 2 * math.cos(r), 0, "5F4129", MAD, g=-g)
-        cores = ["4A7A34", "568A3D", "41702E", "62964A"]
+        cores = ["678A2E", "749836", "5B7D28", "82A440"]
         for i in range(13):
             a = i * 2.4
             d = 3 + 9 * math.sqrt(i / 13)
