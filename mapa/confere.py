@@ -61,6 +61,8 @@ def encaixa():
     cruzam = {}
     for a, b in pares:
         p = funda(a, b)
+        if any(P[i][1].get("agua") and P[j][1]["s"][1] > .5 for i, j in ((a, b), (b, a))):
+            continue  # so folha e barco boiam; o resto precisa chegar ao leito
         if p > -.05:
             pai[raiz(a)] = raiz(b)
         qa, qb = P[a][1], P[b][1]
@@ -73,7 +75,7 @@ def encaixa():
         if p > cruzam.get(k, (0,))[0]:
             cruzam[k] = p, np.round(C[a], 1)
     chao = raiz(next(i for i in range(n) if P[i][0] == "Chao"))
-    soltas = {raiz(i): i for i in range(n) if raiz(i) != chao}
+    soltas = {raiz(i): i for i in range(n) if raiz(i) != chao and not P[i][1].get("agua")}
     for i in soltas.values():
         print("solta", P[i][0], P[i][1]["obj"], P[i][1]["cor"], np.round(2 * S[i], 2), np.round(C[i], 1))
     for k, (p, onde) in sorted(cruzam.items(), key=lambda t: -t[1][0]):

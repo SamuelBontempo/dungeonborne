@@ -277,6 +277,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
   - Area nova = obra nova no `gera.py`: regioes, distancias e sombras saem sozinhas. Codigo do servidor nunca conta com uma peca que nao colide.
 - Portas que abrem (pedido do Samuel, comecam fechadas): `o.porta(..., fechada=True)` no gerador e so. `src/shared/Portas.luau` (regras), `PortasHandler` (quem manda, Attribute `Aberta`), `src/client/Portas.client.luau` (gira a folha). Aberta nao colide; nao fecha com alguem na passagem.
 - Tecla Interagir (E): `src/client/Interacao.luau`. Coisa nova que se usa de perto = `Interacao.por(item, { lugar, alcance, texto, agir })`; o aviso em baixo da tela sai dali.
+- Beira d'agua (o Samuel viu plantas soltas e o barco alagado, 30/12/2026): a margem de verdade e a das celulas de 4 studs, entao perguntar a `molhado(x, z, raio)`, nao ao `na_agua`. O que nasce na agua sai do `LEITO`; so folha e barco boiam em `AGUA`, e o fundo do barco por dentro fica acima dela.
 - Nunca mandar milhares de instancias pelo Rojo (`.model.json`): travou o Studio por 10 minutos e chegou pela metade.
 - `src/client/VilaViva.client.luau`: pas do moinho, chamas e fumaca, pelas tags `VilaPas`, `VilaFogo` e `VilaFumaca`.
 - Conferir antes de publicar: `python3 confere.py piscam` (faces no mesmo plano; `planos.py` ja separa sozinho as que acha), `python3 confere.py encaixa` (pecas soltas no ar e moveis atravessados) e `python3 confere.py anda` (se da para chegar a pe a cada interior). Ver sem Studio: `vila/ver.js` nos arquivos do projeto.

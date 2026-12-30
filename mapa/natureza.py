@@ -1,4 +1,5 @@
 """A planicie: chao em blocos com riacho, lago e colinas, caminhos, plantacoes e mato."""
+import functools
 import math
 import random
 
@@ -10,6 +11,7 @@ M = 320  # meia largura da area detalhada
 CEL = 4  # studs por celula do chao
 N = 2 * M // CEL
 GRAMAS = ["8CAE42", "96B84B", "83A53C", "A0C054"]
+AGUA, LEITO = -1.25, -3.6  # altura da superficie e do fundo
 RIO = 7.5  # meia largura do riacho
 LAGO = (206, 112, 46, 34)  # centro x, z e raios
 NASCENTE = -262
@@ -124,6 +126,7 @@ def juntar(m):
     return saida
 
 
+@functools.lru_cache
 def grade():
     agua, alt = np.zeros((N, N), bool), np.zeros((N, N), int)
     for i in range(N):
@@ -135,6 +138,13 @@ def grade():
             alt[i, j] = altura(x, z) if perto_morro else altura(-M + 8 * (i // 2) + 4, -M + 8 * (j // 2) + 4)
     alt[agua] = 0
     return agua, alt
+
+
+def molhado(x, z, raio=0.0):
+    """Quanto da volta de (x, z) cai em celula de agua, de 0 a 1. A margem de verdade e a das celulas de 4, nao a curva do na_agua."""
+    agua = grade()[0]
+    pts = [(x, z)] + [(x + raio * math.cos(k * math.pi / 4), z + raio * math.sin(k * math.pi / 4)) for k in range(8)]
+    return sum(bool(agua[int((p + M) // CEL), int((q + M) // CEL)]) for p, q in pts) / len(pts)
 
 
 def chao(agua, alt):
@@ -229,7 +239,7 @@ OCUPADO = [
 def livre(x, z, folga=0.0, estrada=2.0):
     if any(a - folga < x < b + folga and c - folga < z < d + folga for a, b, c, d in OCUPADO):
         return False
-    return dist_estrada(x, z) > estrada + folga and not na_agua(x, z, 2 + folga)
+    return dist_estrada(x, z) > estrada + folga and not na_agua(x, z, 2 + folga) and not molhado(x, z, 1.5 + folga)
 
 
 def mata(T):
@@ -329,32 +339,56 @@ def beira():
         l = o.r.choice((-1, 1))
         z = rio_z(x) + l * (RIO + o.u(0.4, 2.6))
         e = o.u(0.5, 1.25)
-        o.c(2.4 * e, 1.7 * e, 2 * e, x, 0.1 if e > 0.6 else -0.9, z, ["8B8886", "7E7B7C", "9A958E"], SLA, a=o.u(0, 90), g=o.u(-14, 14), sombra=False)
+        topo, fundo = 0.1 + 0.85 * e, 0.1 - 0.85 * e
+        if molhado(x, z, 1.5 * e):  # na beirada ou dentro da agua: vai ate o leito, para nao ficar pendurada
+            fundo = LEITO - 0.3
+        o.c(2.4 * e, topo - fundo, 2 * e, x, (topo + fundo) / 2, z, ["8B8886", "7E7B7C", "9A958E"], SLA, a=o.u(0, 90), g=o.u(-14, 14) if fundo > LEITO else o.u(-3, 3), sombra=False)
 
-    def junco(x, z, y=-1.5):
-        for _ in range(4):
-            dx, dz, h = o.u(-1, 1), o.u(-1, 1), o.u(2.6, 4.4)
-            o.dc(0.2, h, 0.2, x + dx, y + h / 2, z + dz, ["5C8A3C", "6B9A48"], LISO, b=o.u(-7, 7), g=o.u(-7, 7), sombra=False)
-        o.d(0.4, 1.0, 0.4, x + dx, y + h - 0.2, z + dz, "6B4327", PANO, sombra=False)
+    def junco(x, z):
+        """Moita de taboa: nasce no leito, sai da agua e so as mais altas tem a espiga."""
+        for k in range(6):
+            t, raio = k * 1.05 + o.u(-0.3, 0.3), o.u(0.25, 0.85)
+            alto = AGUA - LEITO + (o.u(2.3, 3.3) if k < 3 else o.u(0.9, 1.9))
+            with o.em(x + raio * math.cos(t), LEITO - 0.2, z + raio * math.sin(t), b=o.u(-4, 4), c=o.u(-4, 4)):
+                o.d(0.2, alto, 0.2, 0, 0, 0, ["5C8A3C", "6B9A48"], LISO, sombra=False)
+                if k < 2:
+                    o.d(0.42, 1.0, 0.42, 0, alto - 1.35, 0, "6B4327", PANO, sombra=False)
+
+    def ate_a_margem(x, z, dx, dz):
+        """Anda do meio da agua para a margem e para onde a moita ainda cabe inteira na agua."""
+        ultimo = None
+        for _ in range(200):
+            if molhado(x, z, 1.35) < 1:
+                break
+            ultimo = x, z
+            x, z = x + dx * 0.25, z + dz * 0.25
+        return ultimo
+    moitas = []
     for _ in range(26):
         x = o.u(-230, 150)
-        if abs(x) < 16:
-            continue
-        junco(x, rio_z(x) + o.r.choice((-1, 1)) * (RIO - 1.6))
+        if abs(x) >= 16:
+            moitas.append(ate_a_margem(x, rio_z(x), 0, o.r.choice((-1, 1))))
     cx, cz, a, b = LAGO
     for i in range(16):
         t = i * 0.39 + 0.2
-        if 3.2 < t % 6.283 < 4.6:
-            continue
-        junco(cx + (a - 4) * math.cos(t), cz + (b - 4) * math.sin(t))
-    for _ in range(16):
+        if not 3.2 < t % 6.283 < 4.6:
+            moitas.append(ate_a_margem(cx, cz, math.cos(t), math.sin(t)))
+    feitas = []
+    for m in moitas:
+        if m and all(math.hypot(m[0] - p, m[1] - q) > 3.5 for p, q in feitas):
+            feitas.append(m)
+            junco(*m)
+    folhas = []
+    for _ in range(40):
         t, d = o.u(0, 6.28), o.u(0.35, 0.8)
         x, z = cx + a * d * math.cos(t), cz + b * d * math.sin(t)
-        if x < 186 and z < 112:
+        # longe da margem, do pier e do barco, das moitas e umas das outras
+        if len(folhas) == 15 or x < 199 and z < 114 or molhado(x, z, 2) < 1 or any(math.hypot(x - p, z - q) < 3.2 for p, q in feitas + folhas):
             continue
-        o.d(o.u(1.4, 2.2), 0.12, o.u(1.4, 2.2), x, -1.27, z, ["4F8A45", "5E9A50"], LISO, a=o.u(0, 90), sombra=False)
+        folhas.append((x, z))
+        o.d(o.u(1.4, 2.2), 0.12, o.u(1.4, 2.2), x, AGUA - 0.02, z, ["4F8A45", "5E9A50"], LISO, a=o.u(0, 90), sombra=False)
         if o.r.random() < 0.4:
-            o.d(0.6, 0.45, 0.6, x, -1.17, z, ["F0C6D6", "F6EDF0"], LISO, a=45, sombra=False)
+            o.d(0.6, 0.45, 0.6, x, AGUA + 0.08, z, ["F0C6D6", "F6EDF0"], LISO, a=45, sombra=False)
     # pier
     with o.em(174, 0, 77, a=20):
         for i in range(17):
@@ -368,8 +402,10 @@ def beira():
         o.barril(1.8, 0.6, 3.4)
         o.caixote(1.0, 0.6, 4.4 + 5.6, 2, 12)
         o.d(3.0, 0.1, 2.4, 1.2, 0.62, 16, "B59A6A", PANO, a=20, sombra=False)  # rede
-    with o.em(191, -1.7, 96, a=70):  # barco
+    with o.em(191, AGUA - 0.2, 96, a=70):  # barco: o fundo por dentro fica acima da agua, senao ela aparece no meio dele
         o.b(4, 0.4, 9, 0, 0, 0, C["movel"], MAD)
+        for w, zz, d in ((3.5, 4.8, 0.7), (2.4, 5.5, 0.8), (1.2, 6.25, 0.8)):  # fundo da proa
+            o.b(w, 0.4, d, 0, 0, zz, C["movel"], MAD)
         for l in (-1, 1):
             o.b(0.35, 1.7, 9, l * 2.1, 0.1, 0, C["movelClaro"], MAD, g=-l * 8)
             o.c(0.35, 1.7, 3.6, l * 1.15, 1.0, 5.8, C["movelClaro"], MAD, a=-l * 37)
