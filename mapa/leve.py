@@ -106,7 +106,7 @@ def aliviar(obras):
         else:
             faz[i] = False
     # ---- mas chao, parede e forro em volta de uma luz seguram ela dentro de casa: sem sombra, a luz vaza para fora
-    luzes = [(o.nome, q["p"], q["luz"][2]) for o in obras for q in o.pecas if q.get("luz")]
+    luzes = [(o.nome, q["p"], q["luz"][2]) for o in obras for q in o.pecas if q.get("luz") and q["luz"][3]]
     seguram = 0
     for i in range(n):
         o, q = P[i]

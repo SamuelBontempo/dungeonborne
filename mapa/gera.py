@@ -87,7 +87,7 @@ def modulo(pecas):
         if q.get("tag"):
             e.append(f'tag = "{q["tag"]}", escala = {q["escala"]:g}')
         if q.get("luz"):
-            e.append('luz = {{ "{}", {:g}, {:g} }}'.format(*q["luz"]))
+            e.append('luz = {{ "{}", {:g}, {:g}, {} }}'.format(*q["luz"][:3], str(q["luz"][3]).lower()))
         if q.get("sub"):
             e.append(f'dentroDe = "{q["sub"]}"' + (f', angulo = {q["angulo"]}' if q.get("angulo") else ""))
         if e:

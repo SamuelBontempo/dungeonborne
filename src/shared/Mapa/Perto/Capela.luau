@@ -4,12 +4,12 @@ return {
 	materiais = { "Slate", "SmoothPlastic", "Neon", "Wood" },
 	giros = [[0,99619,0,-8716;0,99619,0,8716;0,70711,0,70711;27060,65328,27060,65328;0,70711,0,-70711;0,92388,0,38268]],
 	extras = {
-		[26] = { transparencia = 1, luz = { "FFC088", 0.6, 14 } },
+		[26] = { transparencia = 1, luz = { "FFC088", 0.6, 14, false } },
 		[56] = { transparencia = 1, nome = "VilaFogo", tag = "VilaFogo", escala = 0.5 },
 		[57] = { transparencia = 1, nome = "VilaFogo", tag = "VilaFogo", escala = 0.5 },
-		[58] = { transparencia = 1, luz = { "FFE6C4", 0.45, 24 } },
-		[59] = { transparencia = 1, luz = { "FFE6C4", 0.45, 24 } },
-		[60] = { transparencia = 1, luz = { "FFDDB8", 0.31, 12 } },
+		[58] = { transparencia = 1, luz = { "FFE6C4", 0.45, 24, true } },
+		[59] = { transparencia = 1, luz = { "FFE6C4", 0.45, 24, true } },
+		[60] = { transparencia = 1, luz = { "FFDDB8", 0.31, 12, true } },
 	},
 	pecas = [[
 1380,713,500,-67613,5293,-22405,0,1,1,3;300,500,750,-43667,4920,-29977,1,2,2,3;300,500,750,-43667,4920,-36023,2,2,2,3;500,700,500,-45800,22150,-33000,3,3,2,3;800,800,600,-45800,47120,-33000,4,4,2,3;500,1200,200,-39500,7600,-28900,3,3,2,3;

@@ -1,7 +1,8 @@
 --!strict
 -- Desempenho: com a qualidade dos gráficos em "Automático", descobre qual nível este aparelho aguenta. O Roblox não
--- diz qual é a placa de vídeo, então mede o que importa: quanto tempo cada quadro leva. Começa por baixo, já no menu
--- inicial, e sobe enquanto sobrar folga; se o jogo pesar, desce. O que o jogador escolher à mão não passa por aqui.
+-- diz qual é a placa de vídeo, então mede o que importa: quanto tempo cada quadro leva. Decide UMA vez, de preferência
+-- ainda no menu inicial, e fica: trocar de nível aparece na tela, e o Samuel não quer ver o jogo "duvidando". Depois
+-- disso só desce, se pesar de verdade, e não volta a subir. O que o jogador escolher à mão não passa por aqui.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,7 +22,8 @@ local LISO = 1 / 54 -- quadro mais rápido que isso = liso
 local FOLGA = { Baixo = 13, Medio = 11, Alto = 8, Ultra = 6 }
 local FOLGA_PROCESSADOR = 11 -- e do processador, para qualquer nível
 local OCUPADO = 12 -- lento, mas com menos trabalho que isto: não são os gráficos (limite de quadros, internet)
-local ESPERA_TETO = 240 -- segundos até tentar de novo um nível que pesou; dobra a cada vez
+local TENTATIVAS = 4 -- medidas ruins já no mapa antes de desistir de subir
+local PESADAS = 4 -- medidas lentas seguidas para descer (as muito lentas contam por duas)
 
 local jogador = Players.LocalPlayer
 
@@ -54,8 +56,8 @@ local naJanela = true
 local quadros: { number } = {}
 local soma, placa, processador = 0, 0, 0
 local pausa = ASSENTAR
-local lentas, lisas = 0, 0
-local teto, tetoAte, espera = #ordem, 0, ESPERA_TETO
+local lentas = 0
+local decidido, tentativas = false, 0
 
 local function recomecar(segundos: number)
 	table.clear(quadros)
@@ -64,7 +66,7 @@ end
 
 local function trocar(novo: number)
 	atual = novo
-	lentas, lisas = 0, 0
+	lentas = 0
 	Ajustes.medir(ordem[atual])
 	recomecar(ASSENTAR)
 end
@@ -77,11 +79,6 @@ local function doQuadro(): (number, number)
 	return if ok then gpu else 0, if ok then cpu else 0
 end
 
-local function lutando(): boolean
-	local personagem = jogador.Character
-	return personagem ~= nil and personagem:GetAttribute("EspadaSacada") == true
-end
-
 local function julgar()
 	table.sort(quadros)
 	-- Pela metade e não pela média: um engasgo sozinho, carregando algo, não conta
@@ -90,32 +87,37 @@ local function julgar()
 	local ms = math.max(gpu, cpu)
 	recomecar(0)
 
+	if atual > limite() then
+		trocar(limite())
+		return
+	end
 	if quadro > LENTO and (ms == 0 or ms > OCUPADO) then
 		lentas += if quadro > MUITO_LENTO then 2 else 1
-		lisas = 0
-		if lentas >= 3 and atual > 1 then
-			teto, tetoAte = atual - 1, os.clock() + espera
-			espera *= 2
+		if lentas >= PESADAS and atual > 1 then
+			decidido = true
 			trocar(atual - 1)
 		end
 		return
 	end
 	lentas = 0
-	if os.clock() > tetoAte then
-		teto = #ordem
+	if decidido then
+		return
 	end
-	local proximo = atual + 1
-	if proximo <= math.min(teto, limite()) and quadro < LISO and gpu < FOLGA[ordem[proximo]] and cpu < FOLGA_PROCESSADOR then
-		lisas += 1
-		-- Trocar a luz aparece na tela: não no meio de uma luta
-		if lisas >= 2 and not lutando() then
-			trocar(proximo)
+	if quadro < LISO and cpu < FOLGA_PROCESSADOR then
+		-- Direto para o nível mais alto que cabe, em vez de um degrau de cada vez
+		decidido = true
+		local novo = atual
+		for nivel = atual + 1, limite() do
+			if gpu < FOLGA[ordem[nivel]] then
+				novo = nivel
+			end
 		end
-	else
-		lisas = 0
-	end
-	if atual > limite() then
-		trocar(limite())
+		if novo ~= atual then
+			trocar(novo)
+		end
+	elseif jogador:GetAttribute("NoMenu") == false then
+		tentativas += 1
+		decidido = tentativas >= TENTATIVAS
 	end
 end
 

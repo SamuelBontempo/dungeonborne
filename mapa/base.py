@@ -113,13 +113,14 @@ class Obra:
         f = 1 + self.u(-quanto, quanto)
         return "".join(f"{max(0, min(255, round(int(cor[i:i + 2], 16) * f))):02X}" for i in (0, 2, 4))
 
-    def luz(self, x, y, z, cor="FFCB98", brilho=0.8, alcance=18):
-        return self.c(0.2, 0.2, 0.2, x, y, z, cor, colide=False, invisivel=True, luz=(cor, brilho, alcance))
+    def luz(self, x, y, z, cor="FFCB98", brilho=0.8, alcance=18, sombra=True):
+        """sombra=False: so para as de fora, onde nao ha parede que precise segurar a luz."""
+        return self.c(0.2, 0.2, 0.2, x, y, z, cor, colide=False, invisivel=True, luz=(cor, brilho, alcance, sombra))
 
     def fogo(self, x, y, z, escala, luz=True):
         """Chama de cubinhos; quem anima e o VilaViva, no cliente."""
         return self.c(0.2, 0.2, 0.2, x, y, z, C["brasa"], colide=False, invisivel=True, tag="VilaFogo",
-                      escala=escala, luz=("FF9A4A", 1.0, 20) if luz else None)
+                      escala=escala, luz=("FF9A4A", 1.0, 20, True) if luz else None)
 
     def fumaca(self, x, y, z, escala=1.0):
         return self.c(0.2, 0.2, 0.2, x, y, z, "B8B4B0", colide=False, invisivel=True, tag="VilaFumaca", escala=escala)
@@ -491,7 +492,7 @@ class Obra:
                 self.d(0.13 * e, 0.8 * e, 0.13 * e, x + i * 0.36 * e, y - 1.52 * e, z + j * 0.36 * e, C["ferro"], sombra=False)
         self.d(0.95 * e, 0.2 * e, 0.95 * e, x, y - 1.7 * e, z, C["ferro"], sombra=False)
         if luz:
-            self.luz(x, y - 1.2 * e, z, "FFC088", luz[0], luz[1])
+            self.luz(x, y - 1.2 * e, z, "FFC088", luz[0], luz[1], sombra=False)
 
     @objeto
     def lampiao_parede(self, x, y, z, luz=(0.6, 14)):

@@ -23,7 +23,7 @@ local FOLGA = 20 -- studs a mais para apagar, para não ficar ligando e desligan
 local OLHADA = 0.4 -- segundos entre uma conferida e outra de quem está perto
 local MOINHO_LONGE = 700
 
-type Foco = { parte: BasePart, tipo: string, escala: number, fase: number, cubos: { Part }, fagulhas: { Part }, luz: PointLight?, lugarLuz: Attachment?, brilho: number }
+type Foco = { parte: BasePart, tipo: string, escala: number, fase: number, cubos: { Part }, fagulhas: { Part }, luz: PointLight?, brilho: number }
 type Pas = { eixo: CFrame, partes: { BasePart }, lugares: { CFrame } }
 
 local focos: { [Instance]: Foco } = {}
@@ -88,12 +88,10 @@ local function chama(foco: Foco, t: number)
 		))
 		fagulha.Color = FAGULHA_CLARA:Lerp(FAGULHA_ESCURA, fase)
 	end
-	-- A luz respira e se mexe um pouco com a chama: é o que faz as sombras em volta dançarem
-	local luz, lugar = foco.luz, foco.lugarLuz
-	if luz and lugar then
-		local semente = foco.fase * 40
-		luz.Brightness = foco.brilho * (if avancada then 1.35 else 1) * (1 + 0.3 * math.noise(t * 3, semente) + 0.12 * math.noise(t * 11, semente))
-		lugar.Position = Vector3.new(math.noise(t * 2.1, semente, 1), 1 + 0.6 * math.noise(t * 2.7, semente, 5), math.noise(t * 2.1, semente, 9)) * 0.45 * e
+	-- A luz só respira, devagar e pouco, e não sai do lugar: mexendo, balançava as sombras da casa toda
+	local luz = foco.luz
+	if luz then
+		luz.Brightness = foco.brilho * (if avancada then 1.35 else 1) * (1 + 0.14 * math.noise(t * 1.3, foco.fase * 40))
 	end
 end
 
@@ -127,16 +125,15 @@ for tipo in TIPOS do
 		end
 		local p = item.Position
 		local luz = item:FindFirstChildOfClass("PointLight")
-		local lugarLuz: Attachment? = nil
 		if luz then
-			local lugar = Instance.new("Attachment")
+			local lugar = Instance.new("Attachment") -- no meio da chama
+			lugar.Position = Vector3.new(0, item:GetAttribute("Escala") :: number? or 1, 0) * 0.45
 			lugar.Parent = item
 			luz.Parent = lugar
-			lugarLuz = lugar
 		end
 		focos[item] = {
 			parte = item, tipo = tipo, escala = item:GetAttribute("Escala") :: number? or 1,
-			fase = (p.X * 0.137 + p.Z * 0.071) % 1, cubos = {}, fagulhas = {}, luz = luz, lugarLuz = lugarLuz, brilho = if luz then luz.Brightness else 0,
+			fase = (p.X * 0.137 + p.Z * 0.071) % 1, cubos = {}, fagulhas = {}, luz = luz, brilho = if luz then luz.Brightness else 0,
 		}
 	end
 	CollectionService:GetInstanceAddedSignal(tipo):Connect(lembrar)
