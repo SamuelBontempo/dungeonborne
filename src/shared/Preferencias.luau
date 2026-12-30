@@ -55,7 +55,10 @@ Preferencias.OPCOES = {
 	{ id = "ModoBloqueio", secao = "Jogabilidade", nome = "Bloquear", ajuda = "Alternar: um toque levanta a guarda, outro baixa", padrao = "Segurar", escolhas = MODO },
 
 	{ id = "MostrarHud", secao = "Interface", nome = "Mostrar HUD", ajuda = "Nível, vida, mana e vigor na tela", padrao = "Sim", escolhas = LIGA },
-	{ id = "TamanhoHud", secao = "Interface", nome = "Tamanho do HUD", ajuda = "Muda o tamanho do nível e das barras", padrao = "Normal", escolhas = { { id = "Pequeno", nome = "Pequeno" }, { id = "Normal", nome = "Normal" }, { id = "Grande", nome = "Grande" } } },
+	{ id = "TamanhoHud", secao = "Interface", nome = "Tamanho do HUD", ajuda = "Nível, barras, equipamento e contador", padrao = "Normal", escolhas = { { id = "Pequeno", nome = "Pequeno" }, { id = "Normal", nome = "Normal" }, { id = "Grande", nome = "Grande" } } },
+	{ id = "MostrarEquipado", secao = "Interface", nome = "Equipamento na mão", ajuda = "O quadrado embaixo com a arma e a tecla de sacar", padrao = "Sim", escolhas = LIGA },
+	{ id = "MostrarDano", secao = "Interface", nome = "Contador de dano", ajuda = "À direita, quanto dano você deu", padrao = "Sim", escolhas = LIGA },
+	{ id = "MostrarChat", secao = "Interface", nome = "Mostrar chat", ajuda = "A conversa no canto de baixo", padrao = "Sim", escolhas = LIGA },
 	{ id = "MostrarMira", secao = "Interface", nome = "Mostrar mira", ajuda = "O losango no centro com a trava ligada", padrao = "Sim", escolhas = LIGA },
 } :: { Opcao }
 

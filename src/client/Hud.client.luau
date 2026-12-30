@@ -5,6 +5,7 @@
 -- Tudo é desenhado em quadradinhos do mesmo tamanho, sem nada girado nem suavizado, como o losango da
 -- trava de mira. As medidas são em quadradinhos: a escala, sempre inteira, diz quantos pixels cada um
 -- tem.
+-- O desenho em quadradinhos (letras, losangos, tela) vem do PecasHud, que os outros indicadores também usam.
 -- Os enfeites são o losango da trava de mira (IconeMira): um em cada ponta, que acende quando o EXP
 -- passa por ela. Some no menu inicial e com o menu do M aberto.
 
@@ -12,15 +13,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
-local TextChatService = game:GetService("TextChatService")
 
 local Blocos = require(ReplicatedStorage:WaitForChild("Blocos")) :: any
 local RPGConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RPGConfig")) :: any
-local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
 local EstiloMenu = require(script.Parent:WaitForChild("EstiloMenu")) :: any
-local IconeMira = require(script.Parent:WaitForChild("IconeMira")) :: any
-local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
-local MenuJogo = require(script.Parent:WaitForChild("MenuJogo")) :: any
+local PecasHud = require(script.Parent:WaitForChild("PecasHud")) :: any
 local Vigor = require(script.Parent:WaitForChild("Vigor")) :: any
 
 local RAIO = 24 -- do centro do losango até a ponta
@@ -34,9 +31,8 @@ local BARRAS = {
 	{ nome = "MP", topo = -1, largura = 78, altura = 4 },
 	{ nome = "SP", topo = 6, largura = 58, altura = 3 },
 }
-local OURO, PONTO, ESCURO = IconeMira.OURO, IconeMira.PONTO, IconeMira.ESCURO
-local BRONZE = Color3.fromHex("8A6128") -- ouro na sombra
-local FERRUGEM = Color3.fromHex("50371B") -- ouro mais na sombra, e enfeites apagados
+local OURO, PONTO, ESCURO = PecasHud.OURO, PecasHud.PONTO, PecasHud.ESCURO
+local BRONZE, FERRUGEM = PecasHud.BRONZE, PecasHud.FERRUGEM
 local EXAUSTO = Color3.fromHex("B8352A") -- a barra de vigor enquanto o personagem está ofegante
 local ENCHER = 14 -- quanto maior, mais depressa a barra chega ao valor novo
 local ESPERA = 0.4 -- segundos em que o que foi perdido fica claro antes de escorrer
@@ -45,24 +41,14 @@ local RAIZ = 5 -- quanto a barra entra por baixo do losango, que é inclinado, p
 local AOS_POUCOS = 0.02 -- parte da barra: uma queda menor que esta não deixa rastro
 local RAPIDEZ = 5 -- a linha do EXP alcança o valor certo nesse ritmo
 local MINIMO = 0.12 -- voltas por segundo, para o fim do caminho não se arrastar
-local TAMANHOS = { Pequeno = -1, Grande = 1 } -- pixels a mais em cada quadradinho
 local PULO = 3 -- diferença de níveis a partir da qual não vale animar
 local APAGAR = 1.1 -- segundos do clarão ao subir de nível
 
-local quadro = Blocos.quadro
+local quadro, bloco, losango, enfeite = Blocos.quadro, PecasHud.bloco, PecasHud.losango, PecasHud.enfeite
+local LETRAS, PEQUENAS = PecasHud.NUMEROS, PecasHud.LETRAS
 local jogador = Players.LocalPlayer
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "HudGui"
-gui.ResetOnSpawn = false
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.DisplayOrder = 1
-gui.Enabled = false
-
-local corpo = quadro(gui, "Corpo", UDim2.new(), UDim2.fromOffset(160, 56), ESCURO)
-corpo.BackgroundTransparency = 1
-local escala = Instance.new("UIScale")
-escala.Parent = corpo
+local gui, corpo = PecasHud.tela("HudGui", 160, 56)
 
 --------------------------------------------------------------------------------
 -- PEÇAS
@@ -75,97 +61,9 @@ local function camada(nome: string, altura: number): Frame
 	return f
 end
 
-local function bloco(pai: Instance, x: number, y: number, largura: number, altura: number, cor: Color3): Frame
-	return quadro(pai, "Bloco", UDim2.fromOffset(x, y), UDim2.fromOffset(largura, altura), cor)
-end
-
--- Desenha um losango perguntando a cor de cada quadradinho pela distância até o centro (em passos,
--- sem diagonal) e pela posição. Vizinhos da mesma cor viram uma faixa só.
-local function losango(pai: Instance, centro: Vector2, raio: number, corEm: (number, number, number) -> Color3?): { Frame }
-	local faixas = {}
-	for y = math.floor(centro.Y - raio), math.ceil(centro.Y + raio) do
-		local inicio, cor = 0, nil :: Color3?
-		local fim = math.ceil(centro.X + raio) + 1
-		for x = math.floor(centro.X - raio), fim do
-			local dx, dy = x - centro.X, y - centro.Y
-			local distancia = math.abs(dx) + math.abs(dy)
-			local nova = if distancia <= raio then corEm(distancia, dx, dy) else nil
-			if nova ~= cor then
-				if cor then
-					table.insert(faixas, bloco(pai, inicio, y, x - inicio, 1, cor))
-				end
-				inicio, cor = x, nova
-			end
-		end
-	end
-	return faixas
-end
-
--- O losango da mira: contorno escuro, aro dourado e um ponto no meio. Devolve a função que acende
-local function enfeite(pai: Instance, centro: Vector2, raio: number): (boolean) -> ()
-	losango(pai, centro, raio + 1, function()
-		return ESCURO
-	end)
-	local aro = losango(pai, centro, raio, function(distancia)
-		return if distancia > raio - 1 then OURO else nil
-	end)
-	local ponto = losango(pai, centro, 0, function()
-		return PONTO
-	end)
-	return function(aceso: boolean)
-		for _, f in aro do
-			f.BackgroundColor3 = if aceso then OURO else BRONZE
-		end
-		for _, f in ponto do
-			f.BackgroundColor3 = if aceso then PONTO else FERRUGEM
-		end
-	end
-end
-
-local LETRAS: { [string]: { string } } = {
-	["0"] = { ".###.", "##.##", "##.##", "##.##", "##.##", "##.##", "##.##", "##.##", ".###." },
-	["1"] = { "..##.", ".###.", "#.##.", "..##.", "..##.", "..##.", "..##.", "..##.", ".####" },
-	["2"] = { ".###.", "##.##", "#..##", "...##", "..##.", ".##..", "##...", "##..#", "#####" },
-	["3"] = { ".###.", "##.##", "#..##", "...##", "..##.", "...##", "#..##", "##.##", ".###." },
-	["4"] = { "...##", "..###", ".#.##", "#..##", "#..##", "#####", "...##", "...##", "..###" },
-	["5"] = { "#####", "##..#", "##...", "####.", "...##", "...##", "#..##", "##.##", ".###." },
-	["6"] = { "..##.", ".##..", "##...", "####.", "##.##", "##.##", "##.##", "##.##", ".###." },
-	["7"] = { "#####", "#..##", "...##", "..##.", "..##.", ".##..", ".##..", ".##..", ".##.." },
-	["8"] = { ".###.", "##.##", "##.##", "##.##", ".###.", "##.##", "##.##", "##.##", ".###." },
-	["9"] = { ".###.", "##.##", "##.##", "##.##", ".####", "...##", "...##", "..##.", ".##.." },
-	L = { "#..", "#..", "#..", "#..", "###" },
-	V = { "#.#", "#.#", "#.#", ".#.", ".#." },
-}
--- Do nível 100 em diante os números grandes não cabem na pedra
-local PEQUENAS: { [string]: { string } } = {
-	["0"] = { "###", "#.#", "#.#", "#.#", "###" },
-	["1"] = { ".#.", "##.", ".#.", ".#.", "###" },
-	["2"] = { "##.", "..#", ".#.", "#..", "###" },
-	["3"] = { "##.", "..#", ".#.", "..#", "##." },
-	["4"] = { "#.#", "#.#", "###", "..#", "..#" },
-	["5"] = { "###", "#..", "##.", "..#", "##." },
-	["6"] = { ".##", "#..", "###", "#.#", "###" },
-	["7"] = { "###", "..#", ".#.", ".#.", ".#." },
-	["8"] = { "###", "#.#", "###", "#.#", "###" },
-	["9"] = { "###", "#.#", "###", "..#", "##." },
-}
-
--- Escreve centralizado no losango, com a primeira linha em "topo". "corDa" recebe a linha de 0 a 1
-local function escrever(pai: Instance, conteudo: string, letras: { [string]: { string } }, topo: number, corDa: (number) -> Color3)
-	local largura = -1
-	for letra in string.gmatch(conteudo, ".") do
-		largura += #letras[letra][1] + 1
-	end
-	local x = CENTRO.X - (largura - 1) // 2
-	for letra in string.gmatch(conteudo, ".") do
-		local desenho = letras[letra]
-		for linha, pontos in desenho do
-			for inicio, trecho in string.gmatch(pontos, "()(#+)") do
-				bloco(pai, x + (inicio :: any) - 1, CENTRO.Y + topo + linha - 1, #(trecho :: any), 1, corDa((linha - 1) / (#desenho - 1)))
-			end
-		end
-		x += #desenho[1] + 1
-	end
+-- Escreve centralizado no losango, com a primeira linha em "topo"
+local function escrever(pai: Instance, conteudo: string, letras: any, topo: number, corDa: (number) -> Color3)
+	PecasHud.escrever(pai, conteudo, letras, CENTRO.X - (PecasHud.largura(conteudo, letras) - 1) // 2, CENTRO.Y + topo, corDa)
 end
 
 --------------------------------------------------------------------------------
@@ -326,7 +224,7 @@ for i, para in { Vector2.new(0, -1), Vector2.new(1, 0), Vector2.new(0, 1), Vecto
 end
 
 local textos = camada("Textos", 6)
-escrever(textos, "LVL", LETRAS, 4, function()
+escrever(textos, "LVL", PEQUENAS, 4, function()
 	return OURO
 end)
 for x = -5, 5, 2 do
@@ -415,17 +313,6 @@ end
 -- TELA
 --------------------------------------------------------------------------------
 
-local function ajustar()
-	local area = gui.AbsoluteSize
-	-- 3 pixels por quadradinho em 1080p, 4 em 1440p; inteiro para ficar todo mundo do mesmo tamanho
-	local normal = math.clamp(math.round(math.min(area.Y / 360, area.X / 600)), 2, 8)
-	escala.Scale = normal + (TAMANHOS[Ajustes.valor("TamanhoHud")] or 0)
-end
-
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajustar)
-gui.Parent = jogador:WaitForChild("PlayerGui")
-Ajustes.acompanhar(ajustar)
-
 -- LVL e EXP mudam juntos ao subir de nível: espera os dois chegarem
 for _, nome in { "LVL", "EXP" } do
 	jogador:GetAttributeChangedSignal(nome):Connect(function()
@@ -435,7 +322,7 @@ end
 lerNivel()
 
 RunService.PreRender:Connect(function(dt)
-	gui.Enabled = Ajustes.ligado("MostrarHud") and jogador:GetAttribute("NoMenu") == false and not MenuInicial.aberto() and not MenuJogo.aberto()
+	gui.Enabled = PecasHud.aparece("MostrarHud")
 	if gui.Enabled then
 		animarNivel(dt)
 		for _, barra in barras do
@@ -449,9 +336,5 @@ RunService.PreRender:Connect(function(dt)
 	end
 end)
 
--- A barra de vida do Roblox sobra, e o chat ocupava este canto
+-- A barra de vida do Roblox sobra
 StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
-local chat = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
-if chat then
-	chat.VerticalAlignment = Enum.VerticalAlignment.Bottom
-end
