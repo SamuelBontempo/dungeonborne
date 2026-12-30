@@ -55,6 +55,7 @@ end
 --------------------------------------------------------------------------------
 
 local CABO, ACO = "7A5232", "9AA0A8"
+local MAD, LISO, PANO, NEON = "Wood", "SmoothPlastic", "Fabric", "Neon"
 
 local function v(x, y, z)
 	return Vector3.new(x, y, z)
