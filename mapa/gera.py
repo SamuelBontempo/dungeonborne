@@ -7,6 +7,7 @@ import shutil
 import sys
 
 import construcoes as K
+import leve
 import natureza as V
 import planos
 
@@ -32,13 +33,14 @@ def tudo():
     ]
     c = K.Obra("Carrocas", semente=301)
     K.carroca(c, 82, -78, 200, "feno")
-    K.carroca(c, 14, 74, 160, None)
+    K.carroca(c, 12.4, 76.3, 172, None)
     return obras + [c]
 
 
 def pronto():
     obras = tudo()
     planos.separar(obras)
+    leve.aliviar(obras)
     return obras
 
 
@@ -61,14 +63,14 @@ def quat(r):
     return tuple(round(v * 1e5) + 0 for v in q)
 
 
-def modulo(o):
-    """Um ModuleScript com as pecas da obra em numeros inteiros (milesimos de stud), para o MapaHandler montar."""
+def modulo(pecas):
+    """Um ModuleScript com as pecas em numeros inteiros (milesimos de stud), para o MontarMapa ler."""
     def num(lista, v):
         if v not in lista:
             lista.append(v)
         return lista.index(v) + 1
     cores, mats, giros, linhas, extras = [], [], [], [], []
-    for i, q in enumerate(o.pecas, 1):
+    for i, q in enumerate(pecas, 1):
         r = quat(q["r"])
         sem = r in ((0, 0, 0, 100000), (0, 0, 0, -100000))
         f = 0
@@ -87,7 +89,7 @@ def modulo(o):
         if q.get("luz"):
             e.append('luz = {{ "{}", {:g}, {:g} }}'.format(*q["luz"]))
         if q.get("sub"):
-            e.append(f'dentroDe = "{q["sub"]}"')
+            e.append(f'dentroDe = "{q["sub"]}"' + (f', angulo = {q["angulo"]}' if q.get("angulo") else ""))
         if e:
             extras.append(f"\t\t[{i}] = {{ {', '.join(e)} }},")
     blocos = "\n".join(";".join(linhas[i:i + 6]) + ";" for i in range(0, len(linhas), 6))
@@ -96,7 +98,6 @@ def modulo(o):
         "\tcores = { " + ", ".join(f'"{c}"' for c in cores) + " },",
         "\tmateriais = { " + ", ".join(f'"{m}"' for m in mats) + " },",
         "\tgiros = [[" + ";".join(",".join(map(str, r)) for r in giros) + "]],",
-        "\tsempre = " + ("true" if o.grupo in ("Vila", "Planicie") else "false") + ",",
         "\textras = {", *extras, "\t},", "\tpecas = [[", blocos + "]],", "}", ""])
 
 
@@ -110,14 +111,33 @@ def main():
                     "f": q.get("tag"), "a": bool(q.get("agua"))}
                    for o in obras for q in o.pecas], open(arg("--ver"), "w"))
         return
-    destino = os.path.join(AQUI, "..", "src", "server", "Mapa")
-    shutil.rmtree(destino, ignore_errors=True)
-    for o in obras:
-        pasta = os.path.join(destino, o.grupo)
+    def escrever(pasta, nome, texto):
         os.makedirs(pasta, exist_ok=True)
-        texto = modulo(o)
-        assert len(texto) < 190000, (o.nome, len(texto))  # limite de um script no Roblox: 200 mil letras
-        open(os.path.join(pasta, o.nome + ".luau"), "w", newline="\n").write(texto)
+        assert len(texto) < 190000, (nome, len(texto))  # limite de um script no Roblox: 200 mil letras
+        open(os.path.join(pasta, nome + ".luau"), "w", newline="\n").write(texto)
+
+    # o que colide fica no servidor; o resto cada cliente monta em volta de si
+    servidor, cliente = (os.path.join(AQUI, "..", "src", lado, "Mapa") for lado in ("server", "shared"))
+    for pasta in (servidor, cliente):
+        shutil.rmtree(pasta, ignore_errors=True)
+    for o in obras:
+        solidas = [q for q in o.pecas if leve.do_servidor(q)]
+        if solidas:
+            escrever(os.path.join(servidor, o.grupo), o.nome, modulo(solidas))
+    indice, total = [], 0
+    for nome, pecas in leve.regioes(obras):
+        a, b = leve.caixa(pecas)
+        niveis = []
+        for nivel in leve.NIVEIS:
+            deste = [q for q in pecas if leve.nivel(q) == nivel]
+            if deste:
+                escrever(os.path.join(cliente, nivel), nome, modulo(deste))
+                niveis.append(f"{nivel} = {len(deste)}")
+                total += len(deste)
+        v = lambda p: "Vector3.new(" + ", ".join(f"{x:.0f}" for x in p) + ")"
+        indice.append(f'\t{{ nome = "{nome}", de = {v(a)}, ate = {v(b)}, {", ".join(niveis)} }},')
+    escrever(cliente, "Indice", "\n".join(["-- Gerado por mapa/gera.py: nao editar a mao", "return {", *indice, "}", ""]))
+    print(total, "no cliente, em", len(indice), "regioes")
 
 
 if __name__ == "__main__":

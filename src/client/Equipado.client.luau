@@ -9,19 +9,12 @@ local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
 local EstiloMenu = require(script.Parent:WaitForChild("EstiloMenu")) :: any
 local IconeEstilo = require(script.Parent:WaitForChild("IconeEstilo")) :: any
 local PecasHud = require(script.Parent:WaitForChild("PecasHud")) :: any
-local Teclas = require(script.Parent:WaitForChild("Teclas")) :: any
 
 local DESENHO: number = IconeEstilo.LADO -- em quadradinhos
 local BORDA = 2 -- contorno e moldura
 local LADO = DESENHO + BORDA * 2
 local SOBRA = 3 -- quanto a plaquinha da tecla passa do quadrado para cima e para a direita
 local MARGEM = 4 -- até o fim da tela
--- Nomes que não cabem na plaquinha
-local CURTAS: { [string]: string } = {
-	MouseLeftButton = "M1", MouseRightButton = "M2", MouseMiddleButton = "M3",
-	Up = "↑", Down = "↓", Left = "←", Right = "→", Return = "ENTER", CapsLock = "CAPS",
-	Delete = "DEL", Insert = "INS", PageUp = "PGUP", PageDown = "PGDN",
-}
 
 local bloco = PecasHud.bloco
 local ESCURO = PecasHud.ESCURO
@@ -70,17 +63,13 @@ end
 local escrita: string? = nil
 
 local function escreverTecla()
-	local tecla = Ajustes.tecla("Sacar")
-	local nome = CURTAS[tecla] or (string.gsub(string.upper(Teclas.nome("Sacar")), "ç", "Ç"))
-	if not PecasHud.escreve(nome, PecasHud.LETRAS) then
-		nome = string.upper(tecla) -- sinal sem desenho: o nome dela em inglês
-	end
+	local nome = PecasHud.tecla("Sacar")
 	if nome == escrita then
 		return
 	end
 	escrita = nome
 	placa:ClearAllChildren()
-	placa.Visible = tecla ~= ""
+	placa.Visible = nome ~= ""
 	if not placa.Visible then
 		return
 	end

@@ -59,6 +59,7 @@ Preferencias.OPCOES = {
 	{ id = "MostrarEquipado", secao = "Interface", nome = "Equipamento na mão", ajuda = "O quadrado no canto com a tecla de sacar", padrao = "Sim", escolhas = LIGA },
 	{ id = "MostrarDano", secao = "Interface", nome = "Contador de dano", ajuda = "À direita, quanto dano você deu", padrao = "Sim", escolhas = LIGA },
 	{ id = "MostrarChat", secao = "Interface", nome = "Mostrar chat", ajuda = "A conversa no canto de baixo", padrao = "Sim", escolhas = LIGA },
+	{ id = "MostrarInteracao", secao = "Interface", nome = "Aviso de interagir", ajuda = "A tecla que aparece perto de uma porta", padrao = "Sim", escolhas = LIGA },
 	{ id = "MostrarMira", secao = "Interface", nome = "Mostrar mira", ajuda = "O losango no centro com a trava ligada", padrao = "Sim", escolhas = LIGA },
 } :: { Opcao }
 
@@ -76,6 +77,7 @@ Preferencias.TECLAS = {
 	{ id = "AtaquePesado", grupo = "Combate", nome = "Ataque pesado", padrao = "MouseRightButton" },
 	{ id = "Bloquear", grupo = "Combate", nome = "Bloquear", padrao = "F" },
 	{ id = "Trava", grupo = "Combate", nome = "Trava de mira", padrao = "LeftControl" },
+	{ id = "Interagir", grupo = "Geral", nome = "Interagir", padrao = "E" },
 	{ id = "Menu", grupo = "Geral", nome = "Abrir o menu", padrao = "M" },
 } :: { Tecla }
 

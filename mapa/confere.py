@@ -1,8 +1,11 @@
-"""Confere o mapa sem abrir o Studio: python3 confere.py [piscam] [anda]
+"""Confere o mapa sem abrir o Studio: python3 confere.py [piscam] [encaixa] [anda]
 piscam = duas faces de cores diferentes no mesmo plano, a vista
+encaixa = pecas soltas no ar e moveis ou plantas atravessando outra coisa
 anda   = da para ir a pe do marco de chegada ate dentro de cada construcao?"""
 import collections
+import itertools
 import math
+import re
 import sys
 
 import numpy as np
@@ -23,13 +26,68 @@ def piscam():
     print('faces que piscam:', len(l))
 
 
+def funda(i, j):
+    """Quanto uma peca entra na outra (caixas giradas); negativo = separadas."""
+    d, m = C[j] - C[i], 1e9
+    eixos = [R[i][:, k] for k in range(3)] + [R[j][:, k] for k in range(3)]
+    for a, b in itertools.product(range(3), repeat=2):
+        c = np.cross(R[i][:, a], R[j][:, b])
+        if np.linalg.norm(c) > 1e-3:
+            eixos.append(c / np.linalg.norm(c))
+    for x in eixos:
+        m = min(m, (abs(x @ R[i]) * S[i]).sum() + (abs(x @ R[j]) * S[j]).sum() - abs(d @ x))
+        if m <= -.06:
+            break
+    return m
+
+
+def encaixa():
+    """Arvore no canteiro, vaso com planta e tapete debaixo de cama aparecem aqui e estao certos."""
+    n, pares = len(P), set()
+    for l in planos.casas.values():
+        pares.update((min(a, b), max(a, b)) for a, b in itertools.combinations(l, 2))
+    for g in planos.grandes:
+        pares.update((min(g, k), max(g, k)) for k in range(n) if k != g)
+    pares = np.array(sorted(pares))
+    a, b = pares.T
+    pares = pares[(abs(C[a] - C[b]) <= EXT[a] + EXT[b] + .05).all(1)]
+    pai = list(range(n))
+
+    def raiz(x):
+        while pai[x] != x:
+            pai[x] = x = pai[pai[x]]
+        return x
+    parte = {"janela", "porta", "telhado", "chamine", "lareira", "placa", "lampiao", "lampiao_parede", "poste_luz", "tapete", ""}
+    cruzam = {}
+    for a, b in pares:
+        p = funda(a, b)
+        if p > -.05:
+            pai[raiz(a)] = raiz(b)
+        qa, qb = P[a][1], P[b][1]
+        mesma = P[a][0] == P[b][0]
+        if p < .1 or mesma and qa["obj"] == qb["obj"] or not mesma and {P[a][0], P[b][0]} & {"Chao", "Colinas", "Caminhos", "Manchas"}:
+            continue
+        if mesma and all(re.sub(r"\d+$", "", q["obj"] or "") in parte for q in (qa, qb)):
+            continue
+        k = tuple(sorted(f"{P[i][0]}:{P[i][1]['obj'] or P[i][1]['mat'] + ' ' + P[i][1]['cor']}" for i in (a, b)))
+        if p > cruzam.get(k, (0,))[0]:
+            cruzam[k] = p, np.round(C[a], 1)
+    chao = raiz(next(i for i in range(n) if P[i][0] == "Chao"))
+    soltas = {raiz(i): i for i in range(n) if raiz(i) != chao}
+    for i in soltas.values():
+        print("solta", P[i][0], P[i][1]["obj"], P[i][1]["cor"], np.round(2 * S[i], 2), np.round(C[i], 1))
+    for k, (p, onde) in sorted(cruzam.items(), key=lambda t: -t[1][0]):
+        print(f"entra {p:.2f}", *k, onde)
+    print("soltas:", len(soltas), "| atravessam:", len(cruzam))
+
+
 def anda():
     A, G = 200, 0.5
     n = int(2 * A / G)
     cols = [[] for _ in range(n * n)]
     for i in range(len(P)):
         q = P[i][1]
-        if q.get("colide") is False:
+        if q.get("colide") is False or (q.get("sub") or "").startswith("Porta"):
             continue
         a = np.clip(np.floor((C[i] - EXT[i] + A) / G).astype(int), 0, n)
         b = np.clip(np.ceil((C[i] + EXT[i] + A) / G).astype(int), 0, n)
@@ -115,5 +173,7 @@ for o in obras:
         ALVOS[o.nome] = casa
 if "piscam" in sys.argv or len(sys.argv) == 1:
     piscam()
+if "encaixa" in sys.argv or len(sys.argv) == 1:
+    encaixa()
 if "anda" in sys.argv or len(sys.argv) == 1:
     anda()
