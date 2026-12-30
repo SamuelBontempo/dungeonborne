@@ -152,7 +152,7 @@ def taberna(x, z, giro):
             for v in vaos[lado]:
                 c = L / 2 + v[0]
                 if v[1] < 1:
-                    o.porta(c, v[2], v[1] + v[3], t + 0.7, viga, "7A4A2A", y=0.7, dupla=True)
+                    o.porta(c, v[2], v[1] + v[3], t + 0.7, viga, "7A4A2A", y=0.7, dupla=True, aberta=True)
                 else:
                     o.janela(c, v[1], v[2], v[3], t, viga, folhas="7D2F2A", flores=FLORES if lado == "frente" else False)
             o.d(L - 0.8, 0.8, t + 0.44, L / 2, h1 - 0.8, 0, viga, MAD)
@@ -556,7 +556,7 @@ def capela(x, z, giro):
                     o.pedras_soltas(L + 2 * ponta, 2.3, 11, t, vb, pedra, 9)
                     o.pedras_soltas(L + 2 * ponta, 14.6, 4, t, [], pedra, 5)
                 if lado == "frente":
-                    o.porta(L / 2, 6, 9.3, t + 0.7, viga, "6A3F26", y=0.7, dupla=True)
+                    o.porta(L / 2, 6, 9.3, t + 0.7, viga, "6A3F26", y=0.7, dupla=True, aberta=True)
                     o.dc(3.4, 3.4, t + 0.5, L / 2, 13.2, 0, pedra[3], SLA, g=45)
                     o.dc(2.5, 2.5, t + 0.64, L / 2, 13.2, 0, "3E6FB0", LISO, g=45)
                     o.dc(1.2, 1.2, t + 0.76, L / 2, 13.2, 0, C["ouro"], LISO, g=45)

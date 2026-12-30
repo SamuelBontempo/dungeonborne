@@ -46,7 +46,7 @@ return {
 	{ nome = "Area_m4_m2", de = Vector3.new(-333, -0, -104), ate = Vector3.new(-304, 0, -92), Longe = 1, Perto = 2 },
 	{ nome = "Cachoeira", de = Vector3.new(-273, -2, 114), ate = Vector3.new(-246, 24, 135), Longe = 7, Medio = 16 },
 	{ nome = "CampoDeTreino", de = Vector3.new(-146, 0, 24), ate = Vector3.new(-80, 9, 83), Longe = 22, Medio = 7, Perto = 7 },
-	{ nome = "Capela", de = Vector3.new(-87, 1, -46), ate = Vector3.new(-38, 48, -20), Longe = 172, Medio = 204, Perto = 58 },
+	{ nome = "Capela", de = Vector3.new(-87, 1, -46), ate = Vector3.new(-38, 48, -20), Longe = 172, Medio = 212, Perto = 64 },
 	{ nome = "CarvalhoVelho", de = Vector3.new(-30, 0, -152), ate = Vector3.new(-0, 30, -122), Longe = 14, Medio = 5, Perto = 26 },
 	{ nome = "CasaDaEntrada", de = Vector3.new(9, 1, 39), ate = Vector3.new(36, 24, 67), Longe = 116, Medio = 89, Perto = 113 },
 	{ nome = "CasaDaFazenda", de = Vector3.new(82, 1, -38), ate = Vector3.new(112, 24, -11), Longe = 106, Medio = 111, Perto = 99 },
@@ -65,5 +65,5 @@ return {
 	{ nome = "Ponte", de = Vector3.new(-8, 0, 99), ate = Vector3.new(8, 7, 125), Longe = 37, Medio = 48, Perto = 30 },
 	{ nome = "Praca", de = Vector3.new(-36, 0, -52), ate = Vector3.new(36, 24, 24), Longe = 306, Medio = 51, Perto = 112 },
 	{ nome = "Ruina", de = Vector3.new(-138, 6, 166), ate = Vector3.new(-118, 26, 186), Longe = 1, Medio = 17, Perto = 11 },
-	{ nome = "Taberna", de = Vector3.new(-24, 0, -89), ate = Vector3.new(26, 41, -48), Longe = 381, Medio = 334, Perto = 482 },
+	{ nome = "Taberna", de = Vector3.new(-24, 0, -89), ate = Vector3.new(26, 41, -48), Longe = 389, Medio = 338, Perto = 484 },
 }

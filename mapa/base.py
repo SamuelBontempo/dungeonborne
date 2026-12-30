@@ -226,23 +226,26 @@ class Obra:
                 self.d(0.36, 0.3, 0.36, fx, y - 0.35 + alto, zf, flores, LISO, a=self.u(0, 45), sombra=False)
 
     @objeto
-    def porta(self, x, w, h, t, cor, folha=None, y=0.0, abre=-1, dupla=False, para=-1, trancada=False):
+    def porta(self, x, w, h, t, cor, folha=None, y=0.0, abre=-1, dupla=False, para=-1, trancada=False, aberta=False):
         """Batentes e folha, fechada no meio do vao; o jogador abre com a tecla (ver Portas.luau). O vao da parede tem
-        o mesmo w e h. abre = lado da dobradica; para = -1 abre para dentro, 1 para o lado +Z; trancada = nunca abre."""
+        o mesmo w e h. abre = lado da dobradica; para = -1 abre para dentro, 1 para o lado +Z; trancada = nunca abre;
+        aberta = sempre aberta, vira enfeite (ninguem fecha)."""
         for l in (-1, 1):
             self.b(0.6, h - y, t + 0.72, x + l * (w / 2 + 0.05), y, 0, cor, MAD)
         self.b(w + 1.4, 0.9, t + 0.84, x, h - 0.15, 0, cor, MAD)
         folha = folha or C["porta"]
-        self.portas += 1
-        self.sub = f"Porta{self.portas}"
+        if not aberta:
+            self.portas += 1
+            self.sub = f"Porta{self.portas}"
         alto = h - y - 0.24
         fw = w / 2 - 0.47 if dupla else w - 0.72
         for lado in ((-1, 1) if dupla else (abre,)):
-            with self.em(x + lado * (w / 2 - 0.45), y + 0.06, 0, a=0 if lado < 0 else 180):
-                self.c(0.2, 0.2, 0.2, 0, alto / 2, 0, folha, colide=False, invisivel=True, eixo=True, angulo=88 * lado * para, trancada=trancada)
+            with self.em(x + lado * (w / 2 - 0.45), y + 0.06, 0, a=(0 if lado < 0 else 180) + (88 * lado * para if aberta else 0)):
+                if not aberta:
+                    self.c(0.2, 0.2, 0.2, 0, alto / 2, 0, folha, colide=False, invisivel=True, eixo=True, angulo=88 * lado * para, trancada=trancada)
                 pw = (fw + 0.17) / 4
                 for i in range(4):  # a da rua faz sombra: fechada, o sol nao entra por ela
-                    self.b(pw, alto, 0.3 - 0.05 * (i % 2), -0.17 + pw * (i + 0.5), 0, 0, self.tom(folha), MAD, sombra=para < 0)
+                    self.b(pw, alto, 0.3 - 0.05 * (i % 2), -0.17 + pw * (i + 0.5), 0, 0, self.tom(folha), MAD, colide=not aberta, sombra=para < 0)
                 for yy in (1.1, alto - 1.7):
                     self.d(fw - 0.3, 0.35, 0.42, fw / 2 - 0.05, yy, 0, C["ferro"], LISO, sombra=False)
                 self.d(0.3, 0.5, 0.75, fw - 0.5, alto * 0.45, 0, C["latao"], LISO, sombra=False)
