@@ -201,6 +201,11 @@ function InventarioService.pedido(player: Player, acao: any, a: any, b: any)
 			mudou(player, sessao)
 		end
 		return
+	elseif acao == "Ordenar" then
+		if Inventario.ordenar(sessao.dados, a, b == true) then
+			mudou(player, sessao)
+		end
+		return
 	end
 	local feito = false
 	local function pode(id: string): boolean

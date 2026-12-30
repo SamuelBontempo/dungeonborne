@@ -1,6 +1,7 @@
 --!strict
 -- InventarioHandler: liga o InventarioService aos jogadores e ao RemoteEvent "InventarioEvent".
--- Pedidos do menu: ("Equipar", posição), ("Desequipar", espaço, posição?) e ("Mover", de, para).
+-- Pedidos do menu: ("Equipar", posição), ("Desequipar", espaço, posição?), ("Mover", de, para)
+-- e ("Ordenar", critério, invertido).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

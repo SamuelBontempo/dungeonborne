@@ -17,6 +17,14 @@ export type Dados = {
 
 local Inventario = {}
 Inventario.CAPACIDADE = 60
+-- Jeitos de arrumar a mochila, na ordem em que o menu mostra. Jeito novo = uma linha aqui e outra em CHAVES
+Inventario.ORDENS = table.freeze({
+	{ id = "Raridade", nome = "Raridade" },
+	{ id = "Nivel", nome = "Nível" },
+	{ id = "Tipo", nome = "Tipo" },
+	{ id = "Peso", nome = "Peso" },
+	{ id = "Nome", nome = "Nome" },
+}) :: { { id: string, nome: string } }
 
 local function cabeNaPilha(id: string): number
 	local item = Itens.obter(id)
@@ -112,6 +120,88 @@ function Inventario.mover(dados: Dados, de: any, para: any): boolean
 		dados.mochila[de], dados.mochila[para] = destino, origem
 	end
 	return true
+end
+
+local PESOS = { Leve = 1, Media = 2, Pesada = 3 }
+local lugarDoEspaco: { [string]: number } = {}
+for i, espaco in Itens.ESPACOS do
+	lugarDoEspaco[espaco.id] = i
+end
+
+-- O menor vem primeiro; nil (sem peso, sem espaço) vai sempre para o fim
+local CHAVES: { [string]: (item: any) -> any } = {
+	Raridade = function(item)
+		return -(Itens.RARIDADES[item.raridade] or Itens.RARIDADES.Comum).ordem
+	end,
+	Nivel = function(item)
+		return -(item.nivel or 1)
+	end,
+	Tipo = function(item)
+		return lugarDoEspaco[item.espaco]
+	end,
+	Peso = function(item)
+		return PESOS[item.classe]
+	end,
+	-- Sem os acentos, para "Épico" não ir parar depois do Z
+	Nome = function(item)
+		return string.lower((string.gsub(utf8.nfdnormalize(item.nome), "[\204\205][\128-\191]", "")))
+	end,
+}
+-- Empatou: nesta ordem, que também deixa juntas as peças de um conjunto
+local DESEMPATE = { "Nivel", "Raridade", "Peso", "Tipo", "Nome" }
+
+-- Arruma a mochila: junta as pilhas, tira os buracos e põe em ordem. "invertido" vira só o critério escolhido.
+-- Devolve false se nada mudou de lugar
+function Inventario.ordenar(dados: Dados, criterio: any, invertido: boolean?): boolean
+	local principal = if type(criterio) == "string" then CHAVES[criterio] else nil
+	if not principal then
+		return false
+	end
+	local arrumada = vazio()
+	for _, pilha in dados.mochila do
+		if pilha then
+			Inventario.adicionar(arrumada, pilha.id, pilha.n)
+		end
+	end
+	local fila: { { pilha: Pilha, chave: any, empate: { any } } } = {}
+	for _, pilha in arrumada.mochila do
+		if pilha then
+			local item = Itens.obter(pilha.id)
+			local empate = {}
+			for i, nome in DESEMPATE do
+				local chave = CHAVES[nome](item)
+				empate[i] = if chave == nil then math.huge else chave
+			end
+			table.insert(fila, { pilha = pilha, chave = principal(item), empate = empate })
+		end
+	end
+	table.sort(fila, function(a, b)
+		if a.chave ~= b.chave then
+			if a.chave == nil or b.chave == nil then
+				return b.chave == nil
+			end
+			return (a.chave < b.chave) ~= (invertido == true)
+		end
+		for i, chave in a.empate do
+			if chave ~= b.empate[i] then
+				return chave < b.empate[i]
+			end
+		end
+		if a.pilha.id ~= b.pilha.id then
+			return a.pilha.id < b.pilha.id
+		end
+		return a.pilha.n > b.pilha.n
+	end)
+	local mudou = false
+	for i = 1, Inventario.CAPACIDADE do
+		local antes = dados.mochila[i]
+		local agora: Pilha | false = if fila[i] then fila[i].pilha else false
+		if (antes and antes.id) ~= (agora and agora.id) or (antes and agora and antes.n ~= agora.n) then
+			mudou = true
+		end
+		dados.mochila[i] = agora
+	end
+	return mudou
 end
 
 -- Equipa o item da posição "i"; o que estava equipado volta para a mochila. "pode" recusa o item que o jogador

@@ -16,6 +16,7 @@ export type Espaco = {
 }
 
 export type Raridade = {
+	ordem: number, -- da mais comum à mais rara
 	nome: string,
 	cor: Color3,
 }
@@ -60,11 +61,11 @@ Itens.ESPACOS = table.freeze({
 }) :: { Espaco }
 
 Itens.RARIDADES = table.freeze({
-	Comum = { nome = "Comum", cor = Color3.fromHex("9AA0B4") },
-	Incomum = { nome = "Incomum", cor = Color3.fromHex("5FB548") },
-	Raro = { nome = "Raro", cor = Color3.fromHex("3E8FE0") },
-	Epico = { nome = "Épico", cor = Color3.fromHex("A45BE0") },
-	Lendario = { nome = "Lendário", cor = Color3.fromHex("F0A52E") },
+	Comum = { ordem = 1, nome = "Comum", cor = Color3.fromHex("9AA0B4") },
+	Incomum = { ordem = 2, nome = "Incomum", cor = Color3.fromHex("5FB548") },
+	Raro = { ordem = 3, nome = "Raro", cor = Color3.fromHex("3E8FE0") },
+	Epico = { ordem = 4, nome = "Épico", cor = Color3.fromHex("A45BE0") },
+	Lendario = { ordem = 5, nome = "Lendário", cor = Color3.fromHex("F0A52E") },
 }) :: { [string]: Raridade }
 
 local LISTA: { [string]: Item } = {
