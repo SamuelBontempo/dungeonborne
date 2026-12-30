@@ -76,6 +76,9 @@ function Cena:_fogo(posicao: Vector3, escala: number, brilho: number, alcance: n
 	local luz = if alcance > 0
 		then self:_luz(posicao + Vector3.new(0, escala, escala * 0.8), Color3.fromHex("FF9A4A"), 0, alcance)
 		else nil
+	if luz then
+		luz:AddTag("LuzComSombra")
+	end
 	local fogo: Fogo = {
 		cubos = cubos,
 		posicao = self.origem + posicao,

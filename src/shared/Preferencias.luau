@@ -20,6 +20,8 @@ export type Opcao = {
 	unidade: string?,
 	-- Ou uma lista de escolhas
 	escolhas: { Escolha }?,
+	-- Quem decide é o nível dos gráficos (NIVEIS), a não ser em "Personalizado"
+	doNivel: boolean?,
 }
 export type Tecla = { id: string, grupo: string, nome: string, padrao: string }
 export type Dados = { opcoes: { [string]: any }, teclas: { [string]: string } }
@@ -27,6 +29,7 @@ export type Dados = { opcoes: { [string]: any }, teclas: { [string]: string } }
 Preferencias.ATRIBUTO = "Preferencias" -- no Player, em JSON
 
 Preferencias.SECOES = {
+	{ id = "Graficos", nome = "Gráficos" },
 	{ id = "Audio", nome = "Áudio" },
 	{ id = "Camera", nome = "Câmera" },
 	{ id = "Jogabilidade", nome = "Jogabilidade" },
@@ -37,7 +40,49 @@ Preferencias.SECOES = {
 local LIGA: { Escolha } = { { id = "Nao", nome = "Desligado" }, { id = "Sim", nome = "Ligado" } }
 local MODO: { Escolha } = { { id = "Alternar", nome = "Alternar" }, { id = "Segurar", nome = "Segurar" } }
 
+-- Níveis prontos dos gráficos, do mais leve ao mais bonito. Em "Automatico" quem escolhe um deles é o
+-- Desempenho, medindo o aparelho do jogador. Opção de gráfico nova = uma linha em OPCOES com doNivel e o
+-- valor dela em cada nível
+Preferencias.NIVEIS = {
+	{ id = "MuitoBaixo", nome = "Muito baixo", valores = {
+		LuzAvancada = "Nao", Sombras = "Desligadas", Reflexos = "Nao", BrilhoLuz = "Nao", CeuNeblina = "Nao",
+		Desfoque = "Nao", Particulas = "Poucas", DistanciaDetalhes = 40,
+	} },
+	{ id = "Baixo", nome = "Baixo", valores = {
+		LuzAvancada = "Nao", Sombras = "Sol", Reflexos = "Nao", BrilhoLuz = "Nao", CeuNeblina = "Nao",
+		Desfoque = "Nao", Particulas = "Poucas", DistanciaDetalhes = 70,
+	} },
+	{ id = "Medio", nome = "Médio", valores = {
+		LuzAvancada = "Nao", Sombras = "Sol", Reflexos = "Nao", BrilhoLuz = "Sim", CeuNeblina = "Sim",
+		Desfoque = "Nao", Particulas = "Normais", DistanciaDetalhes = 100,
+	} },
+	{ id = "Alto", nome = "Alto", valores = {
+		LuzAvancada = "Sim", Sombras = "Completas", Reflexos = "Sim", BrilhoLuz = "Sim", CeuNeblina = "Sim",
+		Desfoque = "Nao", Particulas = "Normais", DistanciaDetalhes = 100,
+	} },
+	{ id = "Ultra", nome = "Ultra", valores = {
+		LuzAvancada = "Sim", Sombras = "Completas", Reflexos = "Sim", BrilhoLuz = "Sim", CeuNeblina = "Sim",
+		Desfoque = "Sim", Particulas = "Muitas", DistanciaDetalhes = 150,
+	} },
+}
+
+local QUALIDADES: { Escolha } = { { id = "Automatico", nome = "Automático" } }
+for _, nivel in Preferencias.NIVEIS do
+	table.insert(QUALIDADES, { id = nivel.id, nome = nivel.nome })
+end
+table.insert(QUALIDADES, { id = "Personalizado", nome = "Personalizado" })
+
 Preferencias.OPCOES = {
+	{ id = "Graficos", secao = "Graficos", nome = "Qualidade", ajuda = "Automático: o jogo mede o seu aparelho e escolhe", padrao = "Automatico", escolhas = QUALIDADES },
+	{ id = "LuzAvancada", secao = "Graficos", nome = "Iluminação avançada", ajuda = "Luz e sombras realistas; é o que mais pesa", padrao = "Sim", escolhas = LIGA, doNivel = true },
+	{ id = "Sombras", secao = "Graficos", nome = "Sombras", ajuda = "Completas: tochas e lampiões também fazem sombra", padrao = "Completas", escolhas = { { id = "Desligadas", nome = "Desligadas" }, { id = "Sol", nome = "Só do sol" }, { id = "Completas", nome = "Completas" } }, doNivel = true },
+	{ id = "Reflexos", secao = "Graficos", nome = "Reflexos", ajuda = "O céu na água, no metal e nas janelas", padrao = "Sim", escolhas = LIGA, doNivel = true },
+	{ id = "BrilhoLuz", secao = "Graficos", nome = "Brilho e raios de sol", ajuda = "O halo em volta do fogo e do sol", padrao = "Sim", escolhas = LIGA, doNivel = true },
+	{ id = "CeuNeblina", secao = "Graficos", nome = "Nuvens e neblina", ajuda = "O ar que clareia as colinas ao longe", padrao = "Sim", escolhas = LIGA, doNivel = true },
+	{ id = "Desfoque", secao = "Graficos", nome = "Desfoque ao longe", ajuda = "Suaviza o que está muito distante", padrao = "Nao", escolhas = LIGA, doNivel = true },
+	{ id = "Particulas", secao = "Graficos", nome = "Partículas", ajuda = "Fogo, fagulhas, fumaça e poeira no ar", padrao = "Normais", escolhas = { { id = "Poucas", nome = "Poucas" }, { id = "Normais", nome = "Normais" }, { id = "Muitas", nome = "Muitas" } }, doNivel = true },
+	{ id = "DistanciaDetalhes", secao = "Graficos", nome = "Distância dos detalhes", ajuda = "Até onde aparecem as peças pequenas do mapa", padrao = 100, minimo = 40, maximo = 150, passo = 10, unidade = "%", doNivel = true },
+
 	{ id = "VolumeGeral", secao = "Audio", nome = "Volume geral", ajuda = "Todos os sons do jogo", padrao = 100, minimo = 0, maximo = 100, passo = 5, unidade = "%" },
 	{ id = "VolumeMusica", secao = "Audio", nome = "Música", ajuda = "Trilha sonora", padrao = 100, minimo = 0, maximo = 100, passo = 5, unidade = "%" },
 	{ id = "VolumeEfeitos", secao = "Audio", nome = "Efeitos", ajuda = "Passos, pulos e combate", padrao = 100, minimo = 0, maximo = 100, passo = 5, unidade = "%" },
@@ -119,6 +164,16 @@ function Preferencias.ajustar(opcao: Opcao, valor: any): any
 	end
 	local minimo, passo = opcao.minimo :: number, opcao.passo :: number
 	return math.clamp(minimo + math.round((valor - minimo) / passo) * passo, minimo, opcao.maximo :: number)
+end
+
+-- Valores prontos de um nível (id de NIVEIS). nil = não é um nível pronto
+function Preferencias.nivel(id: string): { [string]: any }?
+	for _, nivel in Preferencias.NIVEIS do
+		if nivel.id == id then
+			return nivel.valores
+		end
+	end
+	return nil
 end
 
 -- Devolve sempre um conjunto completo e sem tecla repetida ("" = sem tecla), venha o que vier

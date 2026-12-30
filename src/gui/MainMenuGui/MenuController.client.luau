@@ -7,7 +7,6 @@
 local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
-local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -40,10 +39,6 @@ local FOCOS: { [string]: Foco } = {
 }
 local PORTA_DA_TAVERNA = Vector3.new(0, 6, 22) -- centro do vão
 
--- Luz ambiente de cada cenário
-local AMBIENTE_NOITE = { Ambient = Color3.fromRGB(44, 48, 78), OutdoorAmbient = Color3.fromRGB(52, 58, 96) }
-local AMBIENTE_TAVERNA = { Ambient = Color3.fromRGB(72, 62, 64), OutdoorAmbient = Color3.fromRGB(60, 46, 44) }
-
 local gui = script.Parent :: ScreenGui
 local jogador = Players.LocalPlayer
 local playerGui = jogador:WaitForChild("PlayerGui") :: PlayerGui
@@ -58,6 +53,7 @@ cortina.ZIndex = 10
 cortina.Parent = gui
 
 local Blocos = require(ReplicatedStorage:WaitForChild("Blocos")) :: any
+local Iluminacao = require(ReplicatedStorage:WaitForChild("Iluminacao")) :: any
 local Letras = require(gui:WaitForChild("Letras")) :: any
 local Cenario = require(gui:WaitForChild("Cenario")) :: any
 local Taverna = require(gui:WaitForChild("Taverna")) :: any
@@ -75,49 +71,6 @@ local devolvido = false
 --------------------------------------------------------------------------------
 -- O QUE O MENU MUDA NO JOGO (e devolve no fim)
 --------------------------------------------------------------------------------
-
-local originais: { { alvo: Instance, propriedade: string, valor: any } } = {}
-
-local function ajustar(alvo: Instance, propriedades: { [string]: any })
-	for propriedade, valor in propriedades do
-		table.insert(originais, { alvo = alvo, propriedade = propriedade, valor = (alvo :: any)[propriedade] });
-		(alvo :: any)[propriedade] = valor
-	end
-end
-
-local atmosferaCriada: Atmosphere? = nil
-
-local function anoitecer()
-	ajustar(Lighting, {
-		ClockTime = 0,
-		Brightness = 1.6,
-		Ambient = AMBIENTE_NOITE.Ambient,
-		OutdoorAmbient = AMBIENTE_NOITE.OutdoorAmbient,
-		EnvironmentDiffuseScale = 0.3,
-		ExposureCompensation = 0.1,
-	})
-	local atmosfera = Lighting:FindFirstChildOfClass("Atmosphere")
-	if not atmosfera then
-		atmosfera = Instance.new("Atmosphere")
-		atmosfera.Parent = Lighting
-		atmosferaCriada = atmosfera
-	end
-	ajustar(atmosfera :: Atmosphere, {
-		Density = 0.28,
-		Offset = 0,
-		Color = Color3.fromRGB(70, 80, 140),
-		Decay = Color3.fromRGB(30, 32, 70),
-		Glare = 0,
-		Haze = 1.5,
-	})
-	for _, efeito in Lighting:GetChildren() do
-		if efeito:IsA("DepthOfFieldEffect") or efeito:IsA("SunRaysEffect") then
-			ajustar(efeito, { Enabled = false })
-		elseif efeito:IsA("BloomEffect") then
-			ajustar(efeito, { Intensity = 0.5, Size = 20, Threshold = 1.6 })
-		end
-	end
-end
 
 local CORE_GUIS = {
 	Enum.CoreGuiType.Backpack,
@@ -207,13 +160,7 @@ local function devolverJogo()
 	for _, cena in { cenario, taverna, porta } do
 		cena:destruir()
 	end
-	for i = #originais, 1, -1 do
-		local original = originais[i];
-		(original.alvo :: any)[original.propriedade] = original.valor
-	end
-	if atmosferaCriada then
-		atmosferaCriada:Destroy()
-	end
+	Iluminacao.cena("Mapa")
 
 	local personagem = jogador.Character
 	local humanoid = personagem and personagem:FindFirstChildOfClass("Humanoid")
@@ -494,12 +441,6 @@ aberturaPorta.Changed:Connect(function(valor)
 	porta.abertura = valor
 end)
 
-local function trocarAmbiente(ambiente: { [string]: any })
-	for propriedade, valor in ambiente do
-		(Lighting :: any)[propriedade] = valor
-	end
-end
-
 local function podeUsarCustomizar(): boolean
 	return not ocupado and lugar == "taverna"
 end
@@ -582,7 +523,7 @@ irParaTaverna = function()
 	foco = FOCOS.Tudo
 	distanciaAtual, alturaAtual = foco.distancia, foco.altura
 	cenario:mostrar(false)
-	trocarAmbiente(AMBIENTE_TAVERNA)
+	Iluminacao.cena("Taverna")
 	lugar = "taverna"
 	task.wait(0.25)
 
@@ -639,7 +580,7 @@ voltarAoPortao = function(salvar: boolean)
 	-- Tela coberta: volta para o portão, já com o visual novo
 	vestir(cenario.heroi, visualAtual)
 	taverna:mostrar(false)
-	trocarAmbiente(AMBIENTE_NOITE)
+	Iluminacao.cena("Portao")
 	lugar = "portao"
 	avanco.Value = 0.14
 	task.wait(0.25)
@@ -720,7 +661,7 @@ local function esperarPersonagem(): Model?
 	return jogador.Character
 end
 
-anoitecer()
+Iluminacao.cena("Portao")
 painel.Position = UDim2.new(0.5, 0, 1, 260)
 cenario = Cenario.novo()
 porta = Porta.nova()
