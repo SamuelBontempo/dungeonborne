@@ -523,10 +523,14 @@ local function placeLeg(rig, limb, pose, side, hips, grounded)
 	end
 end
 
-local function placeArm(limb, pose, side, chest)
-	local suffix = if side == 1 then "R" else "L"
-	local line = angles(0, 0, side * pose["armZ" .. suffix]) * angles(pose["armX" .. suffix], pose["armY" .. suffix], 0)
+local function poseLine(pose, suffix, side)
+	return angles(0, 0, side * pose["armZ" .. suffix]) * angles(pose["armX" .. suffix], pose["armY" .. suffix], 0)
 		* CFrame.new(0, pose["puxa" .. suffix], 0)
+end
+
+local function placeArm(limb, pose, side, chest, line)
+	local suffix = if side == 1 then "R" else "L"
+	line = line or poseLine(pose, suffix, side)
 	if not limb.lower then
 		limb.upper.delta = chest * rotateAbout(limb.upper.pivot, line)
 		return
@@ -542,30 +546,48 @@ local function placeArm(limb, pose, side, chest)
 	end
 end
 
--- Troca os números do braço para o meio da mão chegar em "target" (espaço do personagem)
+local JUNTO = 0.2 -- quão perto da vertical a linha do braço está quando o cotovelo deixa de seguir o lado dela
+local ESTICA = 0.94 -- parte do alcance em que o braço começa a resistir a esticar: reto, o cotovelo daria um estalo
+
+-- A linha do ombro até a mão na direção "dir". O cotovelo vira para o lado em que a mão está, menos com o braço
+-- pendurado ou para trás: ali um passo da mão jogaria o cotovelo meia volta de um quadro para o outro
+local function armLine(dir)
+	local swing
+	if dir.Y > 0.9999 then
+		swing = angles(180, 0, 0)
+	elseif dir.Y < -0.9999 then
+		swing = IDENTITY
+	else
+		swing = CFrame.fromAxisAngle(Vector3.new(-dir.Z, 0, dir.X).Unit, math.acos(math.clamp(-dir.Y, -1, 1)))
+	end
+	return swing * CFrame.Angles(0, math.atan2(-dir.X, math.sqrt(dir.Z * dir.Z + JUNTO * JUNTO)), 0)
+end
+
+-- Põe o meio da mão em "target" (espaço do personagem). Mistura giros, e não números: a mão nunca dá a volta por trás
 local function reachFor(limb, pose, side, chest, target, weight)
 	if not limb.lower or weight <= 0.001 then
-		return
+		return nil
 	end
 	local suffix = if side == 1 then "R" else "L"
 	local goal = chest:Inverse() * target - limb.upper.pivot
 	local axis = Vector3.new(limb.axis, 0, 0)
-	local armX, armY, distance = 0, 0, 1
+	local line, distance = IDENTITY, 1
 	-- A linha do braço sai do lado do ombro, e esse lado gira junto com ele: chega em poucas voltas
-	for _ = 1, 5 do
-		local line = goal - angles(armX, armY, 0) * axis
-		distance = max(line.Magnitude, 0.05)
-		armX = math.deg(math.acos(math.clamp(-line.Y / distance, -1, 1)))
-		armY = math.deg(math.atan2(-line.X, -line.Z))
+	for _ = 1, 6 do
+		local away = goal - line * axis
+		distance = max(away.Magnitude, 0.05)
+		line = armLine(away / distance)
 	end
 	local a, b = limb.upperArm, limb.forearm
-	local reach = math.clamp(distance, spanOf(a, b, 140), a + b - 0.002)
+	local soft = (a + b) * ESTICA
+	if distance > soft then
+		local rest = a + b - soft
+		distance = soft + rest * (1 - math.exp(-(distance - soft) / rest))
+	end
+	local reach = max(distance, spanOf(a, b, 140))
 	local bend = math.deg(math.acos(math.clamp((reach * reach - a * a - b * b) / (2 * a * b), -1, 1)))
-	pose["armX" .. suffix] = lerp(pose["armX" .. suffix], armX, weight)
-	pose["armY" .. suffix] = lerp(pose["armY" .. suffix], armY, weight)
-	pose["armZ" .. suffix] = lerp(pose["armZ" .. suffix], 0, weight)
 	pose["elbow" .. suffix] = lerp(pose["elbow" .. suffix], bend, weight)
-	pose["puxa" .. suffix] = lerp(pose["puxa" .. suffix], 0, weight)
+	return if weight >= 0.999 then line else poseLine(pose, suffix, side):Lerp(line, weight)
 end
 
 -- Onde cada parte fica (joint.delta, no espaço do personagem), sem mexer no modelo.
@@ -605,10 +627,8 @@ local function solvePose(rig, pose, height, hands)
 		placeLeg(rig, limb, pose, side, hips, height)
 	end
 	for side, limb in rig.arm do
-		if hands and hands[side] then
-			reachFor(limb, pose, side, chest, hands[side].alvo, hands[side].peso)
-		end
-		placeArm(limb, pose, side, chest)
+		local hand = hands and hands[side]
+		placeArm(limb, pose, side, chest, hand and reachFor(limb, pose, side, chest, hand.alvo, hand.peso))
 	end
 
 	for _, joint in rig.joints do

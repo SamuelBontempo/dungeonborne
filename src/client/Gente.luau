@@ -14,6 +14,7 @@ export type Morador = {
 	sempre: string?, -- gesto por baixo dos outros: o jeito de carregar alguma coisa
 	itens: { string }?,
 	chao: number?, -- altura aproximada do piso, para quem está dentro de casa
+	sentado: boolean?, -- "chao" é o piso certo: medindo, ele acharia o tampo do banco
 	parado: boolean?, -- não vira o corpo nem sai do lugar
 	fantasma: boolean?, -- não segura ninguém: criança correndo
 }
@@ -80,14 +81,14 @@ local GENTE: { Morador } = {
 	{
 		nome = "Fregues",
 		visual = { Hair = "CurlyBrown", HairColor = "Ruivo", Face = "FullBeard", Skin = "Porcelana", Shirt = "LumberPlaid", Pants = "BrownTrousers", Boots = "WinterBoots", Belt = "Belt" },
-		comeca = { -14.1, -46.72 }, parado = true, chao = 0.3,
+		comeca = { -14.1, -46.72 }, parado = true, sentado = true, chao = 0.28,
 		roteiro = { { fica = 240, faz = "beberA", olha = { -14.1, -60 } } },
 		itens = { "Caneca" },
 	},
 	{
 		nome = "Marujo",
 		visual = { Hair = "TopKnot", HairColor = "Preto", Face = "Goatee", Skin = "Canela", Shirt = "SailorStripes", Pants = "RolledCanvas", Boots = "Sandals", Belt = "RopeBelt" },
-		comeca = { -12.1, -51.68 }, parado = true, chao = 0.3,
+		comeca = { -12.1, -51.68 }, parado = true, sentado = true, chao = 0.28,
 		roteiro = { { fica = 240, faz = "beberB", olha = { -12.1, -40 } } },
 		itens = { "Caneca" },
 	},
@@ -188,9 +189,34 @@ local GENTE: { Morador } = {
 		itens = { "Enxada" },
 	},
 	{
+		nome = "Fazendeiro",
+		visual = { Hair = "ShortMessyBrown", HairColor = "Loiro", Face = "Mustache", Skin = "Mel", Shirt = "LinenSuspenders", Pants = "GreenCargo", Boots = "LeatherBoots", Belt = "None" },
+		comeca = { 98.2, -44 }, volta = 80, sempre = "comForcado",
+		roteiro = {
+			{ fica = 30, faz = "remexer", olha = { 94, -44 } },
+			{ vai = { { 101.5, -49 }, { 101.8, -62 }, { 98.6, -70.9 } }, vel = 4 },
+			{ fica = 26, faz = "remexer", olha = { 95, -70.9 } },
+			{ vai = { { 101.8, -62 }, { 101.5, -49 }, { 98.2, -44 } }, vel = 4 },
+		},
+		itens = { "Forcado", "Feno" },
+	},
+	{
+		-- Leva farinha de dentro do moinho para a pilha de fora: as paradas são medidas nos sacos que já estão no mapa
+		nome = "Moleiro",
+		visual = { Hair = "None", Face = "Goatee", HairColor = "Prata", Skin = "Porcelana", Shirt = "PeasantTunic", Pants = "BrownTrousers", Boots = "ClothBoots", Belt = "RopeBelt" },
+		comeca = { 116.16, -127.2 }, volta = 40, chao = 8.5,
+		roteiro = {
+			{ fica = 10, faz = "pegarSaco", olha = { 114.489, -127.725 } },
+			{ vai = { { 118.6, -126 }, { 119.9, -121.4 }, { 119, -118.2 }, { 115.09, -119.03 } }, vel = 3.4, com = "comSaco" },
+			{ fica = 10, faz = "largarSaco", olha = { 113.544, -119.841 } },
+			{ vai = { { 119, -118.2 }, { 119.9, -121.4 }, { 118.6, -126 }, { 116.16, -127.2 } }, vel = 4 },
+		},
+		itens = { "Saco" },
+	},
+	{
 		nome = "Velho",
 		visual = { Hair = "BaldingGray", Face = "LongBeard", HairColor = "Prata", Skin = "Clara", Shirt = "WoolSweater", Pants = "PlaidTrousers", Boots = "ClothBoots", Belt = "None" },
-		comeca = { -22.8, -21.75 }, parado = true, chao = 0.25,
+		comeca = { -22.8, -21.75 }, parado = true, sentado = true, chao = 0.25,
 		roteiro = { { fica = 240, faz = "descansar", olha = { -22.8, 0 } } },
 		itens = { "Bengala" },
 	},
