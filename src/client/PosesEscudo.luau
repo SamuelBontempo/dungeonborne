@@ -39,7 +39,7 @@ local CORPO: Pose = table.clone(PosesEspada.GUARDA)
 for campo, valor in {
 	crouch = 0.12, pitch = -7, yaw = -16, chestX = -5, chestY = -13, headX = 9, headY = 27,
 	legXR = -25, legXL = 24, legZR = 9, legZL = 6,
-	armXR = 15, armYR = 0, armZR = 17, laminaX = 15, laminaY = 7,
+	armXR = 27, armYR = 0, armZR = 17, laminaX = 24, laminaY = 7,
 } do
 	CORPO[campo] = valor
 end
@@ -49,8 +49,8 @@ PosesEscudo.CORPO = CORPO
 -- recolhida na cintura com a ponta no adversário
 PosesEscudo.BLOQUEIO_CIMA = {
 	chestX = -7, chestY = -13, chestZ = 0, headZ = 0,
-	armXR = 6, armYR = 0, armZR = 20,
-	laminaX = 14, laminaY = 5,
+	armXR = 16, armYR = 0, armZR = 20,
+	laminaX = 16, laminaY = 5,
 } :: Pose
 PosesEscudo.BLOQUEIO_CIMA_PUNHOS = {
 	chestX = -8, chestY = -13, chestZ = 0, headZ = 0,
@@ -89,16 +89,15 @@ local function golpe(id: string, quadros: { { any } })
 			armXL = b[1], armYL = b[2], armZL = b[3], puxaL = b[4], escudoX = b[5], escudoY = b[6], escudoZ = b[7],
 		} })
 	end
-	table.insert(braco, 1, { t = 0, pose = braco[1].pose })
 	GOLPES[id], BRACO[id] = corpo, braco
 end
 
 -- Estocada curta por cima da borda: o escudo mal sai do lugar
 golpe("Escudo1", {
-	{ 0.15, { -- a mão recua junto da costela, a ponta já no alvo
+	{ 0.16, { -- a mão recua junto da costela, a ponta já no alvo
 		crouch = 0.13, pitch = -8, yaw = -14, chestX = -4, chestY = -24, headX = 11, headY = 36,
 		legXL = 26, legXR = -26,
-		armXR = 34, armYR = -8, armZR = 30, laminaX = 8, laminaY = -4, laminaZ = -90,
+		armXR = 38, armYR = -8, armZR = 28, laminaX = 10, laminaY = -4, laminaZ = -90,
 	}, { 74, -34, 3, 0, 6, 12, 0 } },
 	{ 0.3, { -- o ombro direito entra e a perna de trás passa
 		crouch = 0.1, pitch = -14, yaw = -2, chestX = -7, chestY = 8, headX = 19, headY = -4,
@@ -110,35 +109,35 @@ golpe("Escudo1", {
 		legXL = -28, legXR = 28,
 		armXR = 97, armYR = -14, armZR = 0, laminaX = 2, laminaY = 2, laminaZ = -90,
 	}, { 58, -30, 8, 0, 6, 30, 0 } },
-	{ 0.64, {
+	{ 0.62, {
 		crouch = 0.14, pitch = -11, yaw = 5, chestX = -6, chestY = 15, headX = 16, headY = -17,
 		legXL = -24, legXR = 25,
-		armXR = 78, armYR = 10, armZR = 2, laminaX = 12, laminaY = 24, laminaZ = -84,
+		armXR = 100, armYR = 24, armZR = 0, laminaX = 34, laminaY = 40, laminaZ = -40,
 	}, { 58, -32, 8, 0, 6, 28, 0 } },
 	{ 1, {} },
 })
 
--- A lâmina recolhe por cima do escudo e volta cortando de dentro para fora
+-- A lâmina sobe por cima do escudo e desce na diagonal, para a direita
 golpe("Escudo2", {
-	{ 0.18, {
+	{ 0.21, {
 		crouch = 0.14, pitch = -8, yaw = 7, chestX = -4, chestY = 24, headX = 12, headY = -27,
 		legXL = -24, legXR = 25,
-		armXR = 96, armYR = 50, armZR = 0, laminaX = 12, laminaY = 92, laminaZ = -78,
+		armXR = 112, armYR = 44, armZR = 0, laminaX = 70, laminaY = 62, laminaZ = 48,
 	}, { 26, -4, 20, 0, 0, 66, 0 } },
-	{ 0.31, { -- perna esquerda passando
+	{ 0.33, { -- perna esquerda passando
 		crouch = 0.08, pitch = -9, yaw = 0, chestX = -4, chestY = 2, headX = 12, headY = -1,
 		legXL = 10, legXR = 4, liftL = 0.16,
-		armXR = 94, armYR = 14, armZR = 2, laminaX = 4, laminaY = 18, laminaZ = -84,
+		armXR = 86, armYR = 8, armZR = 4, laminaX = 24, laminaY = 4, laminaZ = 54,
 	}, { 42, -16, 14, 0, 2, 44, 0 } },
-	{ 0.44, { -- abre à direita e o ombro esquerdo já vem na frente, para a pancada
+	{ 0.45, { -- abre à direita e o ombro esquerdo já vem na frente, para a pancada
 		crouch = 0.14, pitch = -9, yaw = -11, chestX = -3, chestY = -22, headX = 10, headY = 31,
 		legXL = 28, legXR = -27,
-		armXR = 86, armYR = -28, armZR = 8, laminaX = 4, laminaY = -62, laminaZ = -84,
+		armXR = 44, armYR = -22, armZR = 14, laminaX = -20, laminaY = -52, laminaZ = 58,
 	}, { 60, -22, 6, 0, 6, 14, 0 } },
-	{ 0.62, {
+	{ 0.63, {
 		crouch = 0.14, pitch = -8, yaw = -12, chestX = -3, chestY = -24, headX = 10, headY = 33,
 		legXL = 27, legXR = -26,
-		armXR = 74, armYR = -32, armZR = 14, laminaX = 5, laminaY = -66, laminaZ = -84,
+		armXR = 36, armYR = -24, armZR = 26, laminaX = -10, laminaY = -80, laminaZ = 66,
 	}, { 64, -26, 5, 0, 7, 12, 0 } },
 	{ 1, {} },
 })
@@ -148,52 +147,52 @@ golpe("Escudo3", {
 	{ 0.16, { -- encolhe atrás dele
 		crouch = 0.2, pitch = -10, yaw = -4, chestX = -7, chestY = -2, headX = 16, headY = 6,
 		legXL = 22, legXR = -26,
-		armXR = 40, armYR = -20, armZR = 24, laminaX = 10, laminaY = -30, laminaZ = -60,
+		armXR = 32, armYR = -18, armZR = 34, laminaX = 4, laminaY = -84, laminaZ = 50,
 	}, { 78, -52, 2, 0.04, 12, 4, 0 } },
 	{ 0.3, {
 		crouch = 0.12, pitch = -18, yaw = -14, chestX = -9, chestY = -28, headX = 24, headY = 40,
 		legXL = 40, legXR = -36, liftL = 0.05,
-		armXR = 8, armYR = -6, armZR = 30, laminaX = 8, laminaY = -26, laminaZ = -80,
+		armXR = 30, armYR = -10, armZR = 42, laminaX = 16, laminaY = -80, laminaZ = 50,
 	}, { 98, -4, 0, -0.35, -6, 0, 0 } },
 	{ 0.43, {
 		crouch = 0.17, pitch = -18, yaw = -16, chestX = -9, chestY = -33, headX = 24, headY = 47,
 		legXL = 42, legXR = -38,
-		armXR = -4, armYR = -4, armZR = 32, laminaX = 6, laminaY = -30, laminaZ = -86,
+		armXR = 44, armYR = -14, armZR = 42, laminaX = 34, laminaY = -74, laminaZ = 40,
 	}, { 100, 0, 0, -0.38, -8, 0, 0 } },
 	{ 0.64, { -- a espada já ficou armada atrás para a última
 		crouch = 0.17, pitch = -13, yaw = -15, chestX = -6, chestY = -28, headX = 17, headY = 41,
 		legXL = 34, legXR = -32,
-		armXR = -6, armYR = 0, armZR = 31, laminaX = 6, laminaY = -26, laminaZ = -88,
+		armXR = 98, armYR = -18, armZR = 28, laminaX = 82, laminaY = -54, laminaZ = 0,
 	}, { 84, -22, 3, -0.08, 2, 8, 0 } },
 	{ 1, {} },
 })
 
--- Fecha: estocada funda, com o escudo jogado para trás fazendo o contrapeso
+-- Fecha: corte grande na diagonal, do ombro direito para baixo, com o escudo abrindo para fazer o contrapeso
 golpe("Escudo4", {
 	{ 0.15, {
 		crouch = 0.2, pitch = -9, yaw = -18, chestX = -5, chestY = -34, headX = 13, headY = 50,
 		legXL = 28, legXR = -32,
-		armXR = -10, armYR = 0, armZR = 32, laminaX = 6, laminaY = -26, laminaZ = -90,
+		armXR = 128, armYR = -16, armZR = 18, laminaX = 100, laminaY = -44, laminaZ = -10,
 	}, { 84, -16, 3, 0, 4, 6, 0 } },
 	{ 0.27, { -- segura um instante, o peso na perna de trás
 		crouch = 0.23, pitch = -5, yaw = -21, chestX = -4, chestY = -40, headX = 8, headY = 59,
 		legXL = 32, legXR = -33,
-		armXR = -14, armYR = -4, armZR = 36, laminaX = 6, laminaY = -30, laminaZ = -90,
+		armXR = 142, armYR = -14, armZR = 17, laminaX = 118, laminaY = -46, laminaZ = 0,
 	}, { 88, -10, 3, 0, 3, 4, 0 } },
 	{ 0.37, {
 		crouch = 0.12, pitch = -17, yaw = -2, chestX = -7, chestY = 6, headX = 22, headY = -2,
 		legXL = 2, legXR = 18, liftR = 0.16,
-		armXR = 78, armYR = -16, armZR = 14, laminaX = 4, laminaY = -8, laminaZ = -90,
+		armXR = 92, armYR = 4, armZR = 6, laminaX = 36, laminaY = -2, laminaZ = -24,
 	}, { 52, -4, 16, 0, 2, 50, 0 } },
 	{ 0.465, {
 		crouch = 0.22, pitch = -22, yaw = 10, chestX = -10, chestY = 30, headX = 29, headY = -35,
 		legXL = -46, legXR = 45,
-		armXR = 98, armYR = -24, armZR = 0, laminaX = 0, laminaY = 2, laminaZ = -90,
+		armXR = 54, armYR = 32, armZR = 0, laminaX = -7, laminaY = 46, laminaZ = -46,
 	}, { 18, 4, 26, 0, 0, 84, 0 } },
 	{ 0.68, {
 		crouch = 0.21, pitch = -20, yaw = 9, chestX = -9, chestY = 27, headX = 26, headY = -31,
 		legXL = -42, legXR = 42,
-		armXR = 88, armYR = -16, armZR = 2, laminaX = 0, laminaY = 4, laminaZ = -88,
+		armXR = 50, armYR = 37, armZR = 0, laminaX = -10, laminaY = 60, laminaZ = -46,
 	}, { 22, 0, 23, 0, 2, 78, 0 } },
 	{ 1, {} },
 })
@@ -213,17 +212,17 @@ golpe("EscudoPesado", {
 	{ 0.445, {
 		crouch = 0.09, pitch = -11, yaw = -4, chestX = -7, chestY = -2, headX = 16, headY = 6,
 		legXL = 8, legXR = 14, liftR = 0.2,
-		armXR = 106, armYR = 2, armZR = 4, laminaX = 46, laminaY = 0,
+		armXR = 106, armYR = 2, armZR = 4, laminaX = 46, laminaY = 0, laminaZ = -4,
 	}, { 62, -6, 14, 0, 0, 46, 0 } },
 	{ 0.535, {
 		crouch = 0.24, pitch = -21, yaw = 8, chestX = -14, chestY = 24, headX = 30, headY = -27,
 		legXL = -42, legXR = 42,
-		armXR = 64, armYR = 10, armZR = 2, laminaX = -8, laminaY = 8,
+		armXR = 64, armYR = 10, armZR = 2, laminaX = -8, laminaY = 8, laminaZ = -18,
 	}, { 14, 4, 28, 0, -2, 84, 0 } },
 	{ 0.74, {
 		crouch = 0.23, pitch = -19, yaw = 8, chestX = -13, chestY = 23, headX = 28, headY = -26,
 		legXL = -39, legXR = 39,
-		armXR = 59, armYR = 12, armZR = 2, laminaX = -10, laminaY = 11,
+		armXR = 59, armYR = 12, armZR = 2, laminaX = -10, laminaY = 11, laminaZ = -18,
 	}, { 18, 0, 25, 0, 0, 78, 0 } },
 	{ 1, {} },
 })
@@ -233,7 +232,7 @@ golpe("EscudoCorrida", {
 	{ 0.11, {
 		crouch = 0.12, pitch = -17, yaw = -14, chestX = -6, chestY = -30, headX = 21, headY = 42,
 		legXL = 38, legXR = -36,
-		armXR = -6, armYR = -2, armZR = 32, laminaX = 5, laminaY = -22, laminaZ = -90,
+		armXR = 26, armYR = -4, armZR = 30, laminaX = 2, laminaY = -22, laminaZ = -90,
 	}, { 84, -28, 2, 0, 6, 8, 0 } },
 	{ 0.24, {
 		crouch = 0.07, pitch = -20, yaw = 0, chestX = -8, chestY = 8, headX = 25, headY = -6,
@@ -257,22 +256,22 @@ golpe("Trombada", {
 	{ 0.1, { -- abaixa a cabeça atrás do escudo, ainda na passada
 		crouch = 0.18, pitch = -20, yaw = -14, chestX = -9, chestY = -26, headX = 23, headY = 38,
 		legXL = 36, legXR = -38,
-		armXR = -8, armYR = 0, armZR = 30, laminaX = 2, laminaY = -28,
+		armXR = 18, armYR = 0, armZR = 34, laminaX = -8, laminaY = -54, laminaZ = 40,
 	}, { 90, -34, 0, 0, 12, 4, 0 } },
 	{ 0.22, {
 		crouch = 0.08, pitch = -25, yaw = -20, chestX = -10, chestY = -34, headX = 28, headY = 52,
 		legXL = 14, legXR = 6, liftL = 0.18, liftR = 0.1, hop = 0.12,
-		armXR = -16, armYR = 0, armZR = 36, laminaX = -4, laminaY = -46,
+		armXR = -2, armYR = 0, armZR = 40, laminaX = -16, laminaY = -80, laminaZ = 50,
 	}, { 108, -10, 0, -0.28, 0, 0, 0 } },
 	{ 0.36, { -- o choque: o pé esquerdo finca e o corpo empurra
 		crouch = 0.18, pitch = -25, yaw = -20, chestX = -11, chestY = -36, headX = 29, headY = 54,
 		legXL = 46, legXR = -44,
-		armXR = -20, armYR = 0, armZR = 38, laminaX = -6, laminaY = -52,
+		armXR = -6, armYR = 0, armZR = 42, laminaX = -18, laminaY = -88, laminaZ = 50,
 	}, { 116, -4, 0, -0.38, -4, 0, 0 } },
 	{ 0.62, {
 		crouch = 0.21, pitch = -18, yaw = -18, chestX = -8, chestY = -28, headX = 22, headY = 44,
 		legXL = 40, legXR = -38,
-		armXR = -8, armYR = 0, armZR = 32, laminaX = 2, laminaY = -32,
+		armXR = 6, armYR = 0, armZR = 34, laminaX = -6, laminaY = -56, laminaZ = 40,
 	}, { 88, -20, 2, -0.12, 2, 6, 0 } },
 	{ 1, {} },
 })
@@ -282,22 +281,22 @@ golpe("Contragolpe", {
 	{ 0.1, {
 		crouch = 0.25, pitch = -5, yaw = -8, chestX = -7, chestY = -4, headX = 12, headY = 12,
 		legXL = 26, legXR = -32,
-		armXR = 0, armYR = 0, armZR = 24, laminaX = 12, laminaY = 4,
+		armXR = 14, armYR = 0, armZR = 28, laminaX = 4, laminaY = -24, laminaZ = 0,
 	}, { 84, -56, 0, 0.05, 14, 2, 0 } },
 	{ 0.22, {
 		crouch = 0.1, pitch = -21, yaw = -18, chestX = -8, chestY = -32, headX = 26, headY = 48,
 		legXL = 42, legXR = -38, liftL = 0.06,
-		armXR = -14, armYR = 0, armZR = 36, laminaX = 0, laminaY = -40,
+		armXR = 0, armYR = 0, armZR = 40, laminaX = -14, laminaY = -74, laminaZ = 40,
 	}, { 104, -4, 0, -0.4, -10, 0, 0 } },
 	{ 0.36, {
 		crouch = 0.15, pitch = -21, yaw = -20, chestX = -6, chestY = -38, headX = 24, headY = 56,
 		legXL = 45, legXR = -42,
-		armXR = -18, armYR = 0, armZR = 38, laminaX = -2, laminaY = -48,
+		armXR = -6, armYR = 0, armZR = 42, laminaX = -18, laminaY = -86, laminaZ = 50,
 	}, { 112, 2, 0, -0.42, -14, 0, 0 } },
 	{ 0.62, {
 		crouch = 0.18, pitch = -13, yaw = -17, chestX = -6, chestY = -25, headX = 17, headY = 40,
 		legXL = 34, legXR = -34,
-		armXR = -2, armYR = 0, armZR = 30, laminaX = 5, laminaY = -24,
+		armXR = 8, armYR = 0, armZR = 32, laminaX = -2, laminaY = -46, laminaZ = 30,
 	}, { 88, -28, 2, -0.08, 2, 8, 0 } },
 	{ 1, {} },
 })

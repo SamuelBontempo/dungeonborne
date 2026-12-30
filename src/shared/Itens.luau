@@ -736,7 +736,7 @@ local LISTA: { [string]: Item } = {
 		espaco = "MaoEsquerda",
 		modelo = "EscudoGuardaReal",
 		escudo = { segura = 0.95, vigor = 0.95, angulo = 90 },
-		efeitos = { defesa = 0.04, volta = -0.14, dash = 0.14, velocidade = -0.05 },
+		efeitos = { defesa = 0.02, volta = -0.14, dash = 0.14, velocidade = -0.05 },
 	},
 	ElmoFerro = {
 		fora = true,

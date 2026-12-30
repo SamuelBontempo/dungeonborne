@@ -43,20 +43,20 @@ local Golpes: { [string]: Golpe } = {
 	-- primeiros são rápidos, o terceiro abre para cima e o último desce com o peso do corpo
 	Leve1 = { -- diagonal, de cima da direita para baixo da esquerda
 		duracao = 0.62, impacto = { 0.12, 0.26 }, encadeia = 0.33, solta = 0.41, dano = 8, vigor = 10,
-		avanco = { 0.06, 0.27, 13 }, abertura = 110, parada = 0.05, tranco = 0.5, proximo = "Leve2",
+		avanco = { 0.06, 0.27, 13 }, abertura = 110, parada = 0.05, tranco = 0.55, proximo = "Leve2",
 		comEscudo = "Escudo1",
 	},
-	Leve2 = { -- volta na horizontal, da esquerda para a direita
-		duracao = 0.62, impacto = { 0.12, 0.26 }, encadeia = 0.34, solta = 0.42, dano = 8, vigor = 10,
-		avanco = { 0.06, 0.27, 12 }, abertura = 110, parada = 0.05, tranco = 0.52, proximo = "Leve3",
+	Leve2 = { -- a diagonal de volta, de cima da esquerda para baixo da direita
+		duracao = 0.66, impacto = { 0.16, 0.3 }, encadeia = 0.38, solta = 0.45, dano = 8, vigor = 10,
+		avanco = { 0.08, 0.3, 12 }, abertura = 110, parada = 0.05, tranco = 0.52, proximo = "Leve3",
 		comEscudo = "Escudo2",
 	},
-	Leve3 = { -- sobe de baixo da direita até o alto da esquerda, passada mais longa
+	Leve3 = { -- na horizontal, da direita para a esquerda, passada mais longa
 		duracao = 0.7, impacto = { 0.15, 0.3 }, encadeia = 0.4, solta = 0.48, dano = 10, vigor = 12,
 		avanco = { 0.08, 0.32, 15 }, abertura = 110, parada = 0.06, tranco = 0.65, proximo = "Leve4",
 		comEscudo = "Escudo3",
 	},
-	Leve4 = { -- fecha: a lâmina passa por cima da cabeça e desce reta
+	Leve4 = { -- fecha: a lâmina sobe da esquerda e desce reta
 		duracao = 0.94, impacto = { 0.29, 0.44 }, encadeia = 0.62, solta = 0.69, dano = 16, vigor = 16,
 		avanco = { 0.2, 0.43, 18 }, abertura = 90, parada = 0.085, tranco = 0.6, proximo = "Leve1", fecha = true,
 		comEscudo = "Escudo4",
@@ -99,17 +99,17 @@ local Golpes: { [string]: Golpe } = {
 	-- dano que a espada sozinha, em troca da defesa. Nos cliques os nomes continuam os da espada: quem troca é o "comEscudo"
 	Escudo1 = { -- estocada por cima da borda do escudo
 		duracao = 0.6, impacto = { 0.12, 0.25 }, encadeia = 0.33, solta = 0.41, dano = 8, vigor = 9,
-		avanco = { 0.05, 0.25, 13 }, abertura = 85, parada = 0.05, tranco = 0.52, proximo = "Leve2", escudo = true,
+		avanco = { 0.05, 0.25, 13 }, abertura = 85, parada = 0.05, tranco = 0.56, proximo = "Leve2", escudo = true,
 	},
-	Escudo2 = { -- a lâmina volta cortando de dentro para fora
-		duracao = 0.62, impacto = { 0.13, 0.27 }, encadeia = 0.35, solta = 0.43, dano = 8, vigor = 10,
-		avanco = { 0.06, 0.27, 12 }, abertura = 110, parada = 0.05, tranco = 0.52, proximo = "Leve3", escudo = true,
+	Escudo2 = { -- diagonal, de cima do escudo para baixo da direita
+		duracao = 0.66, impacto = { 0.15, 0.3 }, encadeia = 0.38, solta = 0.45, dano = 8, vigor = 10,
+		avanco = { 0.08, 0.3, 12 }, abertura = 110, parada = 0.05, tranco = 0.52, proximo = "Leve3", escudo = true,
 	},
 	Escudo3 = { -- pancada com o escudo, que abre espaço para a última
 		duracao = 0.64, impacto = { 0.13, 0.27 }, encadeia = 0.37, solta = 0.46, dano = 8, vigor = 10,
 		avanco = { 0.05, 0.26, 17 }, abertura = 85, parada = 0.07, tranco = 0.74, proximo = "Leve4", escudo = true, bate = true,
 	},
-	Escudo4 = { -- fecha: o corpo inteiro entra atrás da ponta
+	Escudo4 = { -- fecha: diagonal grande, do ombro direito para baixo
 		duracao = 0.94, impacto = { 0.28, 0.43 }, encadeia = 0.62, solta = 0.69, dano = 16, vigor = 16,
 		avanco = { 0.2, 0.43, 21 }, abertura = 80, parada = 0.085, tranco = 0.6, proximo = "Leve1", fecha = true, escudo = true,
 	},
