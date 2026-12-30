@@ -39,10 +39,10 @@ end
 
 -- Escudo pendendo do braço esquerdo: a frente para fora e o topo um pouco afastado, para livrar a ombreira
 Porte.DESCANSO = CFrame.Angles(0, 0, math.rad(8)) * CFrame.Angles(0, math.rad(90), 0)
-local APOIO = Vector3.new(0, -0.45, 0) -- onde ele se prende no antebraço
+local APOIO = Vector3.new(0, 0.05, 0) -- onde ele se prende no antebraço
 local FOLGA = 0.3 -- da pele às costas do escudo: cabe a manopla e a ombreira
 
--- Lugar do escudo no espaço do braço esquerdo, olhando para "direcao". Ele encosta no lado de fora do braço
+-- Lugar do escudo no espaço do antebraço esquerdo, olhando para "direcao". Ele encosta no lado de fora do braço
 -- qualquer que seja a direção, então nunca o atravessa
 function Porte.noBraco(direcao: CFrame): CFrame
 	local giro = direcao.Rotation

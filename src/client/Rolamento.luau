@@ -21,33 +21,33 @@ type Pose = { [string]: number }
 local QUADROS: { { t: number, pose: Pose } } = {
 	{ t = 0.00, pose = { -- encolhe para pegar impulso
 		pitch = -24, chestX = -12, headX = 16, yaw = 8, legXR = -14, legXL = 24, liftR = 0.3, liftL = 0.45,
-		armXR = 40, armXL = 25, armZR = 12, armZL = 14,
+		armXR = 40, armXL = 25, armZR = 12, armZL = 14, elbowR = 40, elbowL = 45, cotR = 14, cotL = 14,
 	} },
 	{ t = 0.15, pose = { -- mergulha com as mãos na frente, perna de trás empurrando
 		pitch = -42, chestX = -16, headX = 8, yaw = 12, legXR = -46, legXL = 14, liftR = 0, liftL = 0.35,
-		armXR = 122, armXL = 104, armZR = 6, armZL = 10,
+		armXR = 122, armXL = 104, armZR = 6, armZL = 10, elbowR = 22, elbowL = 34, cotR = 14, cotL = 14,
 	} },
 	{ t = 0.31, pose = { -- ombro no chão, recolhendo as pernas
 		pitch = -20, chestX = -14, headX = -42, yaw = 6, legXR = 48, legXL = 88, liftR = 0.45, liftL = 0.6,
-		armXR = 96, armXL = 84, armZR = 4, armZL = 6, armYR = 14, armYL = -14,
+		armXR = 96, armXL = 84, armZR = 4, armZL = 6, armYR = 14, armYL = -14, elbowR = 58, elbowL = 66, cotR = 14, cotL = 14,
 	} },
 	{ t = 0.45, pose = { -- bola
 		pitch = -10, chestX = -12, headX = -48, legXR = 108, legXL = 118, liftR = 0.7, liftL = 0.75,
-		armXR = 66, armXL = 62, armZR = 3, armZL = 3, armYR = 24, armYL = -24,
+		armXR = 66, armXL = 62, armZR = 3, armZL = 3, armYR = 24, armYL = -24, elbowR = 92, elbowL = 92, cotR = 14, cotL = 14,
 	} },
 	{ t = 0.60, pose = { -- começa a abrir para achar o chão com os pés
 		pitch = -18, chestX = -12, headX = -26, legXR = 100, legXL = 112, liftR = 0.95, liftL = 0.95,
-		armXR = 60, armXL = 52, armZR = 8, armZL = 12, armYR = 14, armYL = -14,
+		armXR = 60, armXL = 52, armZR = 8, armZL = 12, armYR = 14, armYL = -14, elbowR = 88, elbowL = 84, cotR = 14, cotL = 14,
 	} },
 	{ t = 0.75, pose = { -- agachado, mão direita quase no chão
 		pitch = -30, chestX = -14, headX = 26, yaw = -8, legXR = 12, legXL = 66, liftR = 1.1, liftL = 1.1,
-		armXR = 52, armXL = -18, armZR = 14, armZL = 30,
+		armXR = 52, armXL = -18, armZR = 14, armZL = 30, elbowR = 34, elbowL = 58, cotR = 14, cotL = 14,
 	} },
 	{ t = 0.89, pose = { -- sobe empurrando com a perna da frente
 		pitch = -15, chestX = -8, headX = 14, yaw = -4, legXR = -20, legXL = 28, liftR = 0.4, liftL = 0.55,
-		armXR = 14, armXL = -10, armZR = 12, armZL = 18,
+		armXR = 14, armXL = -10, armZR = 12, armZL = 18, elbowR = 38, elbowL = 44, cotR = 14, cotL = 14,
 	} },
-	{ t = 1.00, pose = { pitch = -4, chestX = -3, headX = 4, legXR = -6, legXL = 8, armZR = 7, armZL = 8 } },
+	{ t = 1.00, pose = { pitch = -4, chestX = -3, headX = 4, legXR = -6, legXL = 8, armZR = 7, armZL = 8, elbowR = 26, elbowL = 28 } },
 }
 
 local inicios: { [Model]: number } = {}

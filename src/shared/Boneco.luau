@@ -10,6 +10,15 @@ local MEMBROS: { [string]: { tamanho: Vector3, lugar: Vector3 } } = {
 	["Left Leg"] = { tamanho = Vector3.new(1, 2, 1), lugar = Vector3.new(-0.5, -2, 0) },
 	["Right Leg"] = { tamanho = Vector3.new(1, 2, 1), lugar = Vector3.new(0.5, -2, 0) },
 }
+local Articulacoes = require(script.Parent:WaitForChild("Articulacoes")) :: any
+
+-- Em pé e à vontade: ombro (para a frente, para o lado) e quadril, e quanto o cotovelo e o joelho dobram
+local A_VONTADE: { [string]: { frente: number, lado: number, dobra: number } } = {
+	["Left Arm"] = { frente = -0.08, lado = -0.08, dobra = 0.3 },
+	["Right Arm"] = { frente = -0.08, lado = 0.08, dobra = 0.3 },
+	["Left Leg"] = { frente = 0.05, lado = -0.03, dobra = -0.1 },
+	["Right Leg"] = { frente = 0, lado = 0.03, dobra = 0 },
+}
 local RELEVO_ROSTO = 0.012 -- quanto os traços do rosto saem da cabeça
 
 local Boneco = {}
@@ -37,6 +46,23 @@ function Boneco.novo(visiveis: { string }?): Model
 		parte.Parent = boneco
 	end
 	return boneco
+end
+
+-- Dá cotovelos e joelhos ao boneco e o põe em uma pose natural. Chamar antes de vestir
+function Boneco.aVontade(boneco: Model)
+	Articulacoes.articular(boneco)
+	for nome, pose in A_VONTADE do
+		local dados = Articulacoes.MEMBROS[nome]
+		local lugar = MEMBROS[nome].lugar
+		local cima, meio, baixo =
+			boneco:FindFirstChild(nome) :: BasePart, boneco:FindFirstChild(dados.meio) :: BasePart, boneco:FindFirstChild(dados.baixo) :: BasePart
+		local eixo = Vector3.new(lugar.X - (if lugar.Y < 0 then 0 else math.sign(lugar.X) * 0.5), lugar.Y + (if lugar.Y < 0 then 1 else 0.5), 0)
+		local giro = CFrame.new(eixo) * CFrame.Angles(pose.frente, 0, pose.lado) * CFrame.new(lugar - eixo)
+		local dobra = giro * CFrame.new(0, dados.dobra, 0)
+		cima.CFrame = giro * CFrame.new(0, (1 + dados.dobra) / 2, 0)
+		meio.CFrame = dobra * CFrame.Angles(pose.dobra / 2, 0, 0)
+		baixo.CFrame = dobra * CFrame.Angles(pose.dobra, 0, 0) * CFrame.new(0, -(1 + dados.dobra) / 2, 0)
+	end
 end
 
 -- ViewportFrame não desenha SurfaceGui: troca o rosto por bloquinhos finos na frente da cabeça.

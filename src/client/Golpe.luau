@@ -308,6 +308,7 @@ function Golpe.pose(personagem: Model, partida: Pose, anterior: Pose?, dt: numbe
 		pose.chestX += 4 * recolhe
 		pose.headX -= 5 * recolhe
 		pose.armXL += 8 * recolhe
+		pose.elbowR += 12 * recolhe
 	elseif recolhe > 0.001 then
 		-- Carregando: planta os pés, afunda e torce mais; perto do máximo o corpo treme de força
 		pose.hop *= 1 - recolhe
@@ -317,6 +318,7 @@ function Golpe.pose(personagem: Model, partida: Pose, anterior: Pose?, dt: numbe
 		pose.chestY -= 7 * recolhe
 		pose.headY += 7 * recolhe
 		pose.laminaY -= 8 * recolhe
+		pose.elbowR += 10 * recolhe
 		local desde = dados.carregaDesde
 		if desde then
 			local tempo = os.clock() - desde

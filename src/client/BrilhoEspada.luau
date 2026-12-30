@@ -3,6 +3,8 @@
 -- acende da guarda até a ponta; na carga máxima e na hora de o golpe sair, a ponta dá um lampejo
 -- fino. No soco pesado só há o lampejo, no punho. Quem chama é o Saque.
 
+local Articulacoes = require(game:GetService("ReplicatedStorage"):WaitForChild("Articulacoes")) :: any
+
 local PONTA = 3.5 -- ponta da lâmina, a partir do cabo
 local VINCO_BASE, VINCO_TOPO = 1.12, 3.02 -- trecho do vinco que acende
 local LAMPEJO = 0.2 -- segundos
@@ -32,11 +34,11 @@ local function traco(pai: Instance, largura: number, altura: number, cor: Color3
 	return frame
 end
 
--- punho: "cabo" é o braço, e quem brilha é a mão
+-- punho: "cabo" é o antebraço, e quem brilha é a mão
 function BrilhoEspada.novo(cabo: BasePart, punho: boolean?)
 	local ponta = Instance.new("Attachment")
 	ponta.Name = "PontaBrilho"
-	ponta.Position = Vector3.new(0, if punho then -1.05 else PONTA, 0)
+	ponta.Position = Vector3.new(0, if punho then Articulacoes.PUNHO - 0.05 else PONTA, 0)
 	ponta.Parent = cabo
 
 	local tela = Instance.new("BillboardGui")

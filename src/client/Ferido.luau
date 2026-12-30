@@ -22,7 +22,8 @@ type Estado = {
 
 -- Mão apertando a barriga. Com a espada guardada é a direita, porque o cabo na cintura atravessaria o braço
 -- esquerdo; em combate é a esquerda, que está livre. Os números são os da esquerda
-local FERIDA_X, FERIDA_Y, FERIDA_Z = 44, -56, 0
+local FERIDA_X, FERIDA_Y, FERIDA_Z = 48, -44, 0
+local FERIDA_COTOVELO, FERIDA_FORA = 62, 40 -- dobrado, com o cotovelo aberto para fora
 
 -- Referência forte de propósito, como no Ofegante
 local estados: { [Model]: Estado } = {}
@@ -42,11 +43,15 @@ local function segurar(pose: Pose, peso: number, aperto: number, direita: boolea
 		pose.armXR = lerp(pose.armXR, FERIDA_X + aperto, peso)
 		pose.armYR = lerp(pose.armYR, -FERIDA_Y, peso)
 		pose.armZR = lerp(pose.armZR, FERIDA_Z, peso)
+		pose.elbowR = lerp(pose.elbowR, FERIDA_COTOVELO + aperto, peso)
+		pose.cotR = lerp(pose.cotR, FERIDA_FORA, peso)
 		return
 	end
 	pose.armXL = lerp(pose.armXL, FERIDA_X + aperto, peso)
 	pose.armYL = lerp(pose.armYL, FERIDA_Y, peso)
 	pose.armZL = lerp(pose.armZL, FERIDA_Z, peso)
+	pose.elbowL = lerp(pose.elbowL, FERIDA_COTOVELO + aperto, peso)
+	pose.cotL = lerp(pose.cotL, FERIDA_FORA, peso)
 end
 
 -- Quanto da vida resta, de 0 a 1
@@ -105,7 +110,7 @@ function Ferido.natural(personagem: Model, pose: Pose, andando: number, correndo
 
 	-- Parado: o peso na perna boa, a outra só apoiada na frente
 	ir(pose, {
-		x = 0.07 + balanco * 0.03, crouch = 0.07 - 0.018 * respiro,
+		x = 0.07 + balanco * 0.03, crouch = 0.035 - 0.012 * respiro,
 		pitch = -8 + respiro * 0.8, yaw = 5, roll = -2.5 + balanco,
 		chestX = -11 + respiro * 2.4, chestY = 4, chestZ = -2 + balanco,
 		headX = 10 + atraso * 2.6, headY = -6 + balanco * 5, headZ = -3,
@@ -181,12 +186,12 @@ function Ferido.guarda(personagem: Model, corpo: Pose, parado: number, bracos: n
 	}, peso * parado)
 	if punhos then
 		-- Só o punho direito continua no alto
-		ir(corpo, { armXR = 112 + atraso * 2, armYR = 34 }, peso * bracos)
+		ir(corpo, { armXR = 108 + atraso * 2, armYR = 34 }, peso * bracos)
 		corpo.armXR -= 12 * peso * andando
 	else
 		-- A ponta da espada pesa e cai
 		ir(corpo, {
-			armXR = 27 + atraso * 1.8, armYR = 4, armZR = 12,
+			armXR = 27 + atraso * 1.8, armYR = 4, armZR = 12, elbowR = 52 + respiro * 2,
 			laminaX = -7 + atraso * 2.6, laminaY = 16 + balanco * 3,
 		}, peso * bracos)
 	end

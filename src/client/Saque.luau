@@ -6,6 +6,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Articulacoes = require(ReplicatedStorage:WaitForChild("Articulacoes")) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local Porte = require(script.Parent:WaitForChild("Porte")) :: any
 local PosesEspada = require(script.Parent:WaitForChild("PosesEspada")) :: any
@@ -37,13 +38,13 @@ local ROLANDO = CFrame.new(0, -1.3, 0) -- no rolamento ela encolhe para junto do
 local PUXADA = 1.5 -- studs que ela desliza para fora antes de ir para a mão
 local PASSOU = 0.66 -- fim do arco do saque, com o braço aberto
 
--- Mão a 0.72 do centro do braço. Sem giro no punho a lâmina aponta para a frente do braço
+-- Sem giro no punho a lâmina aponta para a frente do antebraço
 -- (-Z), com o fio para cima e para baixo
 local ENTRA_PASSO, ENTRA_BRACOS = 0.3, 0.45 -- parte do passo em que o corpo ainda larga a pose de antes
 local SOLTA_LEVA = 0.3 -- segundos que a espada ainda fica para trás depois do passo
 local PONTA = 3.5 -- altura da ponta da lâmina, a partir do cabo
-local PUNHO = 1 -- do centro do braço à mão fechada
-local MAO = CFrame.new(0, -0.72, 0)
+local PUNHO = -Articulacoes.PUNHO -- do centro do antebraço à mão fechada
+local MAO = Articulacoes.MAO
 local ENCAIXE = CFrame.fromMatrix(Vector3.zero, Vector3.yAxis, -Vector3.zAxis, -Vector3.xAxis)
 
 type Pose = { [string]: number }
@@ -99,14 +100,17 @@ type Estado = {
 }
 
 -- Campos que o arco do saque anima; o resto do corpo só vai entrando na guarda
-local CAMPOS_SAQUE = { "armXR", "armYR", "armZR", "armXL", "armZL", "chestY", "headY", "laminaX", "laminaY" }
+local CAMPOS_SAQUE = { "armXR", "armYR", "armZR", "elbowR", "cotR", "armXL", "armZL", "elbowL", "cotL", "chestY", "headY", "laminaX", "laminaY" }
 local doSaque: { [string]: boolean } = {}
 for _, campo in CAMPOS_SAQUE do
 	doSaque[campo] = true
 end
 
 -- Braços e lâmina mudam de posição com peso, sem acompanhar o tranco das pernas
-local CAMPOS_BRACOS = { "armXR", "armYR", "armZR", "armXL", "armYL", "armZL", "laminaX", "laminaY", "laminaZ", "puxaR", "puxaL" }
+local CAMPOS_BRACOS = {
+	"armXR", "armYR", "armZR", "elbowR", "cotR", "armXL", "armYL", "armZL", "elbowL", "cotL",
+	"laminaX", "laminaY", "laminaZ", "puxaR", "puxaL",
+}
 local dosBracos: { [string]: boolean } = {}
 for _, campo in CAMPOS_BRACOS do
 	dosBracos[campo] = true
@@ -114,7 +118,7 @@ end
 
 -- Braço da espada e lâmina: no passo que sai da corrida eles continuam para trás
 local daEspada: { [string]: boolean } = {
-	armXR = true, armYR = true, armZR = true, laminaX = true, laminaY = true,
+	armXR = true, armYR = true, armZR = true, elbowR = true, cotR = true, laminaX = true, laminaY = true,
 }
 
 local estados: { [Model]: Estado } = setmetatable({}, { __mode = "k" }) :: any
@@ -224,7 +228,7 @@ end
 local function montar(personagem: Model, estado: Estado, arma: string)
 	local item = Itens.obter(arma)
 	local lugar = Porte.lugar(arma)
-	local braco = personagem:FindFirstChild("Right Arm") :: BasePart?
+	local braco = personagem:FindFirstChild("Right Forearm") :: BasePart?
 	local membro = lugar and personagem:FindFirstChild(lugar.membro) :: BasePart?
 	if not item or not braco or (lugar and not membro) then
 		return
@@ -257,7 +261,7 @@ local function segurar(personagem: Model, estado: Estado, naMao: boolean)
 	end
 	estado.naMao = naMao
 	if naMao then
-		punho.Part0 = personagem:FindFirstChild("Right Arm") :: BasePart
+		punho.Part0 = personagem:FindFirstChild("Right Forearm") :: BasePart
 		punho.C0, punho.C1 = MAO, ENCAIXE:Inverse()
 	elseif lugar then
 		punho.Part0 = personagem:FindFirstChild(lugar.membro) :: BasePart
@@ -310,13 +314,16 @@ local function comPunhos(estado: Estado, pose: Pose, mov: Movimento): Pose
 	local guarda = PosesPunhos.GUARDA :: Pose
 
 	-- Andando a guarda acompanha os passos, um pouco mais baixa. Correndo os braços bombeiam curtos,
-	-- como de quem corre com os cotovelos dobrados
+	-- de cotovelos bem dobrados
 	local solto = estado.embalo -- balanço do braço direito; o esquerdo faz o contrário
-	corpo.armXR = lerp(guarda.armXR - 10 + solto * 0.14, 21 + pose.armXR * 0.8, corre) - estado.quique * 26
-	corpo.armXL = lerp(guarda.armXL - 8 - solto * 0.14, 21 + pose.armXL * 0.8, corre) - estado.quique * 26
+	corpo.armXR = lerp(guarda.armXR - 10 + solto * 0.14, 8 + pose.armXR * 0.9, corre) - estado.quique * 26
+	corpo.armXL = lerp(guarda.armXL - 8 - solto * 0.14, 8 + pose.armXL * 0.9, corre) - estado.quique * 26
 	corpo.armYR = lerp(guarda.armYR - 6, 12, corre)
 	corpo.armYL = lerp(guarda.armYL - 14, -12, corre)
 	corpo.armZR, corpo.armZL = lerp(2, 8, corre), lerp(2, 8, corre)
+	corpo.elbowR = lerp(guarda.elbowR - 6, pose.elbowR + 8, corre)
+	corpo.elbowL = lerp(guarda.elbowL - 4, pose.elbowL + 8, corre)
+	corpo.cotR, corpo.cotL = lerp(guarda.cotR, pose.cotR, corre), lerp(guarda.cotL, pose.cotL, corre)
 	corpo.puxaR = lerp(guarda.puxaR, 0, corre)
 	corpo.puxaL = lerp(guarda.puxaL, 0, corre)
 	corpo.chestX -= 3 * (1 - corre)
@@ -339,8 +346,8 @@ local function comPunhos(estado: Estado, pose: Pose, mov: Movimento): Pose
 		pronta.headY -= balanco * 1.6
 		pronta.armXR += atraso * 1.8
 		pronta.armXL += math.sin(t * 5.2 - 1.5) * 2.2
-		pronta.puxaL += math.sin(t * 2.6 - 0.8) * 0.03
-		pronta.puxaR -= math.sin(t * 2.6 - 0.8) * 0.03
+		pronta.elbowL -= math.sin(t * 2.6 - 0.8) * 5
+		pronta.elbowR += math.sin(t * 2.6 - 0.8) * 4
 		misturar(corpo, pronta, parado, bracos)
 	end
 	-- No ar os braços se abrem para equilibrar, como sem guarda
@@ -365,6 +372,8 @@ local function comEspada(estado: Estado, pose: Pose, mov: Movimento): Pose
 	corpo.armXR = lerp(9, -30, tras) + pose.armXR * lerp(0.5, 0.42, tras)
 	corpo.armYR = -14 * abre
 	corpo.armZR = lerp(8, 17, tras) + 20 * abre
+	corpo.elbowR = lerp(42, 22, tras) + estado.embalo * lerp(0.35, 0.2, tras) + 14 * abre
+	corpo.cotR = 12
 	corpo.laminaX = -20 - 6 * varre + estado.embalo * lerp(0.3, -0.16, arrasto)
 		- estado.quique * lerp(20, 38, arrasto)
 	corpo.laminaY = lerp(-3, -161, arrasto) + estado.embalo * lerp(0.12, 0.2, arrasto)
@@ -382,6 +391,7 @@ local function comEspada(estado: Estado, pose: Pose, mov: Movimento): Pose
 			headX = pose.headX + 7 * investe, headY = pose.headY * lerp(0.6, 0.3, investe) + lerp(7, 16, investe),
 			armXR = lerp(22, -8, investe) + estado.embalo * lerp(0.3, 0.16, investe), armYR = 0,
 			armZR = lerp(13, 17, investe),
+			elbowR = lerp(84, 88, investe) + estado.embalo * 0.12, cotR = 12,
 			laminaX = lerp(14, 4, investe) + estado.embalo * 0.07 - estado.quique * 22, laminaY = lerp(6, 4, investe),
 		}, estado.escudo)
 	end
@@ -394,8 +404,8 @@ local function comEspada(estado: Estado, pose: Pose, mov: Movimento): Pose
 		local solto: Pose = {
 			pitch = pose.pitch * 0.4 - 3, chestX = pose.chestX * 0.3 - 3,
 			chestY = pose.chestY * 0.35 - 8, headY = pose.headY * 0.35 + 7,
-			armXR = 44 + estado.embalo * ritmo - estado.quique * 24, armYR = 8, armZR = 11,
-			armXL = 34 + pose.armXL * 0.3, armYL = -14, armZL = 18 + estado.quique * 20,
+			armXR = 44 + estado.embalo * ritmo - estado.quique * 24, armYR = 8, armZR = 11, elbowR = 72, cotR = 14,
+			armXL = 34 + pose.armXL * 0.3, armYL = -14, armZL = 18 + estado.quique * 20, elbowL = 72, cotL = 14,
 			laminaX = 34 - estado.quique * 34, laminaY = 10 + estado.embalo * 0.1,
 		}
 		solto.headX = -(solto.pitch + solto.chestX) * 0.85
@@ -416,6 +426,8 @@ local function comEspada(estado: Estado, pose: Pose, mov: Movimento): Pose
 		guarda.yaw += balanco * 1.2
 		guarda.armXR += atraso * 2
 		guarda.armXL += atraso * 2.4
+		guarda.elbowR += respiro * 2
+		guarda.elbowL += respiro * 2.6
 		guarda.armZL += respiro * 1.5
 		guarda.laminaX += atraso * 2.6
 		guarda.laminaY += math.sin(t * 1.05 - 0.5) * 2.4
@@ -456,8 +468,10 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 		corpo.pitch += impacto * 9
 		corpo.chestX += impacto * 7
 		corpo.headX -= impacto * 9
-		corpo.armXR -= impacto * 11
-		corpo.armXL -= impacto * 11
+		corpo.armXR -= impacto * 6
+		corpo.armXL -= impacto * 6
+		corpo.elbowR += impacto * 20
+		corpo.elbowL += impacto * 20
 		corpo.laminaX += impacto * 9
 	end
 
@@ -502,6 +516,7 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 			end
 			passo.armXR = lerp(passo.armXR, -32, estado.leva * (1 - estado.escudo)) -- com o escudo ela já vai armada
 			passo.armZR = lerp(passo.armZR, 20, estado.leva * (1 - estado.escudo))
+			passo.elbowR = lerp(passo.elbowR, 26, estado.leva * (1 - estado.escudo))
 			daVez = lerp(daVez, peso, estado.leva)
 		end
 		Ferido.passo(personagem, passo, instante, 1)
@@ -532,7 +547,7 @@ end
 
 -- Rastro do soco e, no pesado, o lampejo no punho
 local function sinalizarSoco(personagem: Model, estado: Estado, pesado: boolean, carga: number, cheia: number?, saida: number?)
-	local direito = personagem:FindFirstChild("Right Arm") :: BasePart?
+	local direito = personagem:FindFirstChild("Right Forearm") :: BasePart?
 	if direito and not estado.brilhoPunho then
 		estado.brilhoPunho = BrilhoEspada.novo(direito, true)
 	end
@@ -634,8 +649,11 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 	local visivel = k >= NO_QUADRIL and mov.ocupado < 0.5
 	mostrar(personagem, estado, visivel and not estado.punhos)
 	-- A bainha levanta atrás na corrida e quando o corpo abaixa, e balança com os passos
+	-- Com o quadril perto do chão (agachado, pernas abertas no golpe) ela levanta mais, para a ponta não afundar
+	local corpoAntes = estado.ultimo or pose
+	local baixo = corpoAntes.crouch * 60 + math.max(math.abs(corpoAntes.legXR - corpoAntes.legXL) - 45, 0) * 0.32
 	moverMola(estado.balanco, 9 * mov.correndo * mov.andando + estado.embalo * 0.05 - estado.quique * 30
-		+ pose.crouch * 40 * (1 - mov.rolando), 150, 15, dt)
+		+ baixo * (1 - mov.rolando), 150, 15, dt)
 	estado.rolando = mov.rolando
 	if estado.bainha then
 		-- O braço esquerdo passa por fora do cabo
@@ -676,11 +694,11 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 		return nil
 	end
 	local quadril: Pose = { -- mão direita na cintura, do lado esquerdo
-		armXR = 52, armYR = 62, armZR = 0, armXL = -14, armZL = 14,
+		armXR = 52, armYR = 62, armZR = 0, elbowR = 34, cotR = 26, armXL = -8, armZL = 14, elbowL = 48, cotL = 10,
 		chestY = pose.chestY + 20, headY = pose.headY - 14, laminaX = -24, laminaY = 128,
 	}
 	local aberto: Pose = { -- fim do arco, braço aberto para a direita
-		armXR = 74, armYR = -26, armZR = 6, armXL = -20, armZL = 20,
+		armXR = 74, armYR = -26, armZR = 6, elbowR = 20, cotR = 14, armXL = -12, armZL = 20, elbowL = 44, cotL = 10,
 		chestY = pose.chestY - 14, headY = pose.headY + 10, laminaX = 8, laminaY = -38,
 	}
 	-- Rolando ou ocupado, o corpo segue a pose de lá
@@ -713,7 +731,7 @@ function Saque.lembrar(personagem: Model, pose: Pose)
 	end
 end
 
--- Encaixa a arma e a bainha. "braco" (direito) e "tronco" são as posições deles no espaço do
+-- Encaixa a arma e a bainha. "braco" (antebraço direito) e "tronco" são as posições deles no espaço do
 -- personagem, já com a pose do quadro. lamina nil = arma guardada
 function Saque.posicionar(personagem: Model, braco: CFrame, tronco: CFrame, lamina: CFrame?)
 	local estado = estados[personagem]

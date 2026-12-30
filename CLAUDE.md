@@ -13,7 +13,7 @@ Modelo simples, para (1) dar mais opcoes de customizacao, (2) receber mais detal
 O Samuel autorizou mexer em tudo que envolva este projeto sem pedir permissao a cada passo.
 
 ### Personagem e sistema de aparencia
-- R6 (Head, Torso, bracos, pernas; juntas Motor6D). Sem cotovelo nem joelho, o que limita a animacao de combate. R6 x R15 ainda nao foi decidido.
+- Corpo em blocos com cotovelos e joelhos (pedido do Samuel, 30/12/2026): ver Articulacoes. O `StarterCharacter` do place continua R6; quem o divide e o codigo.
 - `src/shared/CharacterAppearanceModule.luau` aplica os itens de `src/shared/CustomizationAssets/<Categoria>/<Item>/<Membro>/`.
 - `src/shared/CatalogoAparencia.luau`: lista de tudo que o jogador pode escolher (categorias, nomes, cores). Peca nova = criar em CustomizationAssets e acrescentar uma linha aqui; o menu e a validacao do servidor saem dessa lista.
 - `src/server/PlayerAppearanceHandler.server.luau` veste o visual salvo ao entrar e no respawn, e publica no Attribute `Visual` do Player (JSON). O menu manda a escolha pelo RemoteEvent `SalvarAparencia`. `AparenciaStore` salva no DataStore `PlayerAppearance_v1` (`_Studio` no Studio).
@@ -21,6 +21,14 @@ O Samuel autorizou mexer em tudo que envolva este projeto sem pedir permissao a 
 - As pecas (menos rostos, DefaultHair, cinto e bolsa) sao texto: `<Item>.model.json`, com `RelativeCFrame` em relacao ao membro. O modulo prende tudo com `Weld` e C0. Nao usar WeldConstraint: em copia do personagem no meio da animacao a peca fica torta (era o cabelo torto no menu).
 - Pecas que envolvem braco ou perna: cada camada um pouco maior que a de baixo tambem na face de dentro (0.005), senao as cores piscam uma sobre a outra. Armadura cobre a camisa por dentro tambem (perna alem de 0.509, braco alem de 0.523, lado e fundo do tronco), senao a cor dela aparece na corrida.
 - `Capa` (atributo do item) e `SomeComCapa` (atributo da mecha): o cabelo comprido some por dentro da capa. Na corrida a cabeca gira ate 28 graus: atras do pescoco, capa e gola nao podem passar de Y 1.12 (no Torso), senao a cabeca atravessa.
+
+### Articulacoes (cotovelos e joelhos)
+- `src/shared/Articulacoes.luau`: `articular(modelo)` divide cada braco e perna em tres. A de cima guarda o nome antigo (`Right Arm`), a de baixo e nova (`Right Forearm`, `Right Shin`) e no meio um cilindro (`Right Elbow`, `Right Knee`) gira metade da dobra e tapa o vao. Chamar antes de vestir (jogador: PlayerAppearanceHandler; inimigo: InimigoTreino; retrato do menu: `Boneco.aVontade`). Inimigo novo de blocos faz o mesmo.
+- O Humanoid mede a altura pela peca `Leg`, que ficou mais curta: por isso `articular` soma 1.07 no HipHeight.
+- Roupa e armadura continuam desenhadas para o membro INTEIRO, com `RelativeCFrame` do centro dele. `encaixar` decide a peca certa e corta em duas (mais um cilindro na dobra) a que passa pela articulacao. Quando ele erra: Attribute `Dobra` ("cima", "meio" ou "baixo") na peca, ou o comeco do nome em `PELO_NOME`. Conjunto novo: conferir com braco e joelho dobrados.
+- Poses: `armX/Y/Z` apontam a linha do ombro ate a MAO, e `legX/Z` a do quadril ate o PE; a dobra nao tira a mao nem o pe da linha, so aproxima. `elbowR/L` = quanto o cotovelo dobra, `cotR/L` = para que lado ele aponta (+ = para fora), `knee` = dobra minima do joelho. O resto da perna sai sozinho: o pe fica no chao e o joelho dobra (`solveLeg` no Animacoes).
+- Golpe novo: o cotovelo recolhe na preparacao e estica no corte. Mao, espada, escudo e soco ficam no antebraco (`Articulacoes.MAO`, `PUNHO`).
+- Ver roupas e poses dobradas sem Studio: `articulacoes/` nos arquivos do projeto.
 
 ### Pecas disponiveis
 - Shirts: DefaultShirt, BlueTraveler, CrimsonLaced, LinenSuspenders, ForestVest, DuskTunic
@@ -37,8 +45,8 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - Cada cliente anima todos os jogadores escrevendo em Motor6D.Transform no PreSimulation. AnimationTracks de prioridade Action sem loop (ataques) passam por cima em bracos, cabeca e cintura, nao nas pernas nem no Torso.
 - `src/client/Velocidade.luau`: unico lugar que escreve o WalkSpeed (andar 10, correr 21, bloquear 5). Ninguem guarda a velocidade antiga para devolver: `limitar` (teto, ex. bloqueio), `multiplicar` (peso da armadura e lentidao, quando vierem) e `impor` (dash e golpe), sempre com nome e `nil` para tirar. O impulso do dash e dos golpes nao muda com o multiplicador.
 - `src/client/Corrida.client.luau`: Shift alterna andar e correr. O Shift Lock foi desligado por usar a mesma tecla. Correr gasta SP; quando zera, o personagem volta a andar.
-- Sem junta de tornozelo (removida a pedido do Samuel). O codigo aceita cotovelo e joelho, mas o personagem R6 atual nao tem.
-- Velocidade, giro e contato com o chao sao filtrados para reduzir tremidas. No R6 a altura do tronco segue uma onda suave por passo e a perna desliza no quadril para o pe ficar no chao (conferido no Play em 28/12/2026).
+- Sem junta de tornozelo (removida a pedido do Samuel).
+- Velocidade, giro e contato com o chao sao filtrados para reduzir tremidas. A altura do tronco segue uma onda suave por passo e o joelho dobra o que for preciso para o pe ficar no chao.
 - Corrida revista em 29/12/2026 (comentario no DevLog): o braco vai mais para a frente que para tras, chega ao extremo junto com a perna, e o pe fica no chao so o tempo que a perna alcanca (`duty` no movePose), senao patina.
 - O personagem comeca andando. Com o menu inicial aberto a velocidade e 0 e as teclas nao valem: quem le tecla pergunta a `src/client/MenuInicial.luau`.
 
@@ -54,11 +62,11 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - R saca e guarda a arma equipada na mao direita (sem arma, levanta os punhos: ver Combate desarmado). Guardada ela fica na bainha, na cintura esquerda; sacada, a bainha fica vazia; desequipada, somem as duas. Todo jogador ja comeca com a espada equipada.
 - O Attribute `Arma` do personagem (id do item) vem do InventarioService; o Saque monta arma e bainha por ele.
 - Como a arma guardada aparece depende do tipo, no `porte` do item: `src/client/Porte.luau` (tabela `LUGARES`). `Cintura` = espadas de uma mao. Os outros tipos (duas maos, arco) o Samuel quer de jeitos diferentes: entrada nova em `LUGARES` e o `porte` no item. A bainha e o modelo do campo `bainha` (`BainhaFerro`), na mesma origem da arma.
-- A espada e uma so: guardada, o motor dela prende no Torso; em punho, no Right Arm. A troca desliza pela boca da bainha.
+- A espada e uma so: guardada, o motor dela prende no Torso; em punho, no Right Forearm. A troca desliza pela boca da bainha.
 - Quinze espadas de uma mao, cada uma com a sua bainha (`Bainha...` de mesmo nome; a de madeira usa BainhaPano e a de ferro BainhaFerro), espalhadas do nivel 1 ao 96. Comeco: `EspadaMadeira` (a inicial), `EspadaMedieval` (ferro), `EspadaBronze`, `EspadaMercenario`, `EspadaAcolito` (Inteligencia). Meio: `EspadaCacador` e `EspadaGuardaReal` (Destreza), `EspadaRunica` e `EspadaAfogado` (Inteligencia), `EspadaCarrasco` (Forca). Fim: `EspadaObsidiana` e `EspadaUltimoRei` (Destreza), `EspadaBrasa` e `EspadaDragao` (Forca), `EspadaEclipse` (Inteligencia). Pe no chao no comeco, diferenciadas so no fim (Samuel). Os golpes sao os mesmos (dano e notas mudam, ver Status): ponta sempre em 3.5, lamina igual nos dois fios (o golpe de volta corta com o outro) e centro reto com menos de 0.27 de espessura, por onde o vinco acende.
 - Espada nova: a lamina cabe inteira dentro da bainha, a guarda nao entra na `Boca`, e duas pecas de cores diferentes nunca terminam no mesmo plano (piscam). Conferidas assim em 29/12/2026.
 - Modelo: `src/shared/Equipamentos/EspadaMedieval.model.json` (origem no meio do cabo, +Y = ponta). E a versao em blocos da `EspadaMedieval` que esta no Workspace, que continua la como estava.
-- `src/client/Espada.client.luau`: tecla. `src/client/Saque.luau`: tempos, poses, modelo na mao (Motor6D `PunhoEspada` no Right Arm). `Animacoes` chama `Saque.aplicar` e `Saque.posicionar`. `src/server/EspadaHandler.server.luau` guarda o Attribute `EspadaSacada` no personagem.
+- `src/client/Espada.client.luau`: tecla. `src/client/Saque.luau`: tempos, poses, modelo na mao (Motor6D `PunhoEspada` no Right Forearm). `Animacoes` chama `Saque.aplicar` e `Saque.posicionar`. `src/server/EspadaHandler.server.luau` guarda o Attribute `EspadaSacada` no personagem.
 - A espada so existe nos clientes: o servidor sabe se esta em punho pelo atributo, nao pela peca.
 - A direcao da lamina e definida no espaco do personagem, nao do braco, por isso ela fica firme enquanto o braco balanca. Some ao sentar ou escalar.
 - Andando a ponta fica baixa na frente; correndo a espada vai para tras. Bracos e lamina tem ritmo proprio, em molas (`guarda`, `tras`, `arrasto` no Saque): o braco sai primeiro e a lamina vem atras, varrendo baixo por fora da perna. O Samuel nao gostou da virada brusca que havia antes.

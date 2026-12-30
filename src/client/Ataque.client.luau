@@ -32,6 +32,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
 local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
+local Articulacoes = require(ReplicatedStorage:WaitForChild("Articulacoes")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
 local Cadencia = require(ReplicatedStorage:WaitForChild("Cadencia")) :: any
 local Giro = require(script.Parent:WaitForChild("Giro")) :: any
@@ -208,7 +209,7 @@ local function varrer(personagem: Model, golpe: any, antes: CFrame?, aoTocar: (M
 		if not braco then
 			return nil
 		end
-		agora, caixaTamanho = braco.CFrame * CFrame.new(0, -0.9, 0), PUNHO
+		agora, caixaTamanho = braco.CFrame * CFrame.new(0, -0.32, 0), PUNHO
 	else
 		local cabo = Saque.cabo(personagem)
 		if not cabo then
@@ -535,7 +536,7 @@ local function carregar(personagem: Model, golpe: any, t: number)
 		if cabo then
 			Impactos.carregou(cabo.CFrame:PointToWorldSpace(Vector3.new(0, 3.5, 0)))
 		elseif braco then
-			Impactos.carregou(braco.CFrame:PointToWorldSpace(Vector3.new(0, -1.05, 0)))
+			Impactos.carregou(braco.CFrame:PointToWorldSpace(Vector3.new(0, Articulacoes.PUNHO - 0.05, 0)))
 		end
 	end
 	if not segurando or tempo >= carga[3] then

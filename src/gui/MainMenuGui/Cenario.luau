@@ -11,7 +11,7 @@ local Letras = require(script.Parent:WaitForChild("Letras")) :: any
 local ORIGEM = Vector3.new(0, 2000, 0)
 local CUBO = 0.42 -- tamanho de cada cubo da logo
 local LOGO_CENTRO = Vector3.new(0, 16.4, 14)
-local MAO_DO_HEROI = Vector3.new(1.84, 2.79, 12.27) -- acompanha o "Right Shoulder" do _animarHeroi
+local MAO_DO_HEROI = Vector3.new(1.81, 2.79, 12.33) -- acompanha o braço direito do _animarHeroi
 
 local CORES = {
 	pedra = { Color3.fromHex("4A4E63"), Color3.fromHex("565A70"), Color3.fromHex("3F4357"), Color3.fromHex("61657A") },
@@ -358,10 +358,12 @@ function Cenario:_animarHeroi(t: number)
 	self.heroiTorso.CFrame = self.heroiBase * CFrame.new(0, respiro * 0.025, 0)
 
 	self:girarJunta("Neck", 0.1 + respiro * 0.015, math.sin(t * 0.45) * 0.22, 0)
-	self:girarJunta("Left Shoulder", 0, 0, -0.07 - respiro * 0.015)
-	self:girarJunta("Right Shoulder", 0.8 - respiro * 0.012, 0, 0.3)
-	self:girarJunta("Left Hip", 0, 0, -0.05)
+	self:girarJunta("Left Shoulder", -0.08, 0, -0.07 - respiro * 0.015)
+	self:girarJunta("Right Shoulder", 0.422 - respiro * 0.012, 0, 0.3)
+	self:girarJunta("Left Hip", 0.05, 0, -0.05)
 	self:girarJunta("Right Hip", 0, 0, 0.05)
+	self:dobrar("Left", 0.3 + respiro * 0.02, 0.1)
+	self:dobrar("Right", 0.6, 0)
 end
 
 --------------------------------------------------------------------------------

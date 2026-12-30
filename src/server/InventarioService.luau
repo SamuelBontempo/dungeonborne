@@ -9,6 +9,7 @@
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Articulacoes = require(ReplicatedStorage:WaitForChild("Articulacoes")) :: any
 local Aparencia = require(ReplicatedStorage:WaitForChild("CharacterAppearanceModule")) :: any
 local Armadura = require(ReplicatedStorage:WaitForChild("Armadura")) :: any
 local Inventario = require(ReplicatedStorage:WaitForChild("Inventario")) :: any
@@ -48,6 +49,7 @@ local function vestir(player: Player, personagem: Model)
 		return
 	end
 	local equipados = sessao.dados.equipados
+	Articulacoes.articular(personagem)
 	Aparencia.ApplyEquipment(personagem, equipados)
 
 	local item = Itens.obter(equipados.MaoDireita)
