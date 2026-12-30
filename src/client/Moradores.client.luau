@@ -23,7 +23,7 @@ local ALCANCE = 150 -- studs da câmera até onde existem, com "Distância dos d
 local FOLGA = 1.15 -- só somem além disso, para não ficar indo e voltando na beirada
 local OLHADA = 0.25 -- segundos entre uma conferida e outra das distâncias
 local ENTRE_CORPOS = 0.1 -- segundos entre montar um e outro, para não engasgar
-local PERTO, MEIO = 55, 95 -- até PERTO mexem em todo quadro; até MEIO, a cada 2; além, a cada 3 (menos nos gráficos baixos)
+local PERTO, MEIO = 80, 120 -- até PERTO mexem em todo quadro; até MEIO, a cada 2; além, a cada 3 (menos nos gráficos baixos)
 local FORA_DA_TELA = 6 -- quadros entre uma atualização e outra de quem não aparece
 local ROSTO = 55 -- studs até onde o rosto se mexe
 local REPARA = 11 -- studs em que ele olha para o jogador
@@ -198,7 +198,7 @@ end
 --------------------------------------------------------------------------------
 
 -- Um gesto por cima da pose, com o peso "w": números, mãos e itens
-local function camada(m, estado, nome: string?, tempo: number, w: number)
+local function camada(m, estado, nome: string?, tempo: number, w: number, dura: number)
 	local gesto = nome and Gestos.FAZER[nome]
 	if not gesto or w <= 0.001 then
 		return
@@ -207,7 +207,7 @@ local function camada(m, estado, nome: string?, tempo: number, w: number)
 	for campo, valor in pose do
 		outra[campo] = valor
 	end
-	local c = { maos = {}, itens = {}, livre = true }
+	local c = { maos = {}, itens = {}, livre = true, dura = dura }
 	gesto(outra, tempo, c)
 	Esqueleto.blendInto(pose, outra, w)
 	for lado, alvo in c.maos do
@@ -311,8 +311,8 @@ local function mover(m, agora: number, dt: number, distancia: number)
 		Esqueleto.blendInto(pose, m.outra, anda)
 	end
 	local estado = { maos = {}, itens = {}, livre = 1, pulo = 0 }
-	camada(m, estado, dados.sempre, i.tempo, 1)
-	camada(m, estado, i.faz, i.tempo, i.peso)
+	camada(m, estado, dados.sempre or i.com, i.tempo, 1, i.dura)
+	camada(m, estado, i.faz, i.tempo, i.peso, i.dura)
 
 	-- Repara em quem chega perto
 	local lado = 0
@@ -330,7 +330,9 @@ local function mover(m, agora: number, dt: number, distancia: number)
 	end
 
 	-- Chão: quem não sai do lugar mede uma vez só
-	if not m.mediu or not dados.parado and (andando or m.altura == nil) then
+	if dados.sentado then
+		m.altura = dados.chao
+	elseif not m.mediu or not dados.parado and (andando or m.altura == nil) then
 		local chao = medirChao(m, i.lugar)
 		if chao then
 			m.mediu = true
@@ -429,6 +431,19 @@ local function olhar(olho: Vector3)
 	end
 end
 
+-- O relógio do servidor é corrigido aos pulinhos, e cada um viraria um tranco no corpo: aqui ele só anda para a frente,
+-- no passo dos quadros, e encosta no do servidor aos poucos
+local relogio = nil
+local function acertar(dt: number): number
+	local certo = workspace:GetServerTimeNow() % 86400
+	if not relogio or math.abs(certo - relogio) > 1 then
+		relogio = certo
+	else
+		relogio += dt + (certo - relogio - dt) * math.min(dt * 0.6, 1)
+	end
+	return relogio
+end
+
 RunService.PreRender:Connect(function(dt)
 	dt = math.min(dt, 0.1)
 	local camera = workspace.CurrentCamera
@@ -450,7 +465,7 @@ RunService.PreRender:Connect(function(dt)
 	if menu then
 		return
 	end
-	local agora = workspace:GetServerTimeNow() % 86400
+	local agora = acertar(dt)
 	local tela = camera.ViewportSize
 	local quanto = math.min(Ajustes.valor("DistanciaDetalhes") / 100, 1)
 	for _, m in moradores do

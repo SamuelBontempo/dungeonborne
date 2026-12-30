@@ -4,6 +4,7 @@
 --   c.maos[1] ou c.maos[-1] = ponto a que a mão direita ou esquerda precisa chegar
 --   c.itens.Nome = CFrame de um item solto (os outros seguem a mão sozinhos)
 --   c.faiscas = { lugar, idade em segundos }; c.livre = false: não vira a cabeça para quem chega perto
+--   c.dura = quanto dura a parada, para o gesto que precisa acabar na hora de sair
 --   c.senta = altura do assento, medida do chão; c.pulo = studs acima do chão
 -- Tudo no espaço do personagem: chão em Y -3, frente em -Z, direita em +X. Gesto novo = uma função em FAZER.
 
@@ -124,6 +125,23 @@ Gestos.ITENS = {
 		{ v(0.15, 4.2, 0.15), v(0, 0.75, 0), "8A6440", MAD },
 		{ v(0.22, 0.24, 0.3), v(0, 2.85, 0), "4A4D56", LISO },
 		{ v(0.62, 0.1, 0.75), v(0, 2.88, -0.45), "7C818A", LISO },
+	} },
+	Forcado = { pecas = {
+		{ v(0.15, 4.3, 0.15), v(0, 0.35, 0), "8A6440", MAD },
+		{ v(0.72, 0.13, 0.13), v(0, 2.5, 0), "4A4D56", LISO },
+		{ v(0.09, 0.85, 0.09), v(-0.31, 2.95, 0), "7C818A", LISO },
+		{ v(0.09, 0.85, 0.09), v(0, 2.95, 0), "7C818A", LISO },
+		{ v(0.09, 0.85, 0.09), v(0.31, 2.95, 0), "7C818A", LISO },
+	} },
+	Feno = { pecas = {
+		{ v(1.15, 0.7, 0.75), v(0, 0, 0), "D1B15E", "Grass" },
+		{ v(0.8, 0.95, 0.6), v(0.1, 0.05, 0.08), "C4A24E", "Grass", 24 },
+	} },
+	-- Um tico menor que os sacos do mapa: pousado, some dentro de um deles
+	Saco = { pecas = {
+		{ v(1.6, 1.42, 1.2), v(0, 0, 0), "B59A6A", PANO },
+		{ v(1.2, 0.42, 0.9), v(0, 0.92, 0), "BDA373", PANO },
+		{ v(0.5, 0.26, 0.42), v(0, 1.24, 0), "7A5232", PANO },
 	} },
 	Balde = { pecas = {
 		{ v(0.06, 0.42, 0.06), v(-0.36, -0.2, 0), "4A4D56", LISO },
@@ -303,13 +321,13 @@ FAZER.beberB = beber(6.5)
 -- Feirante: joga a maçã para cima e apregoa com o braço no ar
 function FAZER.vender(p, t, c)
 	local u = t % 14
-	local chama = janela(u, 8.2, 13.2, 0.6)
+	local chama = janela(u, 8, 13.4, 1)
 	local k = (u % 1.3) / 1.3
 	local voa = if u < 7.8 then math.clamp(k / 0.6, 0, 1) else 0
 	local mao = P(0.8, 3.0 + 0.14 * janela(k, 0, 0.2, 0.09) * (1 - chama), -0.95)
 	c.maos[1] = mao
 	c.itens.Maca = CFrame.new(mao + v(0, 0.34 + 4 * 1.15 * voa * (1 - voa), 0)) * CFrame.Angles(voa * 7, 0, voa * 3)
-	c.maos[-1] = P(-1.35, 2.3, -0.35):Lerp(P(-1.5 + 0.35 * sin(t * 6), 5.0, -0.5), chama)
+	c.maos[-1] = P(-1.35, 2.3, -0.35):Lerp(P(-1.75 + 0.35 * sin(t * 6), 5.5, -1.0), chama)
 	p.chestY = 6 * sin(t * 0.8) + chama * 10
 	p.headX = -9 * (1 - chama) + voa * (1 - voa) * 45 + chama * 6
 	p.headY = chama * 22 * sin(t * 1.4)
@@ -405,6 +423,100 @@ function FAZER.capinar(p, t, c)
 	c.livre = descansa > 0.9
 end
 
+-- Forcado: no ombro para andar; no monte, espeta o feno, ergue e o vira para arejar
+function FAZER.comForcado(p, t, c)
+	c.maos[1] = P(1.2, 3.0, -0.85)
+	c.itens.Forcado = empunhar(c.maos[1], v(0.12, 0.62, 1), v(0, 1, -0.6))
+end
+
+function FAZER.remexer(p, t, c)
+	local volta = 3.4
+	local n, k = math.floor(t / volta), (t % volta) / volta
+	local descansa = if n % 4 == 3 then janela(k, 0, 1, 0.2) else 0
+	local crava = janela(k, 0.02, 0.36, 0.13) * (1 - descansa)
+	local alto = janela(k, 0.3, 0.92, 0.2) * (1 - descansa)
+	local vira = janela(k, 0.56, 0.86, 0.12) * (1 - descansa)
+	por(p, {
+		crouch = 0.05 + 0.1 * crava, legXR = -17, legXL = 17, legZR = 6, legZL = 6, x = 0,
+		pitch = -3 - 5 * crava, chestX = -6 - 13 * crava + 9 * alto, chestY = 7 * crava - 12 * alto + 10 * vira, chestZ = -5 * vira, yaw = 0, roll = 0,
+		headX = -6 + 6 * alto + 4 * crava, headY = 4 * alto, headZ = 0, cotR = 24, cotL = 24,
+	})
+	local pronto = empunhar(P(0.42, 2.45, -0.95), v(-0.1, -0.1, -1), v(0, 1, 0))
+	local espeta = empunhar(P(0.3, 2.45, -1.0), v(-0.06, -0.5, -0.87), v(0, 1, 0))
+	local ergue = empunhar(P(0.4, 2.95, -0.85), v(-0.1, 0.36, -0.93), v(0, 1, 0))
+	local apoia = empunhar(P(0.45, 2.9, -1.0), v(0, 1, 0.05), v(0, 0, -1))
+	local cabo = pronto:Lerp(espeta, crava):Lerp(ergue, alto) * CFrame.Angles(0, rad(-125) * vira, 0)
+	cabo = cabo:Lerp(apoia, descansa)
+	c.itens.Forcado = cabo
+	c.maos[-1] = (cabo * CFrame.new(0, 0.85 - 0.45 * descansa, 0)).Position
+	c.maos[1] = (cabo * CFrame.new(0, -0.35 + 0.15 * descansa, 0)).Position
+	-- O feno sobe nas pontas e cai quando ele vira o cabo
+	if descansa == 0 and k > 0.14 and k < 0.86 then
+		local preso = CFrame.new((cabo * CFrame.new(0, 2.95, 0)).Position) * CFrame.Angles(0.2, 0.4, 0.15)
+		local cai = max(0, (k - 0.63) * volta)
+		c.itens.Feno = preso + v(0, -9 * cai * cai, 0)
+	end
+	c.livre = descansa > 0.9
+end
+
+-- Moleiro: abraça o saco, leva e larga em cima da pilha. "gira" = o jeito em que está o saco do mapa que ele pega
+local ABRACO = CFrame.new(P(0, 3.15, -1.42))
+local PERTO_SACO = 1.75 -- studs dele até o meio do saco, nas duas paradas
+local function abracar(c, saco)
+	c.itens.Saco = saco
+	local meio = saco.Position
+	c.maos[1], c.maos[-1] = meio + v(0.82, -0.05, 0.1), meio + v(-0.82, -0.05, 0.1)
+end
+
+function FAZER.comSaco(p, t, c)
+	abracar(c, ABRACO + v(0, 0.02 * p.chestY / 5, 0))
+	p.chestX, p.chestY, p.headX = 6, p.chestY * 0.3, -4
+	p.cotR, p.cotL = 14, 14
+	c.livre = false
+end
+
+-- "desce" de 0 (de pé, com o saco no peito) a 1 (saco na pilha); "solta" = mãos livres
+local function mexerSaco(p, t, c, desce, solta, gira)
+	local curva = desce * (1 - solta)
+	por(p, {
+		crouch = 0.42 * curva, x = 0, yaw = 0, roll = 0, legXR = -12 * curva - 2, legXL = 14 * curva + 3, legZR = 4 + 5 * curva, legZL = 4 + 5 * curva,
+		pitch = -16 * curva, chestX = lerp(6, 1.5 * sin(t * 1.9), solta) - 34 * curva, chestY = 0, chestZ = 0,
+		headX = lerp(-4, 0, solta) + 14 * curva, headY = 0, headZ = 0, cotR = 14 + 6 * solta, cotL = 14 + 6 * solta,
+	})
+	local pilha = CFrame.new(P(0, 0.77, -PERTO_SACO)) * CFrame.Angles(0, rad(gira), 0)
+	local saco = ABRACO:Lerp(pilha, desce)
+	-- Sai para a frente antes de descer, para não raspar nas pernas
+	saco += v(0, 0, -0.35 * sin(pi * desce))
+	abracar(c, saco)
+	c.maos[1] += v(0, 0.45 * desce, 0.25 * desce)
+	c.maos[-1] += v(0, 0.45 * desce, 0.25 * desce)
+	-- Livre: uma mão na cintura e a outra enxuga a testa
+	local u = t % 7
+	local testa = janela(u, 1.2, 4.6, 0.8)
+	local direita = P(1.45, 2.3, -0.3):Lerp(P(0.45 + 0.28 * sin(t * 3.4), 5.35, -0.98), testa)
+	direita += v(0.3, -0.1, -0.9) * sin(pi * testa) -- por fora: rente ao ombro, o cotovelo dobraria de uma vez
+	c.maos[1] = c.maos[1]:Lerp(direita, solta)
+	c.maos[-1] = c.maos[-1]:Lerp(P(-1.3, 2.25, -0.42), solta)
+	p.cotL = lerp(p.cotL, 44, solta)
+	p.headX += 7 * testa * solta
+	p.headY = 16 * sin(t * 0.7) * solta * (1 - testa)
+	c.livre = false
+end
+
+local function largar(gira)
+	return function(p, t, c)
+		mexerSaco(p, t, c, suave(1, 2.5, t), suave(2.6, 3.7, t), gira)
+	end
+end
+
+local function pegar(gira)
+	return function(p, t, c)
+		local fim = c.dura - 1.6 - t -- segundos até já estar de pé com ele no colo
+		mexerSaco(p, t, c, suave(0, 1.7, fim), suave(1.8, 3.1, fim), gira)
+	end
+end
+FAZER.largarSaco, FAZER.pegarSaco = largar(-37), pegar(-22.5)
+
 -- Balde: cheio na mão, puxa o ombro para baixo; no poço ela o apoia na borda e o enche
 function FAZER.comBalde(p, t, c)
 	c.maos[1] = P(1.62, 1.98, -0.05 - 0.006 * p.armXR)
@@ -496,14 +608,15 @@ end
 
 -- Crianças: pulam no lugar de braços para cima
 function FAZER.pular(p, t, c)
-	local k = (t * 1.9) % 1
+	local k = (t * 1.65) % 1
 	local ar = max(0, sin(pi * math.clamp((k - 0.2) / 0.62, 0, 1)))
 	local cede = if k < 0.2 then sin(pi * k / 0.2) else 0
 	p.crouch = 0.16 * cede
 	c.pulo = ar * 0.75
-	p.armXR, p.armXL = 40 + 105 * ar, 40 + 105 * ar
+	local solta = ar * ar * (3 - 2 * ar) -- os braços sobem e descem sem tranco, mesmo com o pé batendo no chão
+	p.armXR, p.armXL = 40 + 85 * solta, 40 + 85 * solta
 	p.armZR, p.armZL = 16, 16
-	p.elbowR, p.elbowL = 50 - 30 * ar, 50 - 30 * ar
+	p.elbowR, p.elbowL = 50 - 30 * solta, 50 - 30 * solta
 	p.headX = 6 * ar
 	c.cara = "Riso"
 end

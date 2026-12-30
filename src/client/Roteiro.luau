@@ -6,6 +6,7 @@
 export type Etapa = {
 	vai: { { number } }?, -- pontos { x, z } por onde anda
 	vel: number?,
+	com: string?, -- gesto por baixo enquanto anda este pedaço: o que ele leva só nesta viagem
 	fica: number?, -- segundos parado (antes do ajuste)
 	faz: string?, -- gesto enquanto está parado (ver Gestos)
 	olha: { number }?, -- ponto { x, z } para onde vira parado
@@ -13,12 +14,13 @@ export type Etapa = {
 type Trecho = {
 	de: number, dura: number,
 	pontos: { Vector3 }?, marcos: { number }, comprimento: number, vel: number,
-	lugar: Vector3, faz: string?, chega: number, olha: number, sai: number, -- ângulos
+	lugar: Vector3, faz: string?, com: string?, comDepois: string?, chega: number, olha: number, sai: number, -- ângulos
 }
 export type Rota = { trechos: { Trecho }, volta: number }
 export type Instante = {
 	lugar: Vector3, angulo: number, -- radianos em volta de Y; 0 = olhando para -Z
 	vel: number, cruzeiro: number, passo: number, -- studs por segundo, a velocidade cheia do trecho (0 parado) e studs andados
+	com: string?, dura: number, -- gesto da viagem (parado: da que acabou e, da metade em diante, da próxima) e duração
 	faz: string?, tempo: number, peso: number, -- gesto, há quanto tempo e quanto dele aparece
 }
 
@@ -69,7 +71,7 @@ function Roteiro.novo(comeco: { number }, etapas: { Etapa }, volta: number?): Ro
 	for _, etapa in etapas do
 		local trecho: Trecho = {
 			de = 0, dura = etapa.fica or 0, pontos = nil, marcos = {}, comprimento = 0, vel = etapa.vel or 5,
-			lugar = lugar, faz = etapa.faz, chega = 0, olha = 0, sai = 0,
+			lugar = lugar, faz = etapa.faz, com = etapa.com, chega = 0, olha = 0, sai = 0,
 		}
 		if etapa.vai then
 			local pontos, marcos = { lugar }, { 0 }
@@ -96,6 +98,7 @@ function Roteiro.novo(comeco: { number }, etapas: { Etapa }, volta: number?): Ro
 		if not trecho.pontos then
 			trecho.dura *= (total - andando) / parado
 			local antes, depois = trechos[(i - 2) % #trechos + 1], trechos[i % #trechos + 1]
+			trecho.com, trecho.comDepois = antes.com, depois.com
 			local alvo = etapas[i].olha
 			local chega = if antes.pontos then rumo(antes, antes.comprimento) else nil
 			trecho.olha = if alvo then anguloDe(Vector3.new(alvo[1], 0, alvo[2]) - trecho.lugar) else chega or 0
@@ -132,7 +135,7 @@ function Roteiro.em(rota: Rota, tempo: number): Instante
 		local folga = math.min(CURVA, s, trecho.comprimento - s)
 		return {
 			lugar = ponto(trecho, s - folga):Lerp(ponto(trecho, s + folga), 0.5), angulo = rumo(trecho, s),
-			vel = agora, cruzeiro = vel, passo = s, faz = nil, tempo = 0, peso = 0,
+			vel = agora, cruzeiro = vel, passo = s, com = trecho.com, dura = trecho.dura, faz = nil, tempo = 0, peso = 0,
 		}
 	end
 	local vira = trecho.chega ~= trecho.olha
@@ -158,6 +161,7 @@ function Roteiro.em(rota: Rota, tempo: number): Instante
 	end
 	return {
 		lugar = trecho.lugar, angulo = angulo, vel = vel, cruzeiro = 0, passo = passo,
+		com = if t < trecho.dura / 2 then trecho.com else trecho.comDepois, dura = trecho.dura,
 		faz = trecho.faz, tempo = if #rota.trechos > 1 then t else tempo, peso = peso,
 	}
 end

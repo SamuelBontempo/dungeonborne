@@ -789,6 +789,10 @@ def celeiro(x, z, giro):
     fardo(16.8, 0, 9.5, 84)
     fardo(17.0, 0, 5.4, 95)
     fardo(16.9, 1.9, 7.4, 88)
+    with o.em(-8.6, 0, 20):  # monte de feno solto: aqui trabalha o Fazendeiro
+        o.b(4.2, 0.9, 4.0, 0, 0, 0, C["palha"][0], GRAMA, a=12)
+        o.b(3.2, 0.8, 3.0, 0.1, 0.85, 0, C["palha"][1], GRAMA, a=38)
+        o.b(1.9, 0.6, 1.8, -0.1, 1.6, 0.1, C["palha"][0], GRAMA, a=5)
     for i in range(3):
         zz = -10.4 + i * 6.4
         o.b(8, 4.4, 0.4, 9.4, 0.3, zz, C["movel"], MAD)
