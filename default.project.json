@@ -2,6 +2,50 @@
   "name": "jogo-roblox",
   "tree": {
     "$className": "DataModel",
+    "Workspace": {
+      "$ignoreUnknownInstances": true,
+      "Mapa": {
+        "$path": "src/mapa"
+      },
+      "Baseplate": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            2048,
+            16,
+            2048
+          ],
+          "CFrame": {
+            "CFrame": {
+              "position": [
+                0,
+                -14,
+                0
+              ],
+              "orientation": [
+                [
+                  1,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  1
+                ]
+              ]
+            }
+          }
+        },
+        "$ignoreUnknownInstances": true
+      }
+    },
     "ReplicatedStorage": {
       "$properties": {
         "SerializedOverrides": {
