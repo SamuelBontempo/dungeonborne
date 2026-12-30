@@ -6,11 +6,13 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
+local Qualidade = require(ReplicatedStorage:WaitForChild("Qualidade")) :: any
 
-export type Pilha = { id: string, n: number }
+-- "q" = qualidade de 0 a 100, em tudo que se equipa. Cada um desses é um exemplar próprio: nunca empilha
+export type Pilha = { id: string, n: number, q: number? }
 export type Dados = {
 	mochila: { Pilha | false }, -- sempre com CAPACIDADE posições; false = vazia
-	equipados: { [string]: string }, -- id do espaço -> id do item
+	equipados: { [string]: Pilha }, -- id do espaço -> item
 	perdidos: { Pilha }, -- itens que saíram do catálogo ou não couberam: voltam quando der
 	novos: number, -- quantos de Itens.KIT_NOVOS já recebeu
 }
@@ -28,7 +30,7 @@ Inventario.ORDENS = table.freeze({
 
 local function cabeNaPilha(id: string): number
 	local item = Itens.obter(id)
-	return math.max((item and item.pilha) or 1, 1)
+	return if Itens.temQualidade(id) then 1 else math.max((item and item.pilha) or 1, 1)
 end
 
 local function posicaoValida(i: any): boolean
@@ -43,16 +45,17 @@ local function primeiraVazia(dados: Dados): number?
 	return table.find(dados.mochila, false)
 end
 
--- Põe "n" unidades na mochila, completando as pilhas que já existem. Devolve quantas não couberam
-function Inventario.adicionar(dados: Dados, id: string, n: number?): number
+-- Põe "n" unidades na mochila, completando as pilhas que já existem. Devolve quantas não couberam. Sem "q", cada
+-- equipamento sai com uma qualidade sorteada
+function Inventario.adicionar(dados: Dados, id: string, n: number?, q: number?): number
 	local resta = n or 1
 	local item = Itens.obter(id)
 	if not item then
 		return resta
 	end
-	local maximo = cabeNaPilha(id)
+	local maximo, unico = cabeNaPilha(id), Itens.temQualidade(id)
 	for _, pilha in dados.mochila do
-		if resta > 0 and pilha and pilha.id == id and pilha.n < maximo then
+		if not unico and resta > 0 and pilha and pilha.id == id and pilha.n < maximo then
 			local cabe = math.min(maximo - pilha.n, resta)
 			pilha.n += cabe
 			resta -= cabe
@@ -64,7 +67,7 @@ function Inventario.adicionar(dados: Dados, id: string, n: number?): number
 			break
 		end
 		local cabe = math.min(maximo, resta)
-		dados.mochila[i] = { id = id, n = cabe }
+		dados.mochila[i] = { id = id, n = cabe, q = if unico then q or Qualidade.sortear() else nil }
 		resta -= cabe
 	end
 	return resta
@@ -80,21 +83,30 @@ function Inventario.contar(dados: Dados, id: string): number
 	return total
 end
 
--- Tira "n" unidades da mochila (não mexe no que está equipado). Ou tira tudo, ou nada
+-- Tira "n" unidades da mochila (não mexe no que está equipado), começando pelas de pior qualidade. Ou tira tudo,
+-- ou nada
 function Inventario.remover(dados: Dados, id: string, n: number?): boolean
 	local resta = n or 1
 	if Inventario.contar(dados, id) < resta then
 		return false
 	end
-	for i = Inventario.CAPACIDADE, 1, -1 do
-		local pilha = dados.mochila[i]
-		if resta > 0 and pilha and pilha.id == id then
-			local tira = math.min(pilha.n, resta)
-			pilha.n -= tira
-			resta -= tira
-			if pilha.n <= 0 then
-				dados.mochila[i] = false
-			end
+	local lugares: { number } = {}
+	for i, pilha in dados.mochila do
+		if pilha and pilha.id == id then
+			table.insert(lugares, i)
+		end
+	end
+	table.sort(lugares, function(a, b)
+		local qa, qb = (dados.mochila[a] :: Pilha).q or 0, (dados.mochila[b] :: Pilha).q or 0
+		return if qa ~= qb then qa < qb else a > b
+	end)
+	for _, i in lugares do
+		local pilha = dados.mochila[i] :: Pilha
+		local tira = math.min(pilha.n, resta)
+		pilha.n -= tira
+		resta -= tira
+		if pilha.n <= 0 then
+			dados.mochila[i] = false
 		end
 	end
 	return true
@@ -144,7 +156,7 @@ local CHAVES: { [string]: (item: any) -> any } = {
 	end,
 	-- Sem os acentos, para "Épico" não ir parar depois do Z
 	Nome = function(item)
-		return string.lower((string.gsub(utf8.nfdnormalize(item.nome), "[\204\205][\128-\191]", "")))
+		return Itens.semAcento(item.nome)
 	end,
 }
 -- Empatou: nesta ordem, que também deixa juntas as peças de um conjunto
@@ -160,7 +172,7 @@ function Inventario.ordenar(dados: Dados, criterio: any, invertido: boolean?): b
 	local arrumada = vazio()
 	for _, pilha in dados.mochila do
 		if pilha then
-			Inventario.adicionar(arrumada, pilha.id, pilha.n)
+			Inventario.adicionar(arrumada, pilha.id, pilha.n, pilha.q)
 		end
 	end
 	local fila: { { pilha: Pilha, chave: any, empate: { any } } } = {}
@@ -190,13 +202,16 @@ function Inventario.ordenar(dados: Dados, criterio: any, invertido: boolean?): b
 		if a.pilha.id ~= b.pilha.id then
 			return a.pilha.id < b.pilha.id
 		end
+		if a.pilha.q ~= b.pilha.q then
+			return (a.pilha.q or 0) > (b.pilha.q or 0) -- dos iguais, o melhor primeiro
+		end
 		return a.pilha.n > b.pilha.n
 	end)
 	local mudou = false
 	for i = 1, Inventario.CAPACIDADE do
 		local antes = dados.mochila[i]
 		local agora: Pilha | false = if fila[i] then fila[i].pilha else false
-		if (antes and antes.id) ~= (agora and agora.id) or (antes and agora and antes.n ~= agora.n) then
+		if (antes and antes.id) ~= (agora and agora.id) or (antes and agora and (antes.n ~= agora.n or antes.q ~= agora.q)) then
 			mudou = true
 		end
 		dados.mochila[i] = agora
@@ -214,23 +229,16 @@ function Inventario.equipar(dados: Dados, i: any, pode: ((id: string) -> boolean
 		return false
 	end
 	local anterior = dados.equipados[espaco]
-	if pilha.n > 1 then
-		if anterior and Inventario.adicionar(dados, anterior) > 0 then
-			return false
-		end
-		pilha.n -= 1
-	else
-		dados.mochila[i] = if anterior then { id = anterior, n = 1 } else false
-	end
-	dados.equipados[espaco] = pilha.id
+	dados.mochila[i] = anterior or false
+	dados.equipados[espaco] = pilha
 	return true
 end
 
 -- Guarda o que está equipado: na posição "i", se vier uma, ou na primeira vazia. Se em "i" houver
 -- outro item do mesmo espaço, os dois trocam
 function Inventario.desequipar(dados: Dados, espaco: any, i: any?, pode: ((id: string) -> boolean)?): boolean
-	local id = if type(espaco) == "string" then dados.equipados[espaco] else nil
-	if not id then
+	local pilha = if type(espaco) == "string" then dados.equipados[espaco] else nil
+	if not pilha then
 		return false
 	end
 	if i ~= nil then
@@ -242,18 +250,36 @@ function Inventario.desequipar(dados: Dados, espaco: any, i: any?, pode: ((id: s
 			local item = Itens.obter(ocupante.id)
 			return item ~= nil and item.espaco == espaco and Inventario.equipar(dados, i, pode)
 		end
-		dados.mochila[i] = { id = id, n = 1 }
-	elseif Inventario.adicionar(dados, id) > 0 then
+		dados.mochila[i] = pilha
+	elseif Inventario.adicionar(dados, pilha.id, 1, pilha.q) > 0 then
 		return false
 	end
 	dados.equipados[espaco] = nil
 	return true
 end
 
+-- O que está vestido, com os números de cada exemplar (Itens.obter)
+function Inventario.vestidos(equipados: { [string]: Pilha }): { any }
+	local lista = {}
+	for _, pilha in equipados do
+		table.insert(lista, Itens.obter(pilha.id, pilha.q))
+	end
+	return lista
+end
+
+-- Só os ids, por espaço: é o que basta para desenhar o personagem
+function Inventario.ids(equipados: { [string]: Pilha }): { [string]: string }
+	local ids = {}
+	for espaco, pilha in equipados do
+		ids[espaco] = pilha.id
+	end
+	return ids
+end
+
 function Inventario.novo(): Dados
 	local dados = vazio()
 	for espaco, id in Itens.KIT_INICIAL.equipados do
-		dados.equipados[espaco] = id
+		dados.equipados[espaco] = { id = id, n = 1, q = Qualidade.sortear() }
 	end
 	for _, id in Itens.KIT_INICIAL.mochila do
 		Inventario.adicionar(dados, id)
@@ -261,26 +287,36 @@ function Inventario.novo(): Dados
 	return dados
 end
 
--- Refaz os dados salvos. Nada some: o que não existe mais no catálogo fica em "perdidos"
-function Inventario.sanear(salvo: any): Dados
+-- Refaz os dados salvos. Nada some: o que não existe mais no catálogo fica em "perdidos". O segundo valor diz se
+-- alguma qualidade foi sorteada agora (save novo ou de antes da qualidade): quem chama salva, senão ela mudaria a
+-- cada entrada
+function Inventario.sanear(salvo: any): (Dados, boolean)
 	if type(salvo) ~= "table" then
-		return Inventario.novo()
+		return Inventario.novo(), true
 	end
 	local dados = vazio()
+	local sorteou = false
 	local soltos: { Pilha } = {}
 	local function lerPilha(valor: any): Pilha?
 		if type(valor) == "table" and type(valor.id) == "string" and type(valor.n) == "number" and valor.n >= 1 then
-			return { id = valor.id, n = math.floor(valor.n) }
+			local pilha: Pilha = { id = valor.id, n = math.floor(valor.n), q = if Qualidade.valida(valor.q) then valor.q else nil }
+			if pilha.n == 1 and not pilha.q and Itens.temQualidade(pilha.id) then
+				pilha.q = Qualidade.sortear()
+				sorteou = true
+			end
+			return pilha
 		end
 		return nil
 	end
 
-	for espaco, id in (if type(salvo.equipados) == "table" then salvo.equipados else {}) :: any do
-		local item = Itens.obter(id)
+	for espaco, valor in (if type(salvo.equipados) == "table" then salvo.equipados else {}) :: any do
+		-- Antes da qualidade, o save guardava só o id
+		local pilha = lerPilha(if type(valor) == "string" then { id = valor, n = 1 } else valor)
+		local item = pilha and Itens.obter(pilha.id)
 		if item and item.espaco == espaco then
-			dados.equipados[espaco] = id
-		elseif type(id) == "string" then
-			table.insert(soltos, { id = id, n = 1 })
+			dados.equipados[espaco] = pilha :: Pilha
+		elseif pilha then
+			table.insert(soltos, pilha)
 		end
 	end
 	for i, valor in (if type(salvo.mochila) == "table" then salvo.mochila else {}) :: any do
@@ -306,16 +342,17 @@ function Inventario.sanear(salvo: any): Dados
 	for i = novos + 1, #Itens.KIT_NOVOS do
 		if not jaTem[Itens.KIT_NOVOS[i]] then
 			table.insert(soltos, { id = Itens.KIT_NOVOS[i], n = 1 })
+			sorteou = true
 		end
 	end
 	dados.novos = math.max(novos, #Itens.KIT_NOVOS)
 	for _, pilha in soltos do
-		local resta = Inventario.adicionar(dados, pilha.id, pilha.n)
+		local resta = Inventario.adicionar(dados, pilha.id, pilha.n, pilha.q)
 		if resta > 0 then
-			table.insert(dados.perdidos, { id = pilha.id, n = resta })
+			table.insert(dados.perdidos, { id = pilha.id, n = resta, q = pilha.q })
 		end
 	end
-	return dados
+	return dados, sorteou
 end
 
 return Inventario

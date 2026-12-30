@@ -162,6 +162,15 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - Por enquanto so existem as quinze espadas, os doze conjuntos de armadura e os tres escudos. Elmo de ferro e o conjunto dele, bracelete e tiara continuam no `Itens` com `fora = true`: tirar essa linha traz o item de volta, e quem ja tinha recebe de novo (sem dobrar, se o item estiver tambem no `KIT_NOVOS`).
 - O kit inicial da as quinze espadas, os doze conjuntos de armadura e os tres escudos para testar, com a de madeira equipada; quando houver loot, deixar so ela.
 
+### Qualidade (cada equipamento e unico)
+- Pedido do Samuel (30/12/2026): dois elmos iguais tem o mesmo nivel e exigencia, mas cada um tem a sua qualidade, de 0 a 100%. E o que vai puxar o grind. So no que se equipa (`Itens.temQualidade`): material nao tem e empilha.
+- `src/shared/Qualidade.luau`: graus (Obra-prima 100, Excelente 90, Otimo 80, Bom 65, Regular 40, Ruim 20, Pessimo 0), a chance de cada um no sorteio e quanto a qualidade muda cada numero (`FORCA`, `CONJUNTO`). Nao confundir com a raridade, que e do item no catalogo.
+- Os numeros do catalogo valem para 50%: item novo continua sendo equilibrado por eles, e inimigo sem qualidade usa eles. Peso (velocidade, dash, volta do SP) nao muda com a qualidade. Na armadura o ganho e igual para as tres classes, de proposito.
+- Na mochila e nos equipados cada item e `{ id, n, q }`. `Itens.obter(id, q)` devolve o item ja com os numeros daquele exemplar; so com o id, os do catalogo. Em quem luta, `Itens.naMao(personagem, "Arma" ou "Escudo")` (Attributes `ArmaQualidade` e `EscudoQualidade`). Para vestir bastam os ids (`Inventario.ids`); para somar numeros, `Inventario.vestidos`.
+- Loot: `InventarioService.dar(jogador, id, n)` sorteia uma qualidade para cada; o quarto parametro escolhe. Save de antes da qualidade ganha uma sorteada na primeira entrada.
+- So no Studio, o chat `/item elmo da guarda real 100` da um item (sem o numero, qualidade sorteada).
+- 240 lutas simuladas, media contra media, tudo 100%: vence 74% contra tudo 50% e 84% contra tudo 0% (margem de uns 10).
+
 ### Escudos (mao esquerda)
 - Pedido do Samuel (29/12/2026): grandes, com cara de escudo de verdade; pesam na build e ajudam no bloqueio. Tres: `EscudoMadeira` (nivel 1), `EscudoCavaleiro` (nivel 28, combina com o Cavaleiro Errante) e `EscudoGuardaReal` (nivel 45, fecha o conjunto da espada e da armadura).
 - Pedido do Samuel (30/12/2026): fora do R ele vai nas costas; no R a mao esquerda busca ele la atras. Espada + escudo e outro estilo de luta, com animacoes proprias.
