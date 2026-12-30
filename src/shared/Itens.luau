@@ -711,8 +711,8 @@ local LISTA: { [string]: Item } = {
 		nivel = 1,
 		espaco = "MaoEsquerda",
 		modelo = "EscudoMadeira",
-		escudo = { segura = 0.85, vigor = 1.3, angulo = 80 },
-		efeitos = { defesa = 0.02, volta = -0.04, dash = 0.04, velocidade = -0.01 },
+		escudo = { segura = 0.83, vigor = 1.4, angulo = 80 },
+		efeitos = { defesa = 0.01, volta = -0.05, dash = 0.05, velocidade = -0.01 },
 	},
 	-- Combina com a armadura do Cavaleiro Errante
 	EscudoCavaleiro = {

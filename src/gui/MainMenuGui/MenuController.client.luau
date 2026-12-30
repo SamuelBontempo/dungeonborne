@@ -694,13 +694,20 @@ end
 -- ABERTURA
 --------------------------------------------------------------------------------
 
+-- As pastas das roupas às vezes chegam ao cliente bem antes das peças
+local function vestido(personagem: Model): boolean
+	local tronco = personagem:FindFirstChild("Torso")
+	local roupas = tronco and tronco:FindFirstChild("Outfit")
+	return roupas ~= nil and roupas:FindFirstChildWhichIsA("BasePart") ~= nil
+end
+
 -- Espera as roupas chegarem: o personagem está pronto quando para de ganhar peças
 local function esperarPersonagem(): Model?
 	local limite = os.clock() + ESPERA_HEROI
 	local quantidade, estavelDesde = -1, os.clock()
 	while os.clock() < limite do
 		local personagem = jogador.Character
-		if personagem and jogador:GetAttribute("Visual") and jogador:GetAttribute("Inventario") and personagem:FindFirstChild("Torso") and personagem:FindFirstChildOfClass("Humanoid") then
+		if personagem and jogador:GetAttribute("Visual") and jogador:GetAttribute("Inventario") and vestido(personagem) and personagem:FindFirstChildOfClass("Humanoid") then
 			local agora = #personagem:GetDescendants()
 			if agora ~= quantidade then
 				quantidade, estavelDesde = agora, os.clock()

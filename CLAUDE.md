@@ -172,7 +172,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - Contra-golpe (pedido do Samuel): golpe pesado enquanto bloqueia, so com escudo, com ou sem espada (`Contragolpe`). Ainda segura o golpe recebido nos primeiros 0.22 s, interrompe o atacante e o joga uns 7 studs; se ele bloqueou, uns 3. Attributes `Empurrao` (forca, no tranco) e `Empurrado` (quando foi bloqueado); quem se move e o cliente de quem levou (`Impulso.empurrao`).
 - Combo com escudo: estocada, diagonal, pancada de escudo e diagonal grande que fecha.
 - Espada recuada nas pancadas: ponta para fora (`laminaY` negativo). O tronco esta virado, e apontada para a frente ela atravessa o corpo e a cabeca.
-- Equilibrio (30/12/2026, cortes revistos): madeira 50%, Cavaleiro 51%, Guarda Real 46%, pesada com Guarda Real contra leve 54% (a defesa dele caiu de 4% para 2% por isso). Um ou dois pontos de dano no combo ja mudam uns 10%.
+- Equilibrio (30/12/2026, corpo com cotovelos): madeira 49% (os numeros dela cairam um pouco), Cavaleiro 49%, Guarda Real 51%, pesada com Guarda Real contra leve 56%, pesada sem escudo contra leve 46%. Um ou dois pontos de dano no combo ja mudam uns 10%.
 - Modelo: Model com a peca `Punho`; origem onde o antebraco encosta, frente -Z, topo +Y. Gerador e testes nos arquivos do projeto (`escudos/`: gera.py, ver.py, confere.py, cenas.py, toca.py, chao.py, lutas.py, simulador/contra.luau).
 
 ### Armaduras (leve, media e pesada)
