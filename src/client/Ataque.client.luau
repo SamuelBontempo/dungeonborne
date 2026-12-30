@@ -1,7 +1,7 @@
 --!strict
 -- Ataque: clique esquerdo faz o combo de 4 golpes, clique direito o golpe pesado. Correndo cada um
 -- tem a sua versão, o esquerdo no ar é o golpe aéreo, e no meio do passo (Q) ele vira estocada ou recuo com corte.
--- Desarmado: combo de 4 socos no esquerdo e o soco pesado no direito, ou os golpes do escudo, se ele for tudo o que há. Aqui ficam os cliques, a ordem do combo, o impulso do corpo e o acerto.
+-- Desarmado: combo de 4 socos no esquerdo e o soco pesado no direito. Só com o escudo: combo de 5, com golpe aéreo e de passo como a espada. Aqui ficam os cliques, a ordem do combo, o impulso do corpo e o acerto.
 -- As poses ficam em PosesGolpe e PosesPunhos, os números em Golpes e o dano no servidor (AtaqueHandler).
 
 local MEMORIA = 0.4 -- clicar um pouco antes da hora ainda conta
@@ -204,7 +204,9 @@ local function varrer(personagem: Model, golpe: any, antes: CFrame?, aoTocar: (M
 		if not punho then
 			return nil
 		end
-		agora, caixaTamanho = punho.CFrame * CFrame.new(0, 0, -0.7), ESCUDO
+		-- "alcance" cresce para o lado da ponta, que vai na frente
+		local extra = golpe.alcance or 0
+		agora, caixaTamanho = punho.CFrame * CFrame.new(0, -extra / 2, -0.7), ESCUDO + Vector3.new(0, extra, 0)
 	elseif golpe.punho then
 		local braco = personagem:FindFirstChild(golpe.punho) :: BasePart?
 		if not braco then
@@ -247,7 +249,7 @@ local function cortar(atual: Controle, golpe: any)
 		evento:FireServer("Acertou", modelo, ponto)
 		-- Tudo o que quem bateu sente é na hora, sem esperar o servidor
 		Golpe.congelar(atual.personagem, golpe.parada)
-		Impactos.acertar(atual.root, modelo, ponto, golpe.pesado == true, golpe.repele ~= nil)
+		Impactos.acertar(atual.root, modelo, ponto, golpe.pesado == true, golpe.repele ~= nil or golpe.forte == true)
 	end) or atual.lamina
 end
 
@@ -325,9 +327,9 @@ local function assumir(personagem: Model, humanoid: Humanoid, root: BasePart, id
 	if Golpes[id].dePasso then
 		-- Quanto mais tarde o clique, mais o passo já andou: o golpe completa, não dá outro passo
 		local gasto = if passo then math.clamp((passo.instante - 0.4) / 0.4, 0, 1) else 1
-		forca = 1 - (if id == "Recuo" then 0.85 else 0.55) * gasto
+		forca = 1 - (if Golpes[id].recua then 0.85 else 0.55) * gasto
 	end
-	if passo and id ~= "Estocada" then
+	if passo and (Golpes[id].recua or not Golpes[id].dePasso) then
 		-- O passo foi medido pelo corpo; o golpe pode ter virado para um alvo
 		local mundo = frente * passo.frente + frente:Cross(Vector3.yAxis) * passo.lado
 		frenteGolpe, lado = mundo:Dot(olhar :: Vector3), mundo:Dot(direita)
@@ -375,13 +377,18 @@ local function ladoDoPasso(personagem: Model): number
 	return if os.clock() < passoFrenteAte then 1 else 0
 end
 
+-- Lutando só com os punhos: os socos não têm golpe do passo nem do pulo
+local function soPunhos(personagem: Model): boolean
+	return Saque.desarmado(personagem) and not personagem:GetAttribute(Porte.AtributoEscudo)
+end
+
 -- O passo já andou o bastante para o golpe sair dele
 local function passoLibera(personagem: Model, pesado: boolean): boolean
 	local k = Passo.instante(personagem)
 	if not k then
 		return true
 	end
-	local lado = if pesado or Saque.desarmado(personagem) then 0 else ladoDoPasso(personagem)
+	local lado = if pesado or soPunhos(personagem) then 0 else ladoDoPasso(personagem)
 	return k >= (if lado > 0 then SAI_FRENTE elseif lado < 0 then SAI_TRAS else SAI_LADO)
 end
 
@@ -461,25 +468,30 @@ local function escolherBase(pesado: boolean, personagem: Model, humanoid: Humano
 	local correndo = not emGolpe and not Passo.instante(personagem) and velocidade > Velocidade.limiarCorrida()
 		and pedida and olhar and pedida:Dot(olhar) > 0.5
 		and humanoid.FloorMaterial ~= Enum.Material.Air
-	if Saque.desarmado(personagem) then
-		if correndo and personagem:GetAttribute(Porte.AtributoEscudo) then
+	local desarmado = Saque.desarmado(personagem)
+	local soEscudo = desarmado and not soPunhos(personagem)
+	if not pesado and not emGolpe and (soEscudo or not desarmado) then
+		if pulando(personagem, humanoid, root) then
+			return if soEscudo then "SoAereo" else "Aereo"
+		end
+		local passo = ladoDoPasso(personagem)
+		if passo ~= 0 then
+			return if soEscudo then (if passo > 0 then "SoEstocada" else "SoRecuo") elseif passo > 0 then "Estocada" else "Recuo"
+		end
+	end
+	if desarmado then
+		if correndo and soEscudo then
 			return if pesado then "Trombada" else "SoCorrida"
 		end
-		return if pesado then "SocoPesado" elseif seguinte and Golpes[seguinte].punho then seguinte else "Soco1"
-	end
-	if not pesado and not emGolpe and pulando(personagem, humanoid, root) then
-		return "Aereo"
-	end
-	local passo = ladoDoPasso(personagem)
-	if passo ~= 0 and not pesado and not emGolpe then
-		return if passo > 0 then "Estocada" else "Recuo"
+		local vale = seguinte and (Golpes[seguinte].punho or (soEscudo and Golpes[seguinte].semArma))
+		return if pesado then "SocoPesado" elseif seguinte and vale then seguinte else "Soco1"
 	end
 	if pesado then
 		return if correndo then "PesadoCorrida" else "Pesado"
 	elseif correndo then
 		return "Corrida"
 	end
-	return if seguinte and not Golpes[seguinte].punho then seguinte else "Leve1"
+	return if seguinte and not Golpes[seguinte].punho and not Golpes[seguinte].semArma then seguinte else "Leve1"
 end
 
 local function escolher(atual: Pedido, personagem: Model, humanoid: Humanoid, root: BasePart, emGolpe: boolean): string
@@ -632,11 +644,11 @@ RunService:BindToRenderStep("Ataque", Enum.RenderPriority.Input.Value + 3, funct
 	end
 
 	-- Clicou um instante antes de pular: o golpe que mal começou vira o aéreo
-	if (id == "Leve1" or id == "Escudo1") and t < PULO_JUNTO and humanoid.Jump and not noAr(humanoid) then
+	if (id == "Leve1" or id == "Escudo1" or id == "So1") and t < PULO_JUNTO and humanoid.Jump and not noAr(humanoid) then
 		Golpe.encerrar(personagem) -- libera o pulo
 		Cadencia.desfazer(folego)
 		Vigor.devolver(gasto)
-		comecar(personagem, humanoid, root, "Aereo")
+		comecar(personagem, humanoid, root, if id == "So1" then "SoAereo" else "Aereo")
 		t, golpe, id = Golpe.atual(personagem)
 	end
 

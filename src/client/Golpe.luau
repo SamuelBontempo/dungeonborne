@@ -352,6 +352,21 @@ function Golpe.escudo(personagem: Model, partida: Pose, anterior: Pose, dt: numb
 	for campo in lista[1].pose do
 		pose[campo] = Quadros.valor(quadros, k, campo)
 	end
+	-- Lutando só com ele, a espera também está neste braço: no ar ele sobe mais, na carga recolhe e treme
+	local recolhe = if dados.golpe.semArma then recolher(dados) else 0
+	if recolhe > 0.001 and dados.golpe.aereo then
+		pose.armXL += 8 * recolhe
+		pose.escudoX += 12 * recolhe
+	elseif recolhe > 0.001 then
+		pose.elbowL += 8 * recolhe
+		pose.escudoY += 6 * recolhe
+		if dados.carregaDesde then
+			local tempo = os.clock() - dados.carregaDesde
+			local treme = Quadros.suave(0.4, 1, tempo / dados.golpe.carga[2])
+			pose.armXL += math.sin(tempo * 61) * 0.9 * treme
+			pose.escudoX += math.sin(tempo * 61 - 0.8) * 1.2 * treme
+		end
+	end
 	return pose
 end
 

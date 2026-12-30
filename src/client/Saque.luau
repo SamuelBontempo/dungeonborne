@@ -574,12 +574,12 @@ local function sinalizarEscudo(personagem: Model, estado: Estado, golpe: any, pe
 	end
 	local brilho = estado.brilhoEscudo
 	if not brilho or brilho.punho ~= punho then
-		brilho = { punho = punho, luz = BrilhoEspada.novo(punho, true, altura) }
+		brilho = { punho = punho, luz = BrilhoEspada.novo(punho, true, altura), ponta = Porte.pontaDoEscudo(punho) }
 		estado.brilhoEscudo = brilho
 	end
 	brilho.luz:atualizar(carga, cheia, saida)
 	if golpe.borda and Golpe.cortando(personagem) then
-		Rastro.cortar(punho, altura, 0, pesado, golpe.borda)
+		Rastro.cortar(punho, if golpe.borda < 0 then brilho.ponta else altura, 0, pesado, golpe.borda)
 	end
 end
 

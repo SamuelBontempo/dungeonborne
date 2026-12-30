@@ -158,9 +158,9 @@ function Ataques.acertar(jogador: Quem, personagem: Model, tocado: any, ponto: a
 	andamento.atingidos[alvo] = true
 	local vezes = 1 + ((golpe.cargaDano or 1) - 1) * andamento.carga
 	local arma = Itens.naMao(personagem, "Arma")
-	if not arma and golpe.bate then
+	if not arma and (golpe.bate or golpe.semArma) then
 		local escudo = Itens.naMao(personagem, "Escudo")
-		arma = escudo and escudo.escudo -- só com o escudo, a arma é ele
+		arma = escudo and escudo.escudo -- só com o escudo, a arma é ele, e o soco e o chute do combo vão juntos
 	end
 	vezes *= Status.dano(jogador, arma, golpe.pesado)
 	-- Uma casa decimal: arredondar para inteiro esconderia os pontos nos golpes leves
@@ -180,7 +180,7 @@ function Ataques.acertar(jogador: Quem, personagem: Model, tocado: any, ponto: a
 	if typeof(ponto) == "Vector3" and (ponto - onde).Magnitude < 6 then
 		onde = ponto
 	end
-	evento:FireAllClients("Acertou", personagem, alvo, onde, resultado, golpe.pesado == true, dano, golpe.repele ~= nil)
+	evento:FireAllClients("Acertou", personagem, alvo, onde, resultado, golpe.pesado == true, dano, golpe.repele ~= nil or golpe.forte == true)
 end
 
 -- O corpo saiu do resto do golpe antes da hora

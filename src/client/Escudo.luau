@@ -33,7 +33,7 @@ local SOBRA_ABERTO = 0.2 -- studs a mais nos golpes só da espada, em que o bra�
 local AFASTA = 0.3 -- studs que a mão o desencosta das costas antes de trazer
 local ACIMA_DO_CHAO = 0.05 -- studs, da ponta dele ao chão
 local TORCIDO = -29 -- giro do tronco em guarda; o que passa disso leva o escudo junto
-local CAMPOS = { "armXL", "armYL", "armZL", "puxaL", "elbowL", "cotL", "escudoX", "escudoY", "escudoZ" }
+local CAMPOS = { "armXL", "armYL", "armZL", "puxaL", "elbowL", "cotL", "escudoX", "escudoY", "escudoZ", "escudoP" }
 local DO_BRACO = { "armXL", "armYL", "armZL", "puxaL", "elbowL", "cotL" }
 
 type Pose = { [string]: number }
@@ -59,6 +59,7 @@ type Estado = {
 	abre: number, -- a ponta batendo atrás na corrida
 	altura: number, -- da origem dele até a ponta de baixo
 	mira: CFrame, -- para onde o escudo olha, no espaço do personagem
+	desliza: number, -- studs que ele corre na mão para o lado da ponta: segurado pelo topo, como uma lâmina
 }
 
 local estados: { [Model]: Estado } = setmetatable({}, { __mode = "k" }) :: any
@@ -118,7 +119,7 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 		estado = {
 			saque = if Saque.sacada(personagem) then 1 else 0, cansaco = 0, golpeia = 0, proprio = 0, soco = 0,
 			aberto = 0, fora = 0, rolando = 0, grosso = 0, fundo = 0.6, medidoEm = 0,
-			alvo = table.clone(Poses.GUARDA), alvoAntes = table.clone(Poses.GUARDA), dtAlvo = 1 / 60, abre = 0, altura = 0, mira = CFrame.identity,
+			alvo = table.clone(Poses.GUARDA), alvoAntes = table.clone(Poses.GUARDA), dtAlvo = 1 / 60, abre = 0, altura = 0, mira = CFrame.identity, desliza = 0,
 		} :: Estado
 		estados[personagem] = estado
 	end
@@ -230,6 +231,7 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 	local x, y, z = lerp(Poses.PEGAR.escudoX, alvo.escudoX, traz), lerp(Poses.PEGAR.escudoY, alvo.escudoY, traz), lerp(Poses.PEGAR.escudoZ, alvo.escudoZ, traz)
 	x -= GROSSO_X * estado.grosso * traz
 	y -= GROSSO_Y * estado.grosso * traz
+	estado.desliza = alvo.escudoP * traz
 	estado.mira = CFrame.fromEulerAnglesYXZ(math.rad(x), math.rad(y), math.rad(z))
 end
 
@@ -254,6 +256,7 @@ function Escudo.posicionar(personagem: Model, braco: CFrame, tronco: CFrame, cha
 	end
 	local daMao = braco.Rotation:Inverse() * estado.mira
 	local noBraco = braco * Porte.noBraco(daMao:Lerp(Porte.DESCANSO, estado.cansaco), GROSSO_SOBRA * estado.grosso + SOBRA_ABERTO * (1 + estado.grosso) * estado.golpeia)
+		* CFrame.new(0, -estado.desliza, 0)
 	if chao then
 		-- Com o corpo muito baixo a ponta bateria no chão: ele sobe no braço
 		local falta = chao + ACIMA_DO_CHAO - (noBraco * Vector3.new(0, -estado.altura, 0)).Y
