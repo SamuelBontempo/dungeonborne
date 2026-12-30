@@ -10,10 +10,14 @@ export type Etapa = {
 	fica: number?, -- segundos parado (antes do ajuste)
 	faz: string?, -- gesto enquanto está parado (ver Gestos)
 	olha: { number }?, -- ponto { x, z } para onde vira parado
+	pega: string?, larga: string?, -- parado: item que tira do lugar ou deixa num lugar (o mesmo item, sempre à vista)
+	onde: { number }?, -- lugar em que ele larga: { x, y, z, graus }
 }
+export type Carga = { nome: string, de: CFrame?, para: CFrame? } -- "de" vazio: já vem no colo; "para" vazio: fica no colo
 type Trecho = {
 	de: number, dura: number,
 	pontos: { Vector3 }?, marcos: { number }, comprimento: number, vel: number,
+	carga: Carga?, lugares: { [string]: CFrame }, -- o que tem nas mãos e onde estão os outros itens
 	lugar: Vector3, faz: string?, com: string?, comDepois: string?, chega: number, olha: number, sai: number, -- ângulos
 }
 export type Rota = { trechos: { Trecho }, volta: number }
@@ -22,6 +26,7 @@ export type Instante = {
 	vel: number, cruzeiro: number, passo: number, -- studs por segundo, a velocidade cheia do trecho (0 parado) e studs andados
 	com: string?, dura: number, -- gesto da viagem (parado: da que acabou e, da metade em diante, da próxima) e duração
 	faz: string?, tempo: number, peso: number, -- gesto, há quanto tempo e quanto dele aparece
+	carga: Carga?, lugares: { [string]: CFrame },
 }
 
 local Roteiro = {}
@@ -72,6 +77,7 @@ function Roteiro.novo(comeco: { number }, etapas: { Etapa }, volta: number?): Ro
 		local trecho: Trecho = {
 			de = 0, dura = etapa.fica or 0, pontos = nil, marcos = {}, comprimento = 0, vel = etapa.vel or 5,
 			lugar = lugar, faz = etapa.faz, com = etapa.com, chega = 0, olha = 0, sai = 0,
+			carga = nil, lugares = {},
 		}
 		if etapa.vai then
 			local pontos, marcos = { lugar }, { 0 }
@@ -92,6 +98,29 @@ function Roteiro.novo(comeco: { number }, etapas: { Etapa }, volta: number?): Ro
 	local fim = lugar - Vector3.new(comeco[1], 0, comeco[2])
 	assert(fim.Magnitude < 0.01, "o roteiro precisa terminar onde começa")
 	assert(total - andando > parado * 0.3 and parado > 0, "não sobra tempo para as paradas")
+
+	-- Onde está cada coisa que ele muda de lugar. A primeira volta só serve para saber como a segunda começa
+	local lugares: { [string]: CFrame } = {}
+	for _ = 1, 2 do
+		local nasMaos: string? = nil
+		for i, trecho in trechos do
+			local etapa = etapas[i]
+			if etapa.pega then
+				nasMaos = etapa.pega
+				trecho.carga = { nome = etapa.pega, de = lugares[etapa.pega], para = nil }
+				lugares[etapa.pega] = nil
+			elseif etapa.larga then
+				local o = etapa.onde :: { number }
+				local lugar = CFrame.new(o[1], o[2], o[3]) * CFrame.Angles(0, math.rad(o[4]), 0)
+				trecho.carga = { nome = etapa.larga, de = nil, para = lugar }
+				lugares[etapa.larga] = lugar
+				nasMaos = nil
+			else
+				trecho.carga = if nasMaos then { nome = nasMaos, de = nil, para = nil } else nil
+			end
+			trecho.lugares = table.clone(lugares)
+		end
+	end
 
 	local quando = 0
 	for i, trecho in trechos do
@@ -136,6 +165,7 @@ function Roteiro.em(rota: Rota, tempo: number): Instante
 		return {
 			lugar = ponto(trecho, s - folga):Lerp(ponto(trecho, s + folga), 0.5), angulo = rumo(trecho, s),
 			vel = agora, cruzeiro = vel, passo = s, com = trecho.com, dura = trecho.dura, faz = nil, tempo = 0, peso = 0,
+			carga = trecho.carga, lugares = trecho.lugares,
 		}
 	end
 	local vira = trecho.chega ~= trecho.olha
@@ -163,6 +193,7 @@ function Roteiro.em(rota: Rota, tempo: number): Instante
 		lugar = trecho.lugar, angulo = angulo, vel = vel, cruzeiro = 0, passo = passo,
 		com = if t < trecho.dura / 2 then trecho.com else trecho.comDepois, dura = trecho.dura,
 		faz = trecho.faz, tempo = if #rota.trechos > 1 then t else tempo, peso = peso,
+		carga = trecho.carga, lugares = trecho.lugares,
 	}
 end
 

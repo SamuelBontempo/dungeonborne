@@ -50,6 +50,36 @@ local function crianca(nome: string, visual: { [string]: string }, escala: numbe
 	}
 end
 
+-- Os estrados do moinho (ver moinho, em mapa/construcoes.py): meio de cada saco, com dois lugares em cada estrado
+local SACOS_X, SACOS_Z, SACO_Y = { 107.5, 128.5 }, { -122.5, -120.5 }, 9.1
+local PERTO_SACO = 1.8 -- studs dele até o meio do saco
+
+local function levaETraz(): { any }
+	local roteiro = {}
+	for ida = 1, 2 do
+		local de, para = ida, 3 - ida
+		local lado = if ida == 1 then 1 else -1 -- para onde ele anda carregado: 1 = leste
+		local xDe, xPara = SACOS_X[de] + PERTO_SACO * lado, SACOS_X[para] - PERTO_SACO * lado
+		for n, z in SACOS_Z do
+			local saco = "Saco" .. n
+			local torto = ({ 5, -4 })[n] * lado
+			local meio = -120.4
+			table.insert(roteiro, { fica = 5.4, faz = "pegarSaco", pega = saco, olha = { SACOS_X[de], z } })
+			table.insert(roteiro, { vai = { { xDe + 2.4 * lado, meio }, { xPara - 2.4 * lado, meio }, { xPara, z } }, vel = 3.6, com = "comSaco" })
+			table.insert(roteiro, { fica = 5.4, faz = "largarSaco", larga = saco, olha = { SACOS_X[para], z }, onde = { SACOS_X[para], SACO_Y, z, 90 + torto } })
+			if n < #SACOS_Z then
+				table.insert(roteiro, { vai = { { xPara - 2.4 * lado, meio }, { xDe + 2.4 * lado, meio }, { xDe, SACOS_Z[n + 1] } }, vel = 4.4 })
+			else
+				-- Acabou esta leva: respira e recomeça do primeiro
+				table.insert(roteiro, { vai = { { xPara - 1.6 * lado, -120.4 } }, vel = 3 })
+				table.insert(roteiro, { fica = 11, faz = "enxugar", olha = { 118, -100 } })
+				table.insert(roteiro, { vai = { { xPara, SACOS_Z[1] } }, vel = 3 })
+			end
+		end
+	end
+	return roteiro
+end
+
 local GENTE: { Morador } = {
 	{
 		nome = "Ferreiro", escala = 1.07,
@@ -127,9 +157,9 @@ local GENTE: { Morador } = {
 		comeca = { 0, -21.6 }, volta = 60, sempre = "comBalde",
 		roteiro = {
 			{ fica = 14, faz = "encher", olha = { 0, -27 } },
-			{ vai = { { 8, -17 }, { 10, -10 }, { 14.2, -3 }, { 14.2, 16 }, { 24, 22.3 }, { 34.5, 21.5 }, { 38.5, 15.2 }, { 46.5, 15 } }, vel = 4.4 },
-			{ fica = 16, olha = { 52, 15 } },
-			{ vai = { { 38.5, 14.8 }, { 34.5, 21.5 }, { 24, 22.3 }, { 14.2, 16 }, { 14.2, -3 }, { 7, -15.5 }, { 0, -21.6 } }, vel = 4.8 },
+			{ vai = { { 8, -17 }, { 10, -10 }, { 14.2, -3 }, { 14.2, 16 }, { 24, 22.3 }, { 34.5, 21.5 }, { 37.5, 16.5 }, { 39.4, 15 } }, vel = 4.4 },
+			{ fica = 16, faz = "folego", olha = { 52, 15 } },
+			{ vai = { { 37.5, 16.5 }, { 34.5, 21.5 }, { 24, 22.3 }, { 14.2, 16 }, { 14.2, -3 }, { 7, -15.5 }, { 0, -21.6 } }, vel = 4.8 },
 		},
 		itens = { "Balde" },
 	},
@@ -201,17 +231,12 @@ local GENTE: { Morador } = {
 		itens = { "Forcado", "Feno" },
 	},
 	{
-		-- Leva farinha de dentro do moinho para a pilha de fora: as paradas são medidas nos sacos que já estão no mapa
+		-- Muda os dois sacos de um estrado para o outro, na frente do moinho, e depois traz de volta
 		nome = "Moleiro",
 		visual = { Hair = "None", Face = "Goatee", HairColor = "Prata", Skin = "Porcelana", Shirt = "PeasantTunic", Pants = "BrownTrousers", Boots = "ClothBoots", Belt = "RopeBelt" },
-		comeca = { 116.16, -127.2 }, volta = 40, chao = 8.5,
-		roteiro = {
-			{ fica = 10, faz = "pegarSaco", olha = { 114.489, -127.725 } },
-			{ vai = { { 118.6, -126 }, { 119.9, -121.4 }, { 119, -118.2 }, { 115.09, -119.03 } }, vel = 3.4, com = "comSaco" },
-			{ fica = 10, faz = "largarSaco", olha = { 113.544, -119.841 } },
-			{ vai = { { 119, -118.2 }, { 119.9, -121.4 }, { 118.6, -126 }, { 116.16, -127.2 } }, vel = 4 },
-		},
-		itens = { "Saco" },
+		comeca = { SACOS_X[1] + PERTO_SACO, SACOS_Z[1] }, volta = 120, chao = 8,
+		roteiro = levaETraz(),
+		itens = { "Saco1", "Saco2" },
 	},
 	{
 		nome = "Velho",
