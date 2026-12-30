@@ -18,8 +18,8 @@ Qualidade.GRAUS = table.freeze({
 	{ minimo = 80, chance = 10, nome = "Ótimo", cor = Color3.fromHex("8FCB6B") },
 	{ minimo = 65, chance = 20, nome = "Bom", cor = Color3.fromHex("A9BE8C") },
 	{ minimo = 40, chance = 35, nome = "Regular", cor = Color3.fromHex("B9B09C") },
-	{ minimo = 20, chance = 20, nome = "Ruim", cor = Color3.fromHex("A08268") },
-	{ minimo = 0, chance = 10, nome = "Péssimo", cor = Color3.fromHex("86685C") },
+	{ minimo = 20, chance = 20, nome = "Ruim", cor = Color3.fromHex("C29A78") },
+	{ minimo = 0, chance = 10, nome = "Péssimo", cor = Color3.fromHex("B5806E") },
 }) :: { Grau }
 
 -- Quanto um item de 100% ganha sobre o neutro; o de 0% perde o mesmo tanto
