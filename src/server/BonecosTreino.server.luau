@@ -1,5 +1,5 @@
 --!strict
--- BonecosTreino: dois bonecos perto do spawn para testar a espada. Um só apanha; o outro fica de
+-- BonecosTreino: dois bonecos no campo de treino da vila, para testar a espada. Um só apanha; o outro fica de
 -- escudo erguido, e só o golpe pesado abre a defesa dele. A vida volta sozinha.
 -- Para tirar os bonecos do jogo, basta apagar este arquivo.
 
@@ -9,8 +9,8 @@ local VIDA = 160
 local DESCANSO = 3 -- segundos sem apanhar até a vida voltar
 local ESCUDO_CAIDO = 3 -- segundos de defesa aberta depois do golpe pesado
 local LUGARES = { -- em relação ao SpawnLocation
-	{ nome = "Boneco de treino", lugar = Vector3.new(-6, 0, -20), escudo = false },
-	{ nome = "Boneco com escudo", lugar = Vector3.new(6, 0, -20), escudo = true },
+	{ nome = "Boneco de treino", lugar = Vector3.new(-104, 0, 45), escudo = false },
+	{ nome = "Boneco com escudo", lugar = Vector3.new(-104, 0, 58), escudo = true },
 }
 
 local MADEIRA = Color3.fromHex("6B4A2F")

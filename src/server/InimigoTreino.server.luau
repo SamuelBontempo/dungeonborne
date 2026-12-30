@@ -1,5 +1,5 @@
 --!strict
--- InimigoTreino: um espadachim perto do spawn, para testar a luta de espada sem outro jogador. Fica parado até
+-- InimigoTreino: um espadachim no campo de treino da vila, para testar a luta de espada sem outro jogador. Fica parado até
 -- alguém chegar perto, luta (Inimigo) e, derrotado, volta depois de alguns segundos.
 -- Para tirar o inimigo do jogo, basta apagar este arquivo.
 
@@ -22,7 +22,7 @@ local NOME = "Espadachim"
 local VIDA, SP = 100, 100 -- como um jogador novo
 local EXP = 50 -- para quem o derrotou
 local ARMA = "EspadaMedieval"
-local LUGAR = Vector3.new(0, 0, -52) -- em relação ao SpawnLocation, depois dos bonecos de treino
+local LUGAR = Vector3.new(-133, 0, 51) -- em relação ao SpawnLocation, depois dos bonecos de treino
 local CAIDO, VOLTA = 4, 2 -- segundos com o corpo no chão e até o próximo aparecer
 local VISUAL = {
 	Hair = "HighPonytailBlack", HairColor = "Original", Face = "Serious", Skin = "Mel",
