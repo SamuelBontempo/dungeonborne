@@ -43,18 +43,19 @@ local APOIO = Vector3.new(0, 0.05, 0) -- onde ele se prende no antebraço
 local FOLGA = 0.3 -- da pele às costas do escudo: cabe a manopla e a ombreira
 
 -- Lugar do escudo no espaço do antebraço esquerdo, olhando para "direcao". Ele encosta no lado de fora do braço
--- qualquer que seja a direção, então nunca o atravessa
-function Porte.noBraco(direcao: CFrame): CFrame
+-- qualquer que seja a direção, então nunca o atravessa. "sobra" = quanto a armadura do braço pede a mais
+function Porte.noBraco(direcao: CFrame, sobra: number?): CFrame
 	local giro = direcao.Rotation
 	local frente = giro.LookVector
 	local fora = 0.5 * (math.abs(frente.X) + math.abs(frente.Z)) + 0.55 * math.max(-frente.Y, 0)
-	return CFrame.new(APOIO + frente * (fora + FOLGA)) * giro
+	return CFrame.new(APOIO + frente * (fora + FOLGA + (sobra or 0))) * giro
 end
 
 -- Escudo pendurado nas costas, atravessado: a ponta para baixo e para a direita, longe da bainha
 local TOMBA = 18 -- graus
 local ALTURA_COSTAS = -0.3 -- baixo o bastante para a cabeça virar sem bater nele
 local CURVA = 0.24 -- as bordas do escudo são curvas para o lado do corpo: sem isto entrariam nele
+local ATRAS_DO_BRACO = 0.29 -- studs: o cotovelo dobrado fica um pouco atrás do braço
 local RENTE, FUNDO = 0.5, 1.2 -- studs do centro do tronco às costas dele: sem nada, e o máximo que se conta
 
 -- "fundo" = até onde vão as costas (Porte.fundoCostas). "abre" = graus que a ponta se afasta do corpo
@@ -66,9 +67,24 @@ function Porte.nasCostas(fundo: number, abre: number?): CFrame
 	return alca * CFrame.Angles(math.rad(-(abre or 0)), 0, 0) * CFrame.new(0, ALTURA_COSTAS - 0.8, 0) * giro
 end
 
--- Quanto capa, cabelo e armadura passam das costas do tronco, onde o escudo vai encostar
+-- Meia grossura do braço esquerdo vestido: 0.5 é a pele, uma ombreira pesada chega a 0.77
+function Porte.grossuraBraco(personagem: Model): number
+	local grossura = 0.5
+	local braco = personagem:FindFirstChild("Left Arm")
+	for _, solda in personagem:GetDescendants() do
+		if solda:IsA("Weld") and solda.Part1 and solda.Part0 == braco and solda.Part1.Transparency < 1 then
+			local cf, meio = solda.C0 * solda.C1:Inverse(), solda.Part1.Size / 2
+			grossura = math.max(grossura, cf.Position.Z + math.abs(cf.UpVector.Z) * meio.Y
+				+ math.abs(cf.RightVector.Z) * meio.X + math.abs(cf.LookVector.Z) * meio.Z)
+		end
+	end
+	return grossura
+end
+
+-- Quanto capa, cabelo e armadura passam das costas do tronco, onde o escudo vai encostar. Os braços contam: ele é
+-- mais largo que o tronco, e as quinas entrariam na manga da armadura
 function Porte.fundoCostas(personagem: Model): number
-	local fundo = RENTE
+	local fundo = math.max(RENTE, Porte.grossuraBraco(personagem) + ATRAS_DO_BRACO)
 	local tronco, cabeca = personagem:FindFirstChild("Torso"), personagem:FindFirstChild("Head")
 	for _, solda in personagem:GetDescendants() do
 		if solda:IsA("Weld") and solda.Part1 and (solda.Part0 == tronco or solda.Part0 == cabeca) then
