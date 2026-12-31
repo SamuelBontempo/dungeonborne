@@ -154,12 +154,12 @@ end
 
 -- De uma vez só: labaredas, a fumaça que sobe, a poeira rente ao chão e as brasas que ficam no ar
 local function particulasDaExplosao(foco: BasePart, raio: number, chao: number?, p: number, n: (number, number) -> number)
-	chamas(foco, raio * (0.32 + 0.2 * p), NumberRange.new(0.3, 0.6 + 0.4 * p), NumberRange.new(raio * 0.8, raio * (2 + 1.4 * p))):Emit(n(10, 26))
+	chamas(foco, raio * (0.4 + 0.3 * p), NumberRange.new(0.35, 0.7 + 0.5 * p), NumberRange.new(raio * 0.8, raio * (2 + 1.4 * p))):Emit(n(14, 44))
 	brasas(foco, NumberRange.new(1, 1.6 + 1.6 * p), NumberRange.new(raio * 0.5, raio * (1.8 + p))):Emit(n(12, 60))
-	local sobe = fumaca(foco, raio * (0.4 + 0.25 * p), NumberRange.new(1.2, 1.8 + 1.5 * p), NumberRange.new(raio * 0.2, raio * (0.9 + 0.5 * p)), 0.35 + 0.3 * p)
+	local sobe = fumaca(foco, raio * (0.4 + 0.4 * p), NumberRange.new(1.4, 1.9 + 2 * p), NumberRange.new(raio * 0.2, raio * (0.9 + 0.5 * p)), 0.4 + 0.45 * p)
 	task.delay(0.12, function()
 		if sobe.Parent then
-			sobe:Emit(n(5, 15))
+			sobe:Emit(n(7, 27))
 		end
 	end)
 	if chao then
@@ -168,12 +168,12 @@ local function particulasDaExplosao(foco: BasePart, raio: number, chao: number?,
 			local lado = Instance.new("Attachment")
 			lado.CFrame = foco.CFrame:ToObjectSpace(CFrame.new(foco.Position.X, chao + 0.5, foco.Position.Z)) * CFrame.Angles(0, i / 8 * TAU, 0)
 			lado.Parent = foco
-			local poeira = fumaca(lado, raio * 0.3, NumberRange.new(0.6, 1.1 + 0.5 * p), NumberRange.new(raio * 2.2, raio * 3.2), 0.2 + 0.2 * p)
+			local poeira = fumaca(lado, raio * 0.3, NumberRange.new(0.6, 1.1 + 0.5 * p), NumberRange.new(raio * 2.2, raio * 3.2), 0.3 + 0.35 * p)
 			poeira.EmissionDirection = Enum.NormalId.Front
 			poeira.SpreadAngle = Vector2.new(6, 24)
 			poeira.Acceleration = Vector3.new(0, 1, 0)
 			poeira.Color = ColorSequence.new(POEIRA)
-			poeira:Emit(math.ceil(n(1, 2)))
+			poeira:Emit(math.ceil(n(2, 3)))
 		end
 	end
 end
@@ -255,7 +255,7 @@ local function andarBola(self: any, dt: number): boolean
 			local foge = if rapidez > 1 then Vector3.new(fora.X, fora.Z, idade * lado * 4.2) else Vector3.new(fora.X, (idade * 2.3 - 0.45) * lado, fora.Z)
 			parte.Size = Vector3.one * math.max(lado * 1.05 * (1 - idade), 0.02)
 			parte.CFrame = reto * CFrame.new(foge) * CFrame.Angles(giro + t * 3, t * 2, 0)
-			parte.Color = corDoFogo(math.min(0.2 + self.frio + idade * 0.7, 1))
+			parte.Color = corDoFogo(math.min(0.28 + self.frio + idade * 0.7, 1))
 		end
 		-- Fagulhas: enquanto ela se forma vêm de longe para dentro; depois escapam para cima
 		for i, parte in self.fagulhas do
@@ -322,7 +322,7 @@ function Fogo.bola(pai: Instance, poder: number): any
 	local self = setmetatable({
 		pai = pai, tempo = math.random() * 10, vida = 1, forma = 0, rastro = {}, chamas = {}, fagulhas = {},
 		poder = p, frio = frio, raio = entre(RAIO, p), brilho = entre(BRILHO, p), vidaRastro = entre(VIDA_RASTRO, p),
-		miolo = cubo(pai, corDoFogo(frio)), meio = cubo(pai, corDoFogo(0.22 + frio)), halo = cubo(pai, corDoFogo(0.5 + frio)),
+		miolo = cubo(pai, corDoFogo(frio)), meio = cubo(pai, corDoFogo(0.34 + frio)), halo = cubo(pai, corDoFogo(0.5 + frio)),
 		entreRastros = ENTRE_RASTROS / (QUANTOS[Ajustes.valor("Particulas")] or 1),
 	}, Bola) :: any
 	-- Uma dentro da outra: as de fora deixam ver o miolo
@@ -407,7 +407,7 @@ function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number
 				para = Vector3.new(para.X, -para.Y * 0.6, para.Z)
 			end
 			local solta = math.random()
-			local longe, lado = tamanho * (0.16 + 0.6 * solta), tamanho * (0.36 - 0.2 * solta) * (0.75 + 0.5 * math.random())
+			local longe, lado = tamanho * (0.16 + 0.6 * solta), tamanho * (0.3 - 0.17 * solta) * (0.75 + 0.5 * math.random())
 			local fria = 0.34 * solta - 0.06 + 0.14 * math.random() -- o miolo fica claro, e as pontas já saem vermelhas
 			local giro, sobe = sorteio() * 3.4, tamanho * (0.1 + math.random() * (0.2 + 0.25 * p))
 			por(cubo(pai, OURO), atraso + math.random() * 0.05, dura * (0.6 + math.random() * 0.55), function(parte, k)
@@ -431,7 +431,7 @@ function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number
 		end)
 	end
 
-	estouro(ponto, raio * (0.85 + 0.15 * p), n(14, 18), 0, 0.6 + 0.4 * p)
+	estouro(ponto, raio * (0.85 + 0.15 * p), n(16, 26), 0, 0.6 + 0.4 * p)
 	-- Em cadeia: outros estouros menores em volta, um depois do outro
 	for i = 1, math.floor(p * 5) do
 		local giro = i * 2.4 + math.random()
@@ -446,7 +446,7 @@ function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number
 	end
 
 	-- Coluna: o fogo sobe, abre no alto e vira fumaça
-	local altura = raio * (0.35 + 0.85 * p)
+	local altura = raio * (0.4 + 1.1 * p)
 	for i = 1, n(3, 17) do
 		local solta, giro = math.random(), i * 2.4
 		local lado = raio * (0.13 + 0.12 * math.random()) * (0.8 + 0.3 * p)
@@ -488,25 +488,25 @@ function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number
 				parte.Size = Vector3.new(math.max(lado * 1.25, 0.02), math.max(alto * some * (0.4 + math.sin(math.min(k * 2, 1) * math.pi) * 0.9), 0.02), math.max(lado, 0.02))
 				local ali = embaixo + para * raio * (0.12 + 0.88 * foi)
 				parte.CFrame = CFrame.lookAlong(ali + Vector3.yAxis * parte.Size.Y / 2, para)
-				pintar(parte, 0.08 + fria + k * (0.9 - fria))
+				parte.Color = cor(0.08 + fria + k * (0.8 - fria))
 				parte.Transparency = 0
 			end)
 		end
 
-		-- Chão queimado
+		-- Chão queimado: grossa, para passar por cima da terra e das lajes, que são só enfeite e não entram no "chao"
 		local marca = cubo(pai, QUEIMADO, Enum.Material.Slate) -- fosco: liso ele espelharia o céu
 		marca.Shape = Enum.PartType.Cylinder
 		por(marca, 0.05, 3 + 3 * p, function(parte, k)
 			local lado = raio * (1 + 0.45 * p) * math.min(k / 0.03, 1)
-			parte.Size = Vector3.new(0.04, lado, lado)
-			parte.CFrame = CFrame.new(embaixo + Vector3.yAxis * 0.03) * CFrame.Angles(0, 0, math.pi / 2)
+			parte.Size = Vector3.new(0.2, lado, lado)
+			parte.CFrame = CFrame.new(embaixo + Vector3.yAxis * 0.1) * CFrame.Angles(0, 0, math.pi / 2)
 			parte.Transparency = 0.5 - 0.2 * p + (0.5 + 0.2 * p) * math.clamp((k - 0.5) / 0.5, 0, 1)
 		end)
 		-- Rachaduras acesas, em dois trechos quebrados, que esfriam devagar
 		local rachas = if p > 0.12 then n(2, 9) else 0
 		for i = 1, rachas do
 			local giro = i / rachas * TAU + math.random() * 0.4
-			local de, fina = embaixo + Vector3.yAxis * 0.06, 0.1 + 0.16 * p * (0.5 + math.random() * 0.5)
+			local de, fina = embaixo + Vector3.yAxis * 0.21, 0.1 + 0.16 * p * (0.5 + math.random() * 0.5)
 			local esfria = 1.6 + 2.4 * p * (0.6 + 0.4 * math.random())
 			for trecho = 1, 2 do
 				local para = Vector3.new(math.cos(giro), 0, math.sin(giro))
@@ -605,7 +605,7 @@ function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number
 		-- A luz que faz as sombras correrem pelo chão e pelas casas
 		luz = luzEm(foco, 0, math.min(raio * (3 + 2.5 * p), 60), Ajustes.ligado("LuzAvancada"))
 		particulasDaExplosao(foco, raio, chao, p, n)
-		dura = math.max(dura, 3.4) -- as partículas somem junto com o foco
+		dura = math.max(dura, 2.2 + 2 * p) -- as partículas somem junto com o foco
 	end
 
 	local t = 0
@@ -614,7 +614,7 @@ function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number
 		if luz then
 			respira += (0.75 + 0.5 * math.random() - respira) * math.min(dt * 14, 1)
 			local chamas = math.clamp(1 - t / (1.4 + 1.6 * p), 0, 1)
-			luz.Brightness = (9 + 26 * p) * math.exp(-t * (7 - 2.5 * p)) + (1.2 + 3.4 * p) * chamas * respira
+			luz.Brightness = (2.5 + 4 * p) * math.exp(-t * (7 - 2.5 * p)) + (0.4 + 0.8 * p) * chamas * respira
 			luz.Color = BRANCO:Lerp(LUZ, math.min(t / 0.25, 1))
 			if chamas <= 0 then
 				luz.Enabled = false
