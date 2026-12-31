@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Iluminacao = require(ReplicatedStorage:WaitForChild("Iluminacao")) :: any
 local Magias = require(ReplicatedStorage:WaitForChild("Magias")) :: any
 local Conjuro = require(script.Parent:WaitForChild("Conjuro")) :: any
 local Fogo = require(script.Parent:WaitForChild("Fogo")) :: any
@@ -27,7 +28,7 @@ local MEMORIA = 0.4 -- segundos: apertar um pouco antes da hora ainda conta
 local FREIO = 9 -- quem vinha correndo freia e planta os pés
 local GROSSURA = 0.45 -- raio da bola para bater nas coisas
 local PRIORIDADE, RAPIDEZ_GIRO = 3, 18
-local TREMOR_ATE = 60 -- studs: explosão além disso não mexe a câmera
+local TREMOR_ATE = 75 -- studs: explosão além disso não mexe a câmera nem clareia a tela
 
 local jogador = Players.LocalPlayer
 local evento = ReplicatedStorage:WaitForChild("MagiaEvent") :: RemoteEvent
@@ -87,12 +88,17 @@ end
 
 local function explodir(voo: Voo, ponto: Vector3)
 	voo.bola:sumir()
-	local chao = procurar(ponto + Vector3.yAxis * 0.5, Vector3.yAxis * -4.5, 0, { voo.personagem })
-	Fogo.explodir(workspace, ponto, voo.magia.raio, chao and not dono(chao.Instance) and chao.Position.Y or nil)
+	local quem = Magias.dono(voo.personagem)
+	local poder, tamanho = Magias.poder(quem), Magias.raio(quem, voo.magia)
+	local toque = procurar(ponto + Vector3.yAxis * 0.5, Vector3.yAxis * -(tamanho * 0.6), 0, { voo.personagem })
+	local chao = if toque and not dono(toque.Instance) then toque else nil
+	Fogo.explodir(workspace, ponto, tamanho, chao and chao.Position.Y, poder, chao and chao.Instance)
 	Sons.tocar("FogoExplode", ponto)
 	local longe = (workspace.CurrentCamera.CFrame.Position - ponto).Magnitude
 	if longe < TREMOR_ATE then
-		Impactos.tremer(ponto, 1 - longe / TREMOR_ATE)
+		local perto = 1 - longe / TREMOR_ATE
+		Impactos.tremer(ponto, perto * (0.6 + 1.1 * poder))
+		Iluminacao.clarao(perto * (0.3 + 0.7 * poder))
 	end
 end
 
@@ -299,7 +305,7 @@ evento.OnClientEvent:Connect(function(acao: string, personagem: Model?, a: any, 
 	elseif acao == "Lancou" then
 		local magia = Magias.obter(a)
 		if magia then
-			lancar(magia, personagem, b, Conjuro.largar(personagem) or Fogo.bola(workspace), c, d, false)
+			lancar(magia, personagem, b, Conjuro.largar(personagem) or Fogo.bola(workspace, Magias.poder(Magias.dono(personagem))), c, d, false)
 		end
 	elseif acao == "Estourou" then
 		for i, voo in voos do

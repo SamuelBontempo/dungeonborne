@@ -102,7 +102,7 @@ local function mostrarFicha()
 		{ "Dano na beirada", tostring(math.round(cheio * magia.borda)) },
 		{ "Escala com", table.concat(notas, ", ") },
 		{ "Alcance", `{numero(magia.alcance)} studs` },
-		{ "Raio da explosão", `{numero(magia.raio)} studs` },
+		{ "Raio da explosão", `{numero(Magias.raio(jogador, magia))} studs` },
 		{ "Custo de mana", numero(magia.mana) },
 		{ "Recarga", `{numero(magia.recarga)} s` },
 		{ "Preparo", `{string.gsub(tostring(magia.formar), "%.", ",")} s` },

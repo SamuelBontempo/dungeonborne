@@ -4,6 +4,8 @@
 -- voa e explode, o visual dela no cliente e a regra no MagiaService. Tempos em segundos, distâncias em studs.
 -- Por enquanto todo jogador tem todas (pedido do Samuel, para testar).
 
+local Players = game:GetService("Players")
+
 local Status = require(script.Parent:WaitForChild("Status")) :: any
 
 export type Magia = {
@@ -14,7 +16,8 @@ export type Magia = {
 	uso: string,
 	dano: number, -- no centro da explosão, sem nenhum bônus
 	borda: number, -- parte do dano que chega à beira da explosão
-	raio: number, -- da explosão
+	raio: number, -- da explosão, com a Inteligência no começo
+	raioCresce: number, -- parte do raio que a Inteligência toda acrescenta: pouco, de propósito (pedido do Samuel)
 	alcance: number,
 	velocidade: number, -- da bola no ar
 	mana: number,
@@ -38,7 +41,7 @@ Magias.LISTA = {
 		id = "BolaDeFogo", nome = "Bola de Fogo", tipo = "Magia de fogo",
 		descricao = "Fogo recolhido na palma da mão e arremessado. Explode no que encontrar e queima tudo em volta.",
 		uso = "Segure para mirar, solte para lançar",
-		dano = 22, borda = 0.5, raio = 7, alcance = 60, velocidade = 80, mana = 15, recarga = 4, formar = 0.45,
+		dano = 22, borda = 0.5, raio = 8.5, raioCresce = 0.2, alcance = 60, velocidade = 80, mana = 15, recarga = 4, formar = 0.45,
 		tranco = 0.6, repele = 16, escala = { INT = "A" },
 	},
 } :: { Magia }
@@ -57,13 +60,27 @@ function Magias.dano(quem: Instance?, magia: Magia): number
 	return magia.dano * Status.dano(quem, { escala = magia.escala }, false)
 end
 
--- Parte do dano que chega a quem está a esta distância do centro; 0 = fora da explosão
-function Magias.parte(magia: Magia, distancia: number): number
-	if distancia > magia.raio then
+-- Os atributos de um personagem estão no Player dele; os de um inimigo, no próprio Model
+function Magias.dono(personagem: Model): Instance
+	return Players:GetPlayerFromCharacter(personagem) or personagem
+end
+
+-- De 0 (Inteligência inicial) a 1 (no máximo): o peso da magia. Aumenta um pouco o raio e muda o visual inteiro (Fogo)
+function Magias.poder(quem: Instance?): number
+	return math.clamp((Status.valor(quem, "INT") - Status.BASE) / (Status.MAXIMO - Status.BASE), 0, 1)
+end
+
+function Magias.raio(quem: Instance?, magia: Magia): number
+	return magia.raio * (1 + magia.raioCresce * Magias.poder(quem))
+end
+
+-- Parte do dano que chega a quem está a esta distância do centro; 0 = fora da explosão. "raio" = o de quem lançou
+function Magias.parte(magia: Magia, distancia: number, raio: number): number
+	if distancia > raio then
 		return 0
 	end
-	local perto = magia.raio * 0.25 -- até aqui é acerto em cheio
-	return 1 - (1 - magia.borda) * math.clamp((distancia - perto) / (magia.raio - perto), 0, 1)
+	local perto = raio * 0.25 -- até aqui é acerto em cheio
+	return 1 - (1 - magia.borda) * math.clamp((distancia - perto) / (raio - perto), 0, 1)
 end
 
 -- Venha o que vier, só ids que existem, em casas de verdade e sem repetir

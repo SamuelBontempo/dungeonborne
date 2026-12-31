@@ -168,6 +168,40 @@ if RunService:IsClient() then
 	workspace:GetAttributeChangedSignal(Iluminacao.HORA):Connect(aplicar)
 end
 
+-- Um clarão na tela inteira, por cima do clima da cena e só por um instante (explosões). "forca" de 0 a 1; segue a opção
+-- "Brilho e raios de sol". Os efeitos dele ficam na câmera, para não se misturar com os da cena
+local claro: { cor: ColorCorrectionEffect, brilho: BloomEffect }? = nil
+local quantoClaro = 0
+
+function Iluminacao.clarao(forca: number)
+	if not opcoes.brilho or forca <= quantoClaro then
+		return
+	end
+	local parado = quantoClaro <= 0
+	quantoClaro = math.min(forca, 1)
+	if not claro then
+		claro = { cor = Instance.new("ColorCorrectionEffect"), brilho = Instance.new("BloomEffect") }
+	end
+	if not parado then
+		return
+	end
+	local cor, brilho = (claro :: any).cor, (claro :: any).brilho
+	local conexao: RBXScriptConnection
+	conexao = RunService.PreRender:Connect(function(dt)
+		local camera = workspace.CurrentCamera
+		cor.Parent, brilho.Parent = camera, camera
+		cor.Brightness, cor.Contrast = 0.1 * quantoClaro, 0.12 * quantoClaro
+		cor.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(255, 226, 190), quantoClaro)
+		brilho.Intensity, brilho.Size, brilho.Threshold = 0.9 * quantoClaro, 40, 1.3
+		quantoClaro *= math.exp(-6 * dt)
+		if quantoClaro < 0.02 then
+			quantoClaro = 0
+			cor.Parent, brilho.Parent = nil, nil
+			conexao:Disconnect()
+		end
+	end)
+end
+
 function Iluminacao.cena(nome: string)
 	cena = nome
 	aplicar()

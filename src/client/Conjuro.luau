@@ -71,7 +71,7 @@ function Conjuro.iniciar(personagem: Model, id: string)
 	end
 	local agora = os.clock()
 	estados[personagem] = {
-		magia = magia, fase = "segura", inicio = agora, desde = agora, pesoSaida = 1, bola = Fogo.bola(workspace), inclina = 0, chamaAte = 0,
+		magia = magia, fase = "segura", inicio = agora, desde = agora, pesoSaida = 1, bola = Fogo.bola(workspace, Magias.poder(Magias.dono(personagem))), inclina = 0, chamaAte = 0,
 	} :: Estado
 	local root = personagem:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
