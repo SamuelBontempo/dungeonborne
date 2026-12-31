@@ -16,7 +16,6 @@ local LARANJA, VERMELHO, BRASA = Color3.fromHex("F9630F"), Color3.fromHex("D23A0
 local FUMACA_CLARA, FUMACA_ESCURA = Color3.fromHex("5E5552"), Color3.fromHex("2B2524")
 local POEIRA = Color3.fromHex("8C7C69")
 local CASCA, TERRA = Color3.fromHex("8A3213"), Color3.fromHex("5E4E40")
-local QUEIMADO = Color3.fromHex("1B1614")
 local LUZ = Color3.fromHex("FF8A35")
 local QUANTOS = { Poucas = 0.55, Normais = 1, Muitas = 1.5 }
 
@@ -415,7 +414,7 @@ type Pedaco = { parte: BasePart, nasce: number, vida: number, mover: (parte: any
 
 -- "raio" é o alcance do dano: o anel no chão para exatamente nele. "chao" = altura do chão ali embaixo, ou nil se é longe.
 -- "poder" (0 a 1, de Magias.poder) é o peso dela: com pouco é um estouro ralo e avermelhado, com muito vem a cúpula de
--- choque, os estouros em cadeia, a coluna de fogo e o chão rachado.
+-- choque, os estouros em cadeia e a coluna de fogo.
 function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number?, poder: number)
 	local p = math.clamp(poder, 0, 1)
 	local noMundo = pai == workspace
@@ -536,36 +535,6 @@ function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number
 			end)
 		end
 
-		-- Chão queimado: grossa, para passar por cima da terra e das lajes, que são só enfeite e não entram no "chao"
-		local marca = cubo(pai, QUEIMADO, Enum.Material.Slate) -- fosco: liso ele espelharia o céu
-		marca.Shape = Enum.PartType.Cylinder
-		por(marca, 0.05, 3 + 3 * p, function(parte, k)
-			local lado = raio * (1 + 0.45 * p) * math.min(k / 0.03, 1)
-			parte.Size = Vector3.new(0.2, lado, lado)
-			parte.CFrame = CFrame.new(embaixo + Vector3.yAxis * 0.1) * CFrame.Angles(0, 0, math.pi / 2)
-			parte.Transparency = 0.5 - 0.2 * p + (0.5 + 0.2 * p) * math.clamp((k - 0.5) / 0.5, 0, 1)
-		end)
-		-- Rachaduras acesas, em dois trechos quebrados, que esfriam devagar
-		local rachas = if p > 0.12 then n(2, 9) else 0
-		for i = 1, rachas do
-			local giro = i / rachas * TAU + math.random() * 0.4
-			local de, fina = embaixo + Vector3.yAxis * 0.21, 0.1 + 0.16 * p * (0.5 + math.random() * 0.5)
-			local esfria = 1.6 + 2.4 * p * (0.6 + 0.4 * math.random())
-			for trecho = 1, 2 do
-				local para = Vector3.new(math.cos(giro), 0, math.sin(giro))
-				local comprido = raio * (0.2 + 0.2 * math.random()) * (0.7 + 0.4 * p)
-				local origem, larga = de, fina / trecho
-				por(cubo(pai, OURO), 0.03 * trecho, esfria, function(parte, k)
-					local cresce = math.min(k * esfria / 0.12, 1)
-					parte.Size = Vector3.new(math.max(larga * (1 - k * k), 0.02), 0.05, comprido * cresce)
-					parte.CFrame = CFrame.lookAlong(origem + para * comprido * cresce / 2, para)
-					parte.Color = cor(0.25 + 0.75 * k + 0.05 * math.sin(k * 40 + i))
-					parte.Transparency = math.clamp((k - 0.8) / 0.2, 0, 1)
-				end)
-				de += para * comprido * 0.98
-				giro += (if math.random() < 0.5 then -1 else 1) * (0.35 + math.random() * 0.4)
-			end
-		end
 		-- Chamas que demoram a apagar
 		for i = 1, n(3, 7) do
 			local giro, longe = i * 2.4 + math.random(), raio * (0.1 + 0.5 * math.random())
