@@ -29,7 +29,7 @@ local LIGACOES: { { any } } = { -- juntas do corpo, com o Torso na origem
 }
 -- Câmera de lado: de perto enquanto ele mira, e abre para a explosão
 local PERTO = { olha = Vector3.new(0, 0.1, -1.2), de = Vector3.new(-10.5, 2.4, -9.5) }
-local ABERTA = { olha = Vector3.new(0, -0.2, -11), de = Vector3.new(-30, 8, -9) }
+local ABERTA = { olha = Vector3.new(0, 1.6, -12), de = Vector3.new(-43, 10, -10) }
 
 local jogador = Players.LocalPlayer
 
@@ -40,8 +40,8 @@ type Preso = { parte: BasePart, em: BasePart, lugar: CFrame }
 
 local function chao(pai: Instance)
 	-- Lajes de pedra, de tons próximos, que somem no escuro do menu
-	for i = -2, 5 do
-		for j = -2, 2 do
+	for i = -3, 8 do
+		for j = -3, 4 do
 			local laje = Instance.new("Part")
 			laje.Anchored = true
 			laje.Size = Vector3.new(4.9, 0.6, 4.9)
