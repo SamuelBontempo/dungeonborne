@@ -741,7 +741,7 @@ local LISTA: { [string]: Item } = {
 		espaco = "MaoEsquerda",
 		modelo = "EscudoMadeira",
 		som = "madeira",
-		escudo = { segura = 0.83, vigor = 1.4, angulo = 80, dano = 0.9, escala = { STR = "D", DEX = "D" } },
+		escudo = { segura = 0.83, vigor = 0.82, angulo = 80, dano = 0.9, escala = { STR = "D", DEX = "D" } },
 		efeitos = { defesa = 0.01, volta = -0.05, dash = 0.05, velocidade = -0.01 },
 	},
 	-- Combina com a armadura do Cavaleiro Errante
@@ -753,7 +753,7 @@ local LISTA: { [string]: Item } = {
 		requer = { STR = 26 },
 		espaco = "MaoEsquerda",
 		modelo = "EscudoCavaleiro",
-		escudo = { segura = 0.9, vigor = 1.1, angulo = 85, dano = 1.13, escala = { STR = "B" } },
+		escudo = { segura = 0.9, vigor = 0.65, angulo = 85, dano = 1.13, escala = { STR = "B" } },
 		efeitos = { defesa = 0.03, volta = -0.1, dash = 0.1, velocidade = -0.03 },
 	},
 	-- Fecha o conjunto da Guarda Real: espada, armadura e escudo
@@ -765,7 +765,7 @@ local LISTA: { [string]: Item } = {
 		requer = { STR = 38 },
 		espaco = "MaoEsquerda",
 		modelo = "EscudoGuardaReal",
-		escudo = { segura = 0.95, vigor = 0.95, angulo = 90, dano = 1.24, escala = { STR = "B", DEX = "D" } },
+		escudo = { segura = 0.95, vigor = 0.56, angulo = 90, dano = 1.24, escala = { STR = "B", DEX = "D" } },
 		efeitos = { defesa = 0.02, volta = -0.14, dash = 0.14, velocidade = -0.05 },
 	},
 	ElmoFerro = {

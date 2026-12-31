@@ -22,7 +22,7 @@ Clique > `Teclas` > `Ataque.comecar` (`Golpe.iniciar`, SP no `Vigor`) > AtaqueEv
 ## Receitas
 - Golpe novo: entrada em `Golpes` + quadros no arquivo de poses do estilo (`PosesGolpe`, `PosesPunhos`, `PosesEscudo`, `PosesArco`). Só mexer no `Ataque` se um comando novo o escolhe. O som sai sozinho, menos estocada (`doVento` no Sons).
 - Fonte nova de dano: sempre `Combate.causarDano(alvo, dano, origem, pesado, tranco, atacante, repele)`; para dar EXP, também `Recompensas.acertou`.
-- Balancear: só `Golpes` (e `dano` do item). Depois, lutas simuladas (`articulacoes/duelo/` nos arquivos do projeto).
+- Balancear: só `Golpes` (e `dano` do item, que no arco também muda a flecha). Em 31/12/2026 o Samuel pediu dano corpo a corpo um pouco menor: tudo caiu uns 15%, e o combo de espada (36 no total) precisa de umas três voltas para matar 100 de vida. Depois, lutas simuladas (`articulacoes/duelo/` nos arquivos do projeto).
 
 ## Ataques
 - Clique esquerdo: combo `Leve1` a `Leve4` (eram 5; ideia de um comentário no DevLog, aprovada pelo Samuel): os cortes comuns de espada (diagonal, diagonal de volta, horizontal e de cima para baixo), cada um nascendo de onde o anterior parou; o último é o `fecha`. Direito: `Pesado`. Correndo: `Corrida` e `PesadoCorrida`. Esquerdo durante o passo (Q): `Estocada` para a frente, `Recuo` para tras: um movimento so, corta enquanto o passo ainda leva o corpo (nunca um segundo salto).
