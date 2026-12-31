@@ -78,7 +78,7 @@ RunService:BindToRenderStep("Trava", Enum.RenderPriority.Camera.Value + 1, funct
 		and humanoid ~= nil and humanoid.Health > 0
 
 	-- Com o chat, o menu do jogo ou o do Roblox abertos o mouse fica livre, mas a trava continua ligada
-	prenderMouse(vale and not UserInputService:GetFocusedTextBox() and not GuiService.MenuIsOpen and not MenuJogo.aberto())
+	prenderMouse(vale and not MenuInicial.digitando() and not GuiService.MenuIsOpen and not MenuJogo.aberto())
 	Giro.pedir("Trava", if vale then Giro.daCamera() else nil, 1, RAPIDEZ_GIRO)
 
 	-- Em primeira pessoa não há ombro
