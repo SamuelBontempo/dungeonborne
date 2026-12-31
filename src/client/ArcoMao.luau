@@ -24,7 +24,7 @@ local ArcoMao = {}
 local TEMPO_PEGAR, TEMPO_MAGIA = 0.45, 0.32 -- segundos entre as costas e a mão; o segundo quando a mão vai lançar magia
 local NAS_COSTAS, SOLTA_COSTAS = 0.34, 0.85 -- parte do caminho em que a mão o alcança, e em que ele já é todo dela
 local VOLTA = Vector3.new(-0.5, 0.1, 0.5) -- studs para fora do corpo no meio dessa volta
-local MEDIR = 0.5 -- de quanto em quanto tempo confere a grossura de capa e armadura nas costas
+local MEDIR = 0.1 -- segundos depois de a roupa mudar para medir as costas: a troca inteira já terminou
 local ERGUE = 0.18 -- segundos para o corpo entrar na mira, ou sair dela
 local FIO = 0.66 -- da mão do arco à corda em repouso
 local PONTA_FIO = 2.28 -- do punho a onde a corda se prende
@@ -51,7 +51,8 @@ type Estado = {
 	fios: { Beam }, no: Attachment?, dobras: { Dobra },
 	saque: number, -- 0 = nas costas, 1 = na mão
 	encostos: any, -- onde ele e a aljava encostam nas costas (Porte)
-	medidoEm: number, abre: number, deita: number,
+	mudouEm: number?, -- quando a roupa mudou, se as costas ainda não foram medidas de novo
+	abre: number, deita: number,
 	pedido: boolean?, -- mira do próprio jogador, sem esperar o servidor
 	mira: number, -- 0 a 1: quanto o corpo está na mira
 	mirando: boolean,
@@ -87,11 +88,18 @@ local function estadoDe(personagem: Model): Estado
 		return atual
 	end
 	local novo: Estado = {
-		fios = {}, dobras = {}, saque = 0, encostos = Porte.ENCOSTO_NU, medidoEm = 0, abre = 0, deita = 0, mira = 0, mirando = false, inclina = 0, inclinaAlvo = 0,
+		fios = {}, dobras = {}, saque = 0, encostos = Porte.ENCOSTO_NU, mudouEm = 0, abre = 0, deita = 0, mira = 0, mirando = false, inclina = 0, inclinaAlvo = 0,
 		t = 0, parado = 1, fio = 0, soltoHa = 9, desviou = 0, dobrado = 0,
 		carga = 0, forca = 1, rolando = 0,
 	}
 	estados[personagem] = novo
+	local function roupa(solda: Instance)
+		if solda:IsA("Weld") and (not solda.Part0 or solda.Part0.Name == "Torso" or solda.Part0.Name == "Head") then
+			novo.mudouEm = os.clock()
+		end
+	end
+	personagem.DescendantAdded:Connect(roupa)
+	personagem.DescendantRemoving:Connect(roupa)
 	return novo
 end
 
@@ -175,7 +183,6 @@ local function vestir(personagem: Model, estado: Estado, item: any, id: string?)
 		fio.Parent = cabo
 		table.insert(estado.fios, fio)
 	end
-	estado.medidoEm = 0
 	aljava.Parent = personagem
 	arco.Parent = personagem
 end
@@ -300,8 +307,8 @@ function ArcoMao.aplicar(personagem: Model, pose: Pose, andando: number, noAr: n
 		atual.mira, atual.mirando = 0, false
 		return
 	end
-	if (atual.saque < 1 or atual.medidoEm == 0) and os.clock() - atual.medidoEm > MEDIR then
-		atual.medidoEm, atual.encostos = os.clock(), Porte.encostos(personagem)
+	if atual.saque < 1 and atual.mudouEm and os.clock() - atual.mudouEm > MEDIR then
+		atual.mudouEm, atual.encostos = nil, Porte.encostos(personagem)
 	end
 
 	-- Costas e mão
