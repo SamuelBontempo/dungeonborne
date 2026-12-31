@@ -161,7 +161,7 @@ local function vestir(personagem: Model, estado: Estado, item: any, id: string?)
 		fio.Width0, fio.Width1 = 0.045, 0.045
 		fio.FaceCamera = true
 		fio.Segments = 1
-		fio.Color = ColorSequence.new(Color3.fromHex("D9D0B8"))
+		fio.Color = ColorSequence.new(Color3.fromHex("9C9078"))
 		fio.LightInfluence = 1
 		fio.Transparency = NumberSequence.new(0)
 		fio.Parent = cabo
