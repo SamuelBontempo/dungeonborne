@@ -89,12 +89,16 @@ function Porte.aljavaNasCostas(encosto: Encosto): CFrame
 		* CFrame.Angles(0, 0, math.rad(TOMBA_ALJAVA))
 end
 
-type Caixa = { cf: CFrame, meio: Vector3 }
+type Caixa = { cf: CFrame, meio: Vector3, raio: number }
 
 -- Até onde vão as costas neste ponto do tronco; nil = abaixo dele, sem nada pendurado
 local function fundoEm(caixas: { Caixa }, x: number, y: number): number?
 	local fundo = if math.abs(y) <= 1 then RENTE else nil
 	for _, caixa in caixas do
+		local centro = caixa.cf.Position
+		if math.abs(centro.X - x) > caixa.raio or math.abs(centro.Y - y) > caixa.raio then
+			continue
+		end
 		local o = caixa.cf:PointToObjectSpace(Vector3.new(x, y, 0))
 		local d = caixa.cf:VectorToObjectSpace(Vector3.zAxis)
 		local entra, sai = -math.huge, math.huge
@@ -140,6 +144,7 @@ local function encostar(caixas: { Caixa }, meio: Vector2, tomba: number, baixo: 
 end
 
 -- Onde o arco e a aljava encostam, com a capa, o cabelo e a armadura do personagem. Varre as peças: guardar o resultado
+-- e só medir de novo quando a roupa muda
 function Porte.encostos(personagem: Model): Encostos
 	local tronco, cabeca = personagem:FindFirstChild("Torso"), personagem:FindFirstChild("Head")
 	local caixas: { Caixa } = {}
@@ -151,7 +156,7 @@ function Porte.encostos(personagem: Model): Encostos
 			end
 			local meio = solda.Part1.Size / 2
 			if cf.Position.Z + meio.Magnitude > RENTE then
-				table.insert(caixas, { cf = cf, meio = meio })
+				table.insert(caixas, { cf = cf, meio = meio, raio = meio.Magnitude })
 			end
 		end
 	end
