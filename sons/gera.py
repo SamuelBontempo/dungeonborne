@@ -1,7 +1,7 @@
 """Cria os sons do combate: python3 gera.py
 Cada familia vira um arquivo so em assets/sons, com as variacoes em fila (o envio ao Roblox tem limite por mes);
 src/shared/SonsLista.luau diz onde comeca e termina cada uma. Depois de mudar um som: enviar o arquivo dele de novo e
-trocar o id em ids.json (ver o CLAUDE.md, Sons do combate). Precisa de numpy, scipy e ffmpeg."""
+trocar o id em ids.json (ver guia/sons.md). Precisa de numpy, scipy e ffmpeg."""
 import json, os, subprocess, sys, wave, zlib
 import base
 from base import *
