@@ -1,12 +1,9 @@
 --!strict
 -- StatusHandler: os pedidos da aba Status do menu, pelo RemoteEvent "StatusEvent": ("Distribuir", { STR = 2 }) e
 -- ("Redistribuir"). As regras ficam no StatusService. Responde ("EmLuta") quando não dá para redistribuir.
--- No Studio, o comando de chat "/nivel 20" muda o nível, para testar.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local TextChatService = game:GetService("TextChatService")
 
 local StatusService = require(script.Parent:WaitForChild("RPG"):WaitForChild("StatusService")) :: any
 local VidaService = require(script.Parent:WaitForChild("VidaService")) :: any
@@ -39,19 +36,3 @@ end)
 Players.PlayerRemoving:Connect(function(jogador)
 	ultimo[jogador] = nil
 end)
-
-if RunService:IsStudio() then
-	local comando = Instance.new("TextChatCommand")
-	comando.Name = "NivelTeste"
-	comando.PrimaryAlias = "/nivel"
-	comando.Triggered:Connect(function(origem: TextSource, texto: string)
-		local jogador = Players:GetPlayerByUserId(origem.UserId)
-		local nivel = tonumber(string.match(texto, "%d+"))
-		if jogador and nivel then
-			StatusService.Set(jogador, "EXP", 0)
-			StatusService.Set(jogador, "LVL", nivel)
-			StatusService.Redistribuir(jogador)
-		end
-	end)
-	comando.Parent = TextChatService
-end

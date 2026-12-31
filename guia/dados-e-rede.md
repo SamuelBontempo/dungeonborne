@@ -26,10 +26,11 @@ Save novo por jogador: `JogadorStore.nova("Nome_v1", "Campo")` (`server/JogadorS
 | `StatusEvent` | StatusHandler | Distribuir, Redistribuir |
 | `GuildaPedido` (Function) | GuildaHandler | ação, texto |
 | `SalvarAparencia`, `SalvarPreferencias` | PlayerAppearanceHandler, PreferenciasHandler | o visual; as opções |
+| `AdmEvent` | ComandosAdm | nada: só leva a resposta do comando ao ADM |
 | `UsarPorta`, `MenuInicialEvent` | PortasHandler, MenuInicialHandler | porta e se abre; PLAY |
 
 ## Attributes principais
-- No Player: HP, MaxHP, SP, MaxSP, MP, LVL, EXP, `Pontos`, `<ATRIBUTO>Base`, `Armadura_<efeito>`, `NoMenu`, `SemSave` e, em JSON, `Visual`, `Inventario`, `Magias`, `Preferencias`.
+- No Player: HP, MaxHP, SP, MaxSP, MP, LVL, EXP, `Pontos`, `<ATRIBUTO>Base`, `Armadura_<efeito>`, `NoMenu`, `SemSave`, `Adm`, `Imortal` e, em JSON, `Visual`, `Inventario`, `Magias`, `Preferencias`.
 - No personagem (ou Model do inimigo): `Arma`, `Escudo`, `ArmaQualidade`, `EscudoQualidade`, `EspadaSacada`, `Bloqueando`, `Mirando`, `Ofegante`, `Atordoado`.
 - Reações, postas pelo Combate: os contadores `Atingido`, `ImpactoBloqueio`, `DefesaQuebrada`, `Empurrado` (cada mudança é um acontecimento) e os detalhes `AtingidoDe`, `AtingidoForte`, `Tranco`, `TrancoDefesa`, `Empurrao`.
 - Quem escreve e quem lê um deles: `grep -rn '"Nome"' src --include=*.luau` (alguns passam por constante, como `Saque.Atributo`).

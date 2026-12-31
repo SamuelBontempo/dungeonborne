@@ -25,7 +25,7 @@ type Cena = {
 }
 
 -- Attribute do Workspace com o horário do mapa (0 a 24), igual para todos. Sem ele vale o ClockTime da cena.
--- Hoje só o "/hora" do HoraTeste escreve; um ciclo de dia e noite escreveria aqui também
+-- Hoje só o "/hora" do ComandosAdm escreve; um ciclo de dia e noite escreveria aqui também
 Iluminacao.HORA = "Hora"
 
 local CENAS: { [string]: Cena } = {
@@ -163,7 +163,7 @@ local function aplicar()
 	por(nuvens, dasNuvens)
 end
 
--- O servidor também carrega este módulo (HoraTeste), mas não mexe na luz
+-- O servidor também carrega este módulo (ComandosAdm), mas não mexe na luz
 if RunService:IsClient() then
 	workspace:GetAttributeChangedSignal(Iluminacao.HORA):Connect(aplicar)
 end
