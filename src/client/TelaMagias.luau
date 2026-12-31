@@ -97,15 +97,16 @@ local function mostrarFicha()
 			table.insert(notas, `{atributo.Nome} {magia.escala[atributo.Name]}`)
 		end
 	end
+	local preparo = magia.formar + (magia.brota or 0) -- até o fogo sair, contando o círculo
 	local linhasDaFicha = {
 		{ "Dano", tostring(math.round(cheio)) },
 		{ "Dano na beirada", tostring(math.round(cheio * magia.borda)) },
 		{ "Escala com", table.concat(notas, ", ") },
 		{ "Alcance", `{numero(magia.alcance)} studs` },
-		{ "Raio da explosão", `{numero(Magias.raio(jogador, magia))} studs` },
+		{ if magia.forma == "pilar" then "Raio do círculo" else "Raio da explosão", `{numero(Magias.raio(jogador, magia))} studs` },
 		{ "Custo de mana", numero(magia.mana) },
 		{ "Recarga", `{numero(magia.recarga)} s` },
-		{ "Preparo", `{string.gsub(tostring(magia.formar), "%.", ",")} s` },
+		{ "Preparo", `{string.gsub(string.format("%.2f", preparo), "%.", ",")} s` },
 	}
 	for i, linha in ficha.linhas do
 		local dados = linhasDaFicha[i]

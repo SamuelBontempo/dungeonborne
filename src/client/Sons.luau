@@ -30,6 +30,7 @@ local VOLUME: { [string]: number } = {
 	Sacar = 0.3, Guardar = 0.32, SacarMadeira = 0.25, GuardarMadeira = 0.3, Punhos = 0.22, PegarEscudo = 0.28, ErguerGuarda = 0.22,
 	Carga = 0.2, CargaCheia = 0.32, Passo = 0.34, Rolamento = 0.42, Queda = 0.6, Folego = 0.22,
 	FogoAcende = 0.5, FogoChama = 0.3, FogoLanca = 0.6, FogoExplode = 1.15,
+	CirculoArcano = 0.55, FogoPilar = 1.25,
 }
 
 export type Ajuste = { volume: number?, tom: number?, pula: number? } -- "pula" = segundos do começo que já passaram

@@ -650,6 +650,19 @@ function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number
 	end }] = true
 end
 
+-- Um efeito novo: "andar" roda a cada quadro e devolve false quando acabou
+local function animar(andar: (dt: number) -> boolean)
+	efeitos[{ andar = andar }] = true
+end
+
+-- As ferramentas daqui, para os outros desenhos de fogo (PilarDeFogo)
+Fogo.pecas = {
+	cubo = cubo, largar = largar, encher = encher, animar = animar, quantos = quantos, entre = entre, luzEm = luzEm,
+	corDoFogo = corDoFogo, sorteio = sorteio, chamas = chamas, fumaca = fumaca, brasas = brasas,
+	BRANCO = BRANCO, OURO = OURO, LARANJA = LARANJA, LUZ = LUZ, CASCA = CASCA, TERRA = TERRA, POEIRA = POEIRA,
+	FUMACA_CLARA = FUMACA_CLARA, FUMACA_ESCURA = FUMACA_ESCURA, APAGA = APAGA, FRIO = FRIO,
+}
+
 local avisou = false
 
 RunService.PreRender:Connect(function(dt)
