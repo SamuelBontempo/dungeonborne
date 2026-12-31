@@ -30,6 +30,7 @@ local VOLUME: { [string]: number } = {
 	Sacar = 0.3, Guardar = 0.32, SacarMadeira = 0.25, GuardarMadeira = 0.3, Punhos = 0.22, PegarEscudo = 0.28, ErguerGuarda = 0.22,
 	Carga = 0.2, CargaCheia = 0.32, Passo = 0.34, Rolamento = 0.42, Queda = 0.6, Folego = 0.22,
 	FogoAcende = 0.5, FogoChama = 0.3, FogoLanca = 0.6, FogoExplode = 1.15,
+	ArcoPuxa = 0.3, ArcoSolta = 0.55, FlechaAcerta = 0.75, FlechaCrava = 0.5,
 	CirculoArcano = 0.55, FogoPilar = 1.25,
 }
 
@@ -125,6 +126,7 @@ end
 local ACERTO = {
 	aco = { "AcertoLamina", "AcertoLaminaForte" },
 	madeira = { "AcertoMadeira", "AcertoMadeiraForte" },
+	flecha = { "FlechaAcerta", "FlechaAcerta" },
 	punho = { "AcertoPunho", "AcertoPunhoForte" },
 	escudoAco = { "EscudadaMetal", "EscudadaMetal" },
 	escudoMadeira = { "EscudadaMadeira", "EscudadaMadeira" },
@@ -145,7 +147,7 @@ local function bloqueio(batedor: string, alvo: Model, ponto: Vector3)
 	elseif guarda == "madeira" then
 		Sons.tocar("BloqueioMadeira", ponto)
 	else
-		local mole = batedor == "madeira" or batedor == "escudoMadeira"
+		local mole = batedor == "madeira" or batedor == "flecha" or batedor == "escudoMadeira"
 		Sons.tocar(if escudo or batedor == "escudoAco" then "BloqueioEscudoMetal" else "BloqueioEspada", ponto,
 			{ volume = if mole then 0.4 else 1 })
 		if mole then
@@ -155,13 +157,13 @@ local function bloqueio(batedor: string, alvo: Model, ponto: Vector3)
 end
 
 -- Um golpe encostou em alguém
-function Sons.impacto(atacante: Model?, alvo: Model, ponto: Vector3, pesado: boolean, bloqueado: boolean)
+function Sons.impacto(atacante: Model?, alvo: Model, ponto: Vector3, pesado: boolean, bloqueado: boolean, flecha: boolean?)
 	local golpe = nil :: any
-	if atacante then
+	if atacante and not flecha then
 		local _, atual = Golpe.atual(atacante)
 		golpe = atual
 	end
-	local batedor = Sons.batedor(atacante, golpe)
+	local batedor = if flecha then "flecha" else Sons.batedor(atacante, golpe)
 	if bloqueado then
 		bloqueio(batedor, alvo, ponto)
 		return

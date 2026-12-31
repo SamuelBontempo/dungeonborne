@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Arco = require(ReplicatedStorage:WaitForChild("Arco")) :: any
 local Armadura = require(ReplicatedStorage:WaitForChild("Armadura")) :: any
 local Blocos = require(ReplicatedStorage:WaitForChild("Blocos")) :: any
 local CustosVigor = require(ReplicatedStorage:WaitForChild("CustosVigor")) :: any
@@ -109,6 +110,12 @@ local function espacoDe(casa: Casa?): string?
 	return item and item.espaco
 end
 
+-- O item da casa serve no espaço? O de duas mãos vai em qualquer uma das duas
+local function serve(casa: Casa?, espaco: string?): boolean
+	local item = casa and Itens.obter(casa.id)
+	return item ~= nil and espaco ~= nil and (item.espaco == espaco or (item.duasMaos == true and espaco == "MaoEsquerda"))
+end
+
 local function podeEquipar(id: string?): boolean
 	return Status.podeUsar(jogador, Itens.obter(id), RPGConfig.Atributos)
 end
@@ -118,7 +125,7 @@ local function pintar(casa: Casa)
 	local cor = if not casa.id then COR_VAZIA elseif podeEquipar(casa.id) then Itens.cor(casa.id) else EstiloMenu.RUIM
 	local ativa = if arrasto and arrasto.fantasma then arrasto.casa else escolhida
 	-- O espaço certo acende quando o item está escolhido ou sendo arrastado
-	local destino = casa.espaco ~= nil and ativa ~= nil and ativa.espaco == nil and espacoDe(ativa) == casa.espaco
+	local destino = casa.espaco ~= nil and ativa ~= nil and ativa.espaco == nil and serve(ativa, casa.espaco)
 	local acesa = casa == escolhida or destino
 	if acesa then
 		casa.traco.Color = if casa == escolhida then EstiloMenu.LUZ else EstiloMenu.OURO
@@ -186,7 +193,10 @@ end
 -- As linhas do detalhe: dano e notas da arma, o que o escudo segura, bônus e o que ela exige. "bom" nil = cor comum
 local function ficha(item: any): { { nome: string, valor: string, bom: boolean? } }
 	local lista = {}
-	if item.arma then
+	if item.arco then
+		table.insert(lista, { nome = "Dano da flecha", valor = EstiloMenu.decimal(Arco.dano(jogador, item)) })
+		table.insert(lista, { nome = "Dano corpo a corpo", valor = EstiloMenu.decimal(Golpes.Arco1.dano * Status.dano(jogador, item)) })
+	elseif item.arma then
 		table.insert(lista, { nome = "Dano do golpe leve", valor = EstiloMenu.decimal(Golpes.Leve1.dano * Status.dano(jogador, item)) })
 	end
 	if item.escala then
@@ -259,7 +269,7 @@ local function mostrarDetalhe()
 	local raridade = Itens.RARIDADES[item.raridade] or Itens.RARIDADES.Comum
 	detalhe.nome.Text = item.nome
 	detalhe.tipo.Text = raridade.nome
-		.. (if item.espaco then "  ·  " .. Itens.nomeDoEspaco(item.espaco) else "")
+		.. (if item.espaco then "  ·  " .. (if item.duasMaos then "Duas mãos" else Itens.nomeDoEspaco(item.espaco)) else "")
 		.. (if item.classe then "  ·  " .. Armadura.CLASSES[item.classe].nome else "")
 	detalhe.tipo.TextColor3 = cor:Lerp(EstiloMenu.TEXTO, 0.3)
 	detalhe.descricao.Text = item.descricao
@@ -318,7 +328,9 @@ end
 --------------------------------------------------------------------------------
 
 local function equipar(casa: Casa)
-	if podeEquipar(casa.id) then
+	if podeEquipar(casa.id) and Inventario.semLugar(dados, casa.posicao) then
+		avisar("A mochila está cheia: falta lugar para o escudo.")
+	elseif podeEquipar(casa.id) then
 		pedir("Equipar", casa.posicao)
 	else
 		escolher(casa) -- mostra em vermelho o que falta
@@ -330,7 +342,7 @@ end
 local function usar(casa: Casa)
 	if casa.espaco and casa.id then
 		if table.find(dados.mochila, false) then
-			pedir("Desequipar", casa.espaco)
+			pedir("Desequipar", Inventario.ocupa(dados.equipados, casa.espaco))
 		else
 			avisar("A mochila está cheia.")
 		end
@@ -345,17 +357,18 @@ local function largar(origem: Casa, destino: Casa)
 	elseif origem.posicao and destino.posicao then
 		pedir("Mover", origem.posicao, destino.posicao)
 	elseif origem.posicao then
-		if espacoDe(origem) == destino.espaco then
+		if serve(origem, destino.espaco) then
 			equipar(origem)
 		else
 			avisar("Este item não serve nesse espaço.")
 		end
 	elseif destino.posicao then
 		-- Em cima de um item que não serve no lugar, vai para a primeira posição vazia
-		if destino.id and espacoDe(destino) ~= origem.espaco then
+		local espaco = Inventario.ocupa(dados.equipados, origem.espaco :: string)
+		if destino.id and espacoDe(destino) ~= espaco then
 			usar(origem)
 		else
-			pedir("Desequipar", origem.espaco, destino.posicao)
+			pedir("Desequipar", espaco, destino.posicao)
 		end
 	end
 end
@@ -747,7 +760,8 @@ function TelaInventario.atualizar()
 	dados = ler()
 	local ocupadas = 0
 	local function conteudo(casa: Casa): (string?, number, number?)
-		local pilha = if casa.espaco then dados.equipados[casa.espaco] else dados.mochila[casa.posicao :: number]
+		-- A arma de duas mãos aparece nas duas casas
+		local pilha = if casa.espaco then dados.equipados[Inventario.ocupa(dados.equipados, casa.espaco)] else dados.mochila[casa.posicao :: number]
 		if pilha then
 			return pilha.id, pilha.n, pilha.q
 		end
@@ -766,6 +780,9 @@ function TelaInventario.atualizar()
 	for _, casa in casas do
 		local id, n, q = conteudo(casa)
 		preencher(casa, id, n, q, soltas)
+		if casa.figura and casa.figura:IsA("ViewportFrame") then
+			casa.figura.ImageTransparency = if casa.espaco and Inventario.ocupa(dados.equipados, casa.espaco) ~= casa.espaco then 0.6 else 0
+		end
 		if casa.posicao and id then
 			ocupadas += 1
 		end

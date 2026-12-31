@@ -31,6 +31,9 @@ export type Golpe = {
 	dePasso: boolean?, -- sai de dentro do passo e mantém a direção dele
 	punho: string?, -- golpe desarmado: o antebraço ou a canela que acerta. Só sai sem arma, e os outros só com arma
 	fecha: boolean?, -- último do combo: a pausa entre combos vem depois dele
+	-- Com o arco na mão (PosesArco), que não tem outros golpes: "arco" = quem acerta é ele, na mão esquerda; com "punho"
+	-- também, é a flecha na mão direita ou o pé
+	arco: boolean?,
 	reservado: boolean?, -- pronto, mas nenhum comando usa ainda
 	-- Espada e escudo (PosesEscudo): outro jeito de lutar, com os seus próprios golpes
 	comEscudo: string?, -- com um escudo no braço, este golpe vira aquele
@@ -164,6 +167,26 @@ local Golpes: { [string]: Golpe } = {
 		duracao = 1.04, impacto = { 0.42, 0.6 }, encadeia = 0.74, solta = 0.8, dano = 19, vigor = 21,
 		avanco = { 0.34, 0.59, 28 }, abertura = 80, parada = 0.11, tranco = 0.75, proximo = "Soco1", punho = "Right Forearm",
 		pesado = true, carga = { 0.3, 0.9, 1.7 }, cargaDano = 1.8, aviso = 0.32, comEscudo = "SoPesado",
+	},
+	-- Arco nas mãos sem mirar (PosesArco): uma saída para a luta apertada, e só. Metade do dano da espada, para nunca
+	-- valer mais que atirar (pedido do Samuel). O último não machuca muito: abre distância para a próxima flecha
+	Arco1 = { -- o braço do arco varre da direita para a esquerda
+		duracao = 0.58, impacto = { 0.12, 0.26 }, encadeia = 0.32, solta = 0.4, dano = 4, vigor = 10,
+		avanco = { 0.04, 0.25, 14 }, abertura = 100, parada = 0.04, tranco = 0.42, proximo = "Arco2", arco = true,
+	},
+	Arco2 = { -- e volta, de cima para baixo
+		duracao = 0.62, impacto = { 0.14, 0.28 }, encadeia = 0.36, solta = 0.44, dano = 4, vigor = 10,
+		avanco = { 0.06, 0.28, 14 }, abertura = 100, parada = 0.045, tranco = 0.42, proximo = "Arco3", arco = true,
+	},
+	Arco3 = { -- crava a flecha que estava na mão, como um punhal
+		duracao = 0.62, impacto = { 0.15, 0.28 }, encadeia = 0.38, solta = 0.45, dano = 5, vigor = 11,
+		avanco = { 0.06, 0.28, 19 }, abertura = 75, parada = 0.06, tranco = 0.62, proximo = "Arco4", arco = true,
+		punho = "Right Forearm",
+	},
+	Arco4 = { -- fecha: a sola no peito, e quem levou sai de perto
+		duracao = 0.8, impacto = { 0.2, 0.34 }, encadeia = 0.52, solta = 0.56, dano = 6, vigor = 15,
+		avanco = { 0.1, 0.32, 17 }, abertura = 70, parada = 0.08, tranco = 0.55, proximo = "Arco1", arco = true, fecha = true,
+		punho = "Right Shin", repele = 26,
 	},
 	-- Só o escudo (PosesEscudo): ele fura e corta com a ponta, bate com a face, e a mão e o pé livres ajudam
 	-- (referência do Samuel: Capitão América). Os nomes dos cliques são os dos socos, e quem

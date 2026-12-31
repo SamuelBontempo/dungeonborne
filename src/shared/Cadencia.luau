@@ -20,6 +20,11 @@ function Cadencia.novo(): Folego
 	return { golpes = 0, fim = 0, pesadoEm = 0 }
 end
 
+-- Golpe que espera a pausa dos pesados. O que empurra e fecha um combo conta como o fim dele
+function Cadencia.pesado(golpe: any): boolean
+	return golpe.pesado == true or (golpe.repele ~= nil and not golpe.fecha)
+end
+
 -- "folga" é o quanto se perdoa pelo atraso da rede
 function Cadencia.pode(folego: Folego, pesado: boolean, folga: number): boolean
 	local agora = os.clock() + folga
@@ -36,7 +41,7 @@ function Cadencia.registrar(folego: Folego, golpe: any)
 		folego.golpes = 0
 	end
 	folego.fim = agora + golpe.duracao
-	if golpe.pesado or golpe.repele then
+	if Cadencia.pesado(golpe) then
 		folego.pesadoEm = folego.fim + DESCANSO_PESADO
 	else
 		folego.golpes = if golpe.fecha then GOLPES else folego.golpes + 1

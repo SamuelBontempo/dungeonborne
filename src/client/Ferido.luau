@@ -171,7 +171,7 @@ end
 
 -- Guarda com a espada ou com os punhos. "parado" vale para o corpo e "bracos" para os braços e a lâmina, que
 -- entram na guarda em outro ritmo
-function Ferido.guarda(personagem: Model, corpo: Pose, parado: number, bracos: number, andando: number, noAr: number, punhos: boolean)
+function Ferido.guarda(personagem: Model, corpo: Pose, parado: number, bracos: number, andando: number, noAr: number, punhos: boolean, arco: boolean?)
 	local estado = estados[personagem]
 	if not estado then
 		return
@@ -184,7 +184,13 @@ function Ferido.guarda(personagem: Model, corpo: Pose, parado: number, bracos: n
 		chestX = -10 + respiro * 2.4, headX = 15 + atraso * 2.4, headZ = -3,
 		legXR = -24, legXL = 23,
 	}, peso * parado)
-	if punhos then
+	if arco then
+		-- As duas mãos estão ocupadas: nenhuma segura o ferimento, e o arco só pende mais
+		corpo.armXL -= 12 * peso
+		corpo.armXR -= 8 * peso
+		corpo.arcoX -= 10 * peso
+		return
+	elseif punhos then
 		-- Só o punho direito continua no alto
 		ir(corpo, { armXR = 108 + atraso * 2, armYR = 34 }, peso * bracos)
 		corpo.armXR -= 12 * peso * andando
@@ -228,7 +234,7 @@ end
 
 -- Passo do Q: chega mais pesado e afunda. "passo" = quanto ele manda no corpo;
 -- "livre" = de mãos vazias, com a arma guardada
-function Ferido.passo(personagem: Model, corpo: Pose, k: number, passo: number, livre: boolean?)
+function Ferido.passo(personagem: Model, corpo: Pose, k: number, passo: number, livre: boolean?, arco: boolean?)
 	local w = Ferido.peso(personagem) * passo
 	if w <= 0 then
 		return
@@ -238,7 +244,9 @@ function Ferido.passo(personagem: Model, corpo: Pose, k: number, passo: number, 
 	corpo.pitch -= 7 * chega * w
 	corpo.chestX -= (4 + 4 * chega) * w
 	corpo.headX += (2 + 6 * chega) * w
-	segurar(corpo, 0.9 * w, 4, livre)
+	if not arco then
+		segurar(corpo, 0.9 * w, 4, livre)
+	end
 end
 
 return Ferido

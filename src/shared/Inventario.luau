@@ -219,18 +219,43 @@ function Inventario.ordenar(dados: Dados, criterio: any, invertido: boolean?): b
 	return mudou
 end
 
+local function duasMaos(pilha: Pilha?): boolean
+	local item = pilha and Itens.obter(pilha.id)
+	return item ~= nil and item.duasMaos == true
+end
+
+-- O item equipado que ocupa este espaço: a arma de duas mãos ocupa também a mão esquerda
+function Inventario.ocupa(equipados: { [string]: Pilha }, espaco: string): string
+	return if espaco == "MaoEsquerda" and duasMaos(equipados.MaoDireita) then "MaoDireita" else espaco
+end
+
+-- Pegar a arma de duas mãos da posição "i" tira a arma e o escudo de uma vez: falta lugar para um deles?
+function Inventario.semLugar(dados: Dados, i: any): boolean
+	local pilha = posicaoValida(i) and dados.mochila[i] or nil
+	return pilha ~= nil and duasMaos(pilha :: Pilha) and dados.equipados.MaoDireita ~= nil and dados.equipados.MaoEsquerda ~= nil
+		and primeiraVazia(dados) == nil
+end
+
 -- Equipa o item da posição "i"; o que estava equipado volta para a mochila. "pode" recusa o item que o jogador
 -- ainda não consegue usar (Status)
 function Inventario.equipar(dados: Dados, i: any, pode: ((id: string) -> boolean)?): boolean
 	local pilha = posicaoValida(i) and dados.mochila[i]
 	local item = pilha and Itens.obter(pilha.id)
 	local espaco = item and item.espaco
-	if not pilha or not espaco or (pode and not pode(pilha.id)) then
+	if not pilha or not espaco or (pode and not pode(pilha.id)) or Inventario.semLugar(dados, i) then
 		return false
 	end
-	local anterior = dados.equipados[espaco]
+	-- O que vai para a mão esquerda tira das duas a arma que as ocupava
+	local sai = Inventario.ocupa(dados.equipados, espaco)
+	local anterior = dados.equipados[sai]
+	dados.equipados[sai] = nil
 	dados.mochila[i] = anterior or false
 	dados.equipados[espaco] = pilha
+	local escudo = dados.equipados.MaoEsquerda
+	if escudo and duasMaos(pilha) then
+		dados.equipados.MaoEsquerda = nil
+		dados.mochila[primeiraVazia(dados) :: number] = escudo
+	end
 	return true
 end
 
@@ -318,6 +343,10 @@ function Inventario.sanear(salvo: any): (Dados, boolean)
 		elseif pilha then
 			table.insert(soltos, pilha)
 		end
+	end
+	if dados.equipados.MaoEsquerda and duasMaos(dados.equipados.MaoDireita) then
+		table.insert(soltos, dados.equipados.MaoEsquerda)
+		dados.equipados.MaoEsquerda = nil
 	end
 	for i, valor in (if type(salvo.mochila) == "table" then salvo.mochila else {}) :: any do
 		local pilha = lerPilha(valor)

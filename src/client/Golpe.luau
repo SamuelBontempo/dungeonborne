@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Quadros = require(script.Parent:WaitForChild("Quadros")) :: any
 local PosesGolpe = require(script.Parent:WaitForChild("PosesGolpe")) :: any
+local PosesArco = require(script.Parent:WaitForChild("PosesArco")) :: any
 local PosesPunhos = require(script.Parent:WaitForChild("PosesPunhos")) :: any
 local PosesEscudo = require(script.Parent:WaitForChild("PosesEscudo")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
@@ -56,7 +57,7 @@ end
 -- Levou um golpe: o que ele fazia acaba e o corpo cambaleia, partindo de onde estava. "defesa" é quando já dá
 -- para esquivar ou bloquear; frente e lado, para onde ele é empurrado. Sem "corpo" (no meio de um passo ou
 -- rolamento) a animação dele segue, só o ataque fica preso
-function Golpe.trancar(personagem: Model, tempo: number, defesa: number, frente: number, lado: number, punhos: boolean, corpo: boolean, torcido: number)
+function Golpe.trancar(personagem: Model, tempo: number, defesa: number, frente: number, lado: number, punhos: boolean, corpo: boolean, torcido: number, arco: boolean?)
 	presoAte[personagem] = os.clock() + tempo
 	if not corpo then
 		return
@@ -72,7 +73,7 @@ function Golpe.trancar(personagem: Model, tempo: number, defesa: number, frente:
 	local esquerda = if math.abs(torcido) > 14 then torcido > 0 else vezes % 2 == 0
 	local nome = if esquerda then "TrancoL" else "TrancoR"
 	ativos[personagem] = { id = "Tranco", golpe = golpe, inicio = os.clock(), congeladoAte = 0, frente = 1, lado = 0,
-		lista = if punhos then PosesPunhos.GOLPES[nome] else PosesGolpe[nome] }
+		lista = if arco then PosesArco.GOLPES[nome] elseif punhos then PosesPunhos.GOLPES[nome] else PosesGolpe[nome] }
 end
 
 function Golpe.preso(personagem: Model): boolean
@@ -270,7 +271,7 @@ function Golpe.pose(personagem: Model, partida: Pose, anterior: Pose?, dt: numbe
 	local dados = ativos[personagem]
 	local quadros = dados.quadros
 	if not quadros then
-		local lista = dados.lista or PosesGolpe[dados.id] or PosesPunhos.GOLPES[dados.id] or PosesEscudo.GOLPES[dados.id]
+		local lista = dados.lista or PosesGolpe[dados.id] or PosesPunhos.GOLPES[dados.id] or PosesArco.GOLPES[dados.id] or PosesEscudo.GOLPES[dados.id]
 		local primeira = lista[1].pose
 		local inicio: Pose, vel: Pose = {}, {}
 		for campo in primeira do

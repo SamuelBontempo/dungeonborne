@@ -1,7 +1,7 @@
 --!strict
 -- Porte: como cada tipo de arma aparece no corpo quando está guardada. O item diz o tipo ("porte") e
 -- a bainha ("bainha") no Itens; aqui fica onde ela se prende.
--- Tipo novo de arma (duas mãos, arco...) = uma entrada em LUGARES. Sem "porte", a arma guardada não
+-- Tipo novo de arma = uma entrada em LUGARES (o arco, que vai nas costas com a aljava, tem as funções dele). Sem "porte", a arma guardada não
 -- aparece. A bainha é modelada na mesma origem da arma: o meio do cabo, com a ponta para +Y.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -64,6 +64,23 @@ function Porte.nasCostas(fundo: number, abre: number?): CFrame
 	local giro = CFrame.fromMatrix(Vector3.zero, cima:Cross(-Vector3.zAxis), cima, -Vector3.zAxis)
 	local alca = CFrame.new(0, 0.8, fundo)
 	return alca * CFrame.Angles(math.rad(-(abre or 0)), 0, 0) * CFrame.new(0, ALTURA_COSTAS - 0.8, 0) * giro
+end
+
+-- O arco nas costas, atravessado: a ponta de cima para fora do ombro esquerdo e a corda para o lado de fora, longe da
+-- cabeça. A aljava vai do outro lado, com a boca no ombro direito. "fundo" = Porte.fundoCostas
+Porte.NomeArco, Porte.NomeFlecha, Porte.NomeAljava = "Arco", "Flecha", "Aljava"
+function Porte.arcoNasCostas(fundo: number, abre: number?): CFrame
+	return CFrame.new(-0.42, -0.1, fundo - CURVA + 0.2) * CFrame.Angles(math.rad(-(abre or 0)), 0, 0)
+		* CFrame.Angles(0, 0, math.rad(25)) * CFrame.Angles(0, math.rad(-90), 0)
+end
+function Porte.aljavaNasCostas(fundo: number): CFrame
+	return CFrame.new(0.5, 0, fundo - CURVA) * CFrame.Angles(0, 0, math.rad(-18))
+end
+
+-- O punho do arco, se ele está no corpo
+function Porte.caboDoArco(personagem: Model): BasePart?
+	local arco = personagem:FindFirstChild(Porte.NomeArco)
+	return if arco then arco:FindFirstChild("Cabo") :: BasePart? else nil
 end
 
 -- Meia grossura do braço esquerdo vestido: 0.5 é a pele, uma ombreira pesada chega a 0.77
@@ -165,24 +182,36 @@ function Porte.vestirEscudo(boneco: Model, id: string?)
 	end
 end
 
--- Boneco parado (retrato do menu): a arma na bainha. Devolve false se ela não tem lugar no corpo
+local function colar(boneco: Model, nome: string, onde: CFrame)
+	local pasta = ReplicatedStorage:FindFirstChild("Equipamentos")
+	local modelo = pasta and pasta:FindFirstChild(nome)
+	for _, peca in if modelo then modelo:GetChildren() else {} do
+		if peca:IsA("BasePart") then
+			local copia = peca:Clone()
+			copia.CFrame = onde * peca.CFrame
+			copia.Parent = boneco
+		end
+	end
+end
+
+-- Boneco parado (retrato do menu): a arma na bainha, ou o arco nas costas. Devolve false se ela não tem lugar no corpo
 function Porte.vestirBoneco(boneco: Model, arma: string?): boolean
+	local item = Itens.obter(arma)
+	local tronco = boneco:FindFirstChild("Torso") :: BasePart?
+	if item and item.arco and tronco then
+		local fundo = Porte.fundoCostas(boneco)
+		colar(boneco, item.arco.aljava, tronco.CFrame * Porte.aljavaNasCostas(fundo))
+		colar(boneco, item.modelo, tronco.CFrame * Porte.arcoNasCostas(fundo))
+		return true
+	end
 	local lugar = Porte.lugar(arma)
 	local membro = lugar and boneco:FindFirstChild(lugar.membro) :: BasePart?
-	local pasta = ReplicatedStorage:FindFirstChild("Equipamentos")
-	if not lugar or not membro or not pasta then
+	if not lugar or not membro then
 		return false
 	end
-	local item = Itens.obter(arma)
-	for _, nome in { item.modelo, item.bainha } do
-		local modelo = pasta:FindFirstChild(nome)
-		for _, peca in if modelo then modelo:GetChildren() else {} do
-			if peca:IsA("BasePart") then
-				local copia = peca:Clone()
-				copia.CFrame = membro.CFrame * lugar.cf * peca.CFrame
-				copia.Parent = boneco
-			end
-		end
+	colar(boneco, item.modelo, membro.CFrame * lugar.cf)
+	if item.bainha then
+		colar(boneco, item.bainha, membro.CFrame * lugar.cf)
 	end
 	return true
 end

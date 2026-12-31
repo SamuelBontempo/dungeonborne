@@ -402,6 +402,53 @@ def fogo_pilar(i):
     return sala(satura(y, 2), .2, .9, 2600)
 
 
+
+# ---------------------------------------------------------------- arco e flecha
+def arco_puxa(i):
+    """a corda vindo ate o rosto: a madeira range em estalinhos cada vez mais juntos e agudos, e a corda estica"""
+    dur, k = .36, [1, 1.12, .9][i]
+    y = np.zeros(int((dur + .15) * SR))
+    c = .015
+    while c < dur:
+        q = c / dur
+        e = tabua(u(300, 360) * k * (1 + .5 * q), .07, .035) * (.35 + .65 * q) * u(.5, 1)
+        a = int(c * SR)
+        y[a:a + len(e)] += e
+        c += (.034 - .019 * q) * u(.7, 1.3)
+    fio = ruido(dur, lambda t, f: sino(f, (900 + 900 * t / dur) * k, .35) * np.sin(np.pi * min(t / dur, 1)) ** .8)
+    return sala(soma((n(y), 0, .8), (n(fio), 0, .35), (pano(.3, 1700, [(.08, .05, 1)]), 0, .2)), .06)
+
+
+def arco_solta(i):
+    """a corda bate no lugar: um tapa seco, a corda vibrando grave por um instante e a flecha indo embora"""
+    k = [1, 1.09, .92, 1.04][i]
+    t = tempo(.3)
+    f = 118 * k * (1 + .10 * np.exp(-t / .02))  # comeca esticada, um pouco mais aguda
+    fase = 2 * np.pi * np.cumsum(f) / SR
+    corda = sum(np.sin(h * fase + u(0, 6)) * np.exp(-6.9 * t / (.24 / h ** .5)) / h ** .9 for h in range(1, 9))
+    sopro = ruido(.34, lambda t, f: sino(f, 3400 * k * np.exp(-t / .22), .6) * min(t / .02, 1) * np.exp(-t / .07))
+    y = soma((n(corda), .002, .75), (estalo(.02, 900, 7000, .012), 0, .6), (tabua(430 * k, .16, .06), .001, .6),
+             (grave(150, 75, .1, .07), 0, .4), (n(sopro), .008, .42))
+    return sala(y, .1)
+
+
+def flecha_acerta(i):
+    """a ponta entra no corpo: baque curto e seco, com a haste que ainda treme"""
+    k = [1, 1.1, .92, 1.05][i]
+    y = soma((carne(.8, .5), 0, .9), (estalo(.012, 1200, 8000, .008), 0, .5), (tabua(640 * k, .16, .07), .003, .45),
+             (n(fatia(.07, 3000, .03)), .001, .3))
+    return sala(y, .07)
+
+
+def flecha_crava(i):
+    """no chao ou na madeira: a ponta finca e a haste vibra"""
+    k = [1, 1.14, .9, 1.06][i]
+    t = tempo(.24)
+    treme = np.sin(2 * np.pi * 205 * k * t) * (.6 + .4 * np.sin(2 * np.pi * 34 * t)) * np.exp(-6.9 * t / .2)
+    y = soma((tabua(300 * k, .25, .09), 0, .9), (estalo(.015, 900, 6000, .01), 0, .55), (grave(170, 80, .12, .08), 0, .5), (treme, .004, .4))
+    return sala(y, .09)
+
+
 # nome: (funcao, quantas variacoes, instante em que o golpe do som acontece)
 LISTA = {
     'CorteLeve': (corte_leve, 6, .11), 'CorteForte': (corte_forte, 4, .17), 'Estocada': (estocada, 3, .075),
@@ -420,4 +467,5 @@ LISTA = {
     'Passo': (passo, 4, 0), 'Rolamento': (rolamento, 3, 0), 'Queda': (queda, 3, 0), 'Folego': (folego, 4, 0),
     'FogoAcende': (fogo_acende, 3, 0), 'FogoChama': (fogo_chama, 4, 0), 'FogoLanca': (fogo_lanca, 3, 0), 'FogoExplode': (fogo_explode, 3, 0),
     'CirculoArcano': (circulo_arcano, 2, 0), 'FogoPilar': (fogo_pilar, 3, 0),
+    'ArcoPuxa': (arco_puxa, 3, 0), 'ArcoSolta': (arco_solta, 4, 0), 'FlechaAcerta': (flecha_acerta, 4, 0), 'FlechaCrava': (flecha_crava, 4, 0),
 }

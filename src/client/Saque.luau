@@ -7,10 +7,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Articulacoes = require(ReplicatedStorage:WaitForChild("Articulacoes")) :: any
+local ArcoRegras = require(ReplicatedStorage:WaitForChild("Arco")) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local Porte = require(script.Parent:WaitForChild("Porte")) :: any
 local PosesEspada = require(script.Parent:WaitForChild("PosesEspada")) :: any
 local PosesEscudo = require(script.Parent:WaitForChild("PosesEscudo")) :: any
+local PosesArco = require(script.Parent:WaitForChild("PosesArco")) :: any
 local PosesPunhos = require(script.Parent:WaitForChild("PosesPunhos")) :: any
 local Quadros = require(script.Parent:WaitForChild("Quadros")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
@@ -32,6 +34,7 @@ Saque.Junta = "PunhoEspada" -- Motor6D da espada (na mão ou no corpo) e o da ba
 local TEMPO_SACAR = 0.5
 local TEMPO_GUARDAR = 0.42
 local TEMPO_PUNHOS = 0.3 -- levantar ou baixar os punhos
+local TEMPO_ARCO = 0.45 -- tirar o arco das costas ou devolver
 local NO_QUADRIL = 0.34 -- progresso em que a mão alcança a cintura e pega a espada
 local FORA_DA_BAINHA = 0.6 -- progresso em que a lâmina já saiu inteira da bainha
 local ROLANDO = CFrame.new(0, -1.3, 0) -- no rolamento ela encolhe para junto do corpo
@@ -43,6 +46,7 @@ local PASSOU = 0.66 -- fim do arco do saque, com o braço aberto
 local ENTRA_PASSO, ENTRA_BRACOS = 0.3, 0.45 -- parte do passo em que o corpo ainda larga a pose de antes
 local SOLTA_LEVA = 0.3 -- segundos que a espada ainda fica para trás depois do passo
 local PONTA = 3.5 -- altura da ponta da lâmina, a partir do cabo
+local PONTA_ARCO = 1.95 -- a do arco, que também risca o ar nos golpes dele
 local PUNHO = -Articulacoes.PUNHO -- do centro do antebraço à mão fechada
 local MAO = Articulacoes.MAO
 local ENCAIXE = CFrame.fromMatrix(Vector3.zero, Vector3.yAxis, -Vector3.zAxis, -Vector3.xAxis)
@@ -73,7 +77,8 @@ type Estado = {
 	soltaLeva: number, -- segundos até a corrida reassumir a espada depois do passo
 	embalo: number, -- balanço do braço direito, atrasado: é o que move a ponta da espada
 	quique: number, -- sobe e desce do corpo, também atrasado
-	punhos: boolean, -- em combate sem arma
+	punhos: boolean, -- em combate sem espada: com os punhos ou com o arco
+	arco: boolean, -- com o arco, que é do módulo ArcoMao; aqui fica só o corpo
 	escudo: number, -- 0 a 1: luta com o escudo, com outras poses
 	brilhoPunho: any?,
 	brilhoEscudo: any?,
@@ -111,6 +116,7 @@ end
 local CAMPOS_BRACOS = {
 	"armXR", "armYR", "armZR", "elbowR", "cotR", "armXL", "armYL", "armZL", "elbowL", "cotL",
 	"laminaX", "laminaY", "laminaZ", "puxaR", "puxaL",
+	"arcoX", "arcoY", "arcoZ", "arcoG", "flechaX", "flechaY", "flechaP",
 }
 local dosBracos: { [string]: boolean } = {}
 for _, campo in CAMPOS_BRACOS do
@@ -134,7 +140,7 @@ local function estadoDe(personagem: Model): Estado
 		return atual
 	end
 	local novo: Estado = {
-		punhos = false, escudo = 0, dtUltimo = 1 / 60,
+		punhos = false, arco = false, escudo = 0, dtUltimo = 1 / 60,
 		naMao = false, balanco = { valor = 0, velocidade = 0 }, rolando = 0,
 		progresso = 0, embalo = 0, quique = 0, noPasso = false, leva = 0, soltaLeva = 0,
 		guarda = { valor = 1, velocidade = 0 }, tras = { valor = 0, velocidade = 0 },
@@ -167,6 +173,18 @@ function Saque.pedir(personagem: Model, sacada: boolean)
 	estado.pedidoArma = personagem:GetAttribute(Saque.AtributoArma) ~= nil
 end
 
+-- Que corpo a arma equipada pede: é punhos e é arco?
+local function modo(personagem: Model): (boolean, boolean)
+	local arco = ArcoRegras.naMao(personagem) ~= nil
+	return arco or personagem:GetAttribute(Saque.AtributoArma) == nil, arco
+end
+
+-- O corpo ainda é o da arma que está equipada; se não, primeiro ele termina de guardar a outra
+local function certo(personagem: Model, estado: Estado): boolean
+	local punhos, arco = modo(personagem)
+	return estado.punhos == punhos and estado.arco == arco
+end
+
 -- Sem arma equipada: em combate, luta com os punhos
 function Saque.desarmado(personagem: Model): boolean
 	return personagem:GetAttribute(Saque.AtributoArma) == nil
@@ -175,7 +193,7 @@ end
 -- Já dá para bloquear e bater: a espada saiu da cintura, ou os punhos subiram
 function Saque.pronta(personagem: Model): boolean
 	local estado = estadoDe(personagem)
-	return Saque.sacada(personagem) and estado.punhos == Saque.desarmado(personagem) and estado.progresso >= PASSOU
+	return Saque.sacada(personagem) and certo(personagem, estado) and estado.progresso >= PASSOU
 end
 
 function Saque.bloqueando(personagem: Model): boolean
@@ -196,7 +214,18 @@ function Saque.progresso(personagem: Model): number
 end
 
 function Saque.comPunhos(personagem: Model): boolean
-	return estadoDe(personagem).punhos
+	local estado = estadoDe(personagem)
+	return estado.punhos and not estado.arco
+end
+
+-- O corpo é o de quem está com o arco nas mãos (ou o tirando das costas)
+function Saque.comArco(personagem: Model): boolean
+	return estadoDe(personagem).arco
+end
+
+-- O corpo do quadro anterior em combate, com os campos do que está nas mãos (PosesArco)
+function Saque.corpo(personagem: Model): Pose?
+	return estadoDe(personagem).ultimo
 end
 
 -- Para o Escudo: o quanto corre para a frente, o quanto bloqueia, o tranco do golpe segurado e quantos graus a
@@ -286,7 +315,7 @@ local function mostrar(personagem: Model, estado: Estado, naMao: boolean)
 		descartar(estado)
 		estado.arma = nil
 	end
-	if arma and not estado.arma then
+	if arma and not estado.arma and not ArcoRegras.naMao(personagem) then
 		montar(personagem, estado, arma)
 	end
 	segurar(personagem, estado, naMao)
@@ -380,6 +409,50 @@ local function comPunhos(estado: Estado, pose: Pose, mov: Movimento): Pose
 	return corpo
 end
 
+-- Andando, correndo e parado com o arco numa mão e a flecha na outra
+local function comArco(estado: Estado, pose: Pose, mov: Movimento): Pose
+	local corre, t = math.clamp(estado.tras.valor, 0, 1), mov.tempo
+	local corpo = table.clone(pose)
+	corpo.laminaX, corpo.laminaY, corpo.laminaZ = 0, 0, 0
+	for campo, valor in PosesArco.ANDANDO do
+		corpo[campo] = lerp(valor, PosesArco.CORRENDO[campo], corre)
+	end
+	-- Os braços acompanham os passos, o do arco menos: ele pesa
+	corpo.armXR += estado.embalo * lerp(0.3, 0.7, corre) - estado.quique * 24
+	corpo.armXL += -estado.embalo * lerp(0.2, 0.42, corre) - estado.quique * 18
+	corpo.elbowR += estado.embalo * 0.12
+	corpo.arcoX += estado.quique * 26 - estado.embalo * 0.1
+	corpo.arcoY -= estado.embalo * 0.12
+	corpo.flechaX += estado.embalo * 0.14
+	corpo.chestY = pose.chestY * lerp(0.6, 0.9, corre) - 7 * (1 - corre)
+	corpo.headY = pose.headY * lerp(0.6, 0.9, corre) + 6 * (1 - corre)
+
+	-- Parado: em guarda, respirando
+	local parado = (1 - mov.andando) * (1 - mov.noAr)
+	local bracos = estado.guarda.valor
+	if parado > 0.001 or math.abs(bracos) > 0.001 then
+		local guarda = table.clone(PosesArco.GUARDA) :: Pose
+		local respiro, atraso, balanco = math.sin(t * 2.1), math.sin(t * 2.1 - 0.8), math.sin(t * 0.9)
+		guarda.crouch += 0.016 * (1 - respiro)
+		guarda.x += balanco * 0.035
+		guarda.chestX += respiro * 1.3
+		guarda.headX -= atraso * 1.2
+		guarda.yaw += balanco * 1.2
+		guarda.armXR += atraso * 2.2
+		guarda.armXL += atraso * 1.8
+		guarda.elbowR += respiro * 2.4
+		guarda.elbowL += respiro * 1.6
+		guarda.arcoX += atraso * 1.6
+		guarda.arcoZ += math.sin(t * 1.05 - 0.5) * 1.8
+		guarda.flechaX += atraso * 2
+		misturar(corpo, guarda, parado, bracos)
+	end
+	-- No ar os braços abrem para equilibrar
+	corpo.armZR += 16 * mov.noAr
+	corpo.armZL += 12 * mov.noAr
+	return corpo
+end
+
 -- Andando, correndo e parado com a espada na mão
 local function comEspada(estado: Estado, pose: Pose, mov: Movimento): Pose
 	local tras, arrasto, t = estado.tras.valor, estado.arrasto.valor, mov.tempo
@@ -459,10 +532,11 @@ end
 
 -- Corpo inteiro em combate, partindo da pose que o Animacoes já calculou
 local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movimento): Pose
-	local corpo = if estado.punhos then comPunhos(estado, pose, mov) else comEspada(estado, pose, mov)
-	local poses = if estado.punhos then PosesPunhos else PosesEspada
+	local corpo = if estado.arco then comArco(estado, pose, mov)
+		elseif estado.punhos then comPunhos(estado, pose, mov) else comEspada(estado, pose, mov)
+	local poses = if estado.arco then PosesArco elseif estado.punhos then PosesPunhos else PosesEspada
 	local parado = (1 - mov.andando) * (1 - mov.noAr)
-	Ferido.guarda(personagem, corpo, parado, estado.guarda.valor, mov.andando, mov.noAr, estado.punhos)
+	Ferido.guarda(personagem, corpo, parado, estado.guarda.valor, mov.andando, mov.noAr, estado.punhos, estado.arco)
 
 	local bloqueio = estado.bloqueio.valor
 	if math.abs(bloqueio) > 0.001 then
@@ -529,7 +603,7 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 		local entra = Quadros.suave(0, ENTRA_BRACOS, instante)
 		local arrasto = if estado.punhos then 0 else math.clamp(estado.arrasto.valor, 0, 1) * (1 - estado.escudo)
 		local daVez = peso * (1 - arrasto) * entra
-		local passo = Passo.pose(personagem, instante, estado.punhos)
+		local passo = Passo.pose(personagem, instante, estado.punhos, estado.arco)
 		if estado.leva > 0 and not estado.punhos then
 			-- Para a frente vindo da corrida, só o resto do corpo dá o passo: a espada vai no embalo
 			for campo in daEspada do
@@ -540,7 +614,7 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 			passo.elbowR = lerp(passo.elbowR, 26, estado.leva * (1 - estado.escudo))
 			daVez = lerp(daVez, peso, estado.leva)
 		end
-		Ferido.passo(personagem, passo, instante, 1)
+		Ferido.passo(personagem, passo, instante, 1, nil, estado.arco)
 		misturar(corpo, passo, peso, daVez)
 	end
 	estado.penultimo, estado.ultimo = estado.ultimo, corpo
@@ -597,6 +671,13 @@ local function sinalizarSoco(personagem: Model, estado: Estado, pesado: boolean,
 	if estado.brilhoPunho then
 		estado.brilhoPunho:atualizar(carga, cheia, saida)
 	end
+	if golpe and golpe.arco and not golpe.punho then
+		local cabo = Porte.caboDoArco(personagem)
+		if cabo and Golpe.cortando(personagem) then
+			Rastro.cortar(cabo, PONTA_ARCO, 0, false)
+		end
+		return
+	end
 	local braco = golpe and golpe.punho and personagem:FindFirstChild(golpe.punho) :: BasePart?
 	if braco and Golpe.cortando(personagem) then
 		Rastro.cortar(braco, PUNHO, 0, pesado, -1)
@@ -616,7 +697,7 @@ local function trancar(personagem: Model, estado: Estado, solto: boolean)
 	-- No passo, no rolamento ou já cambaleando com a defesa quebrada, o corpo termina o que está fazendo
 	local corpo = solto and not Passo.instante(personagem) and id ~= "Quebrada"
 	Golpe.trancar(personagem, tempo, (personagem:GetAttribute("TrancoDefesa") :: number?) or tempo,
-		-direcao.Z, direcao.X, estado.punhos == true, corpo, if estado.ultimo then estado.ultimo.chestY or 0 else 0)
+		-direcao.Z, direcao.X, estado.punhos == true, corpo, if estado.ultimo then estado.ultimo.chestY or 0 else 0, estado.arco)
 end
 
 -- Escreve os braços em "pose" e devolve para onde a lâmina aponta, no espaço do personagem
@@ -625,12 +706,11 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 	local sacada = Saque.sacada(personagem)
 	local estado = estados[personagem]
 	-- Trocou de arma para punhos (ou o contrário) em combate: primeiro termina de sair do que estava
-	local desarmado = Saque.desarmado(personagem)
 	if estado.progresso <= 0 then
-		estado.punhos = desarmado
+		estado.punhos, estado.arco = modo(personagem)
 	end
-	local sobe = sacada and estado.punhos == desarmado
-	local tempo = if estado.punhos then TEMPO_PUNHOS elseif sobe then TEMPO_SACAR else TEMPO_GUARDAR
+	local sobe = sacada and certo(personagem, estado)
+	local tempo = if estado.arco then TEMPO_ARCO elseif estado.punhos then TEMPO_PUNHOS elseif sobe then TEMPO_SACAR else TEMPO_GUARDAR
 	local passo = if sobe then dt / tempo else -dt / tempo
 	local k = math.clamp(estado.progresso + passo, 0, 1)
 	estado.progresso = k
