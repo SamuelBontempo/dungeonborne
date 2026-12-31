@@ -195,6 +195,7 @@ local function ficha(item: any): { { nome: string, valor: string, bom: boolean? 
 	local lista = {}
 	if item.arco then
 		table.insert(lista, { nome = "Dano da flecha", valor = EstiloMenu.decimal(Arco.dano(jogador, item)) })
+		table.insert(lista, { nome = "Tiro carregado", valor = EstiloMenu.decimal(Arco.dano(jogador, item, true)) })
 		table.insert(lista, { nome = "Dano corpo a corpo", valor = EstiloMenu.decimal(Golpes.Arco1.dano * Status.dano(jogador, item)) })
 	elseif item.arma then
 		table.insert(lista, { nome = "Dano do golpe leve", valor = EstiloMenu.decimal(Golpes.Leve1.dano * Status.dano(jogador, item)) })

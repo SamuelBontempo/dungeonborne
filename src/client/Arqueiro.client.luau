@@ -1,5 +1,6 @@
 --!strict
--- Arqueiro: com o arco nas mãos, segurar o ataque pesado mira e o ataque leve solta a flecha; sem mirar, o leve é o combo de
+-- Arqueiro: com o arco nas mãos, segurar o ataque pesado mira e um clique do leve solta a flecha; segurar o leve carrega
+-- o tiro forte, que quebra a defesa, com os pés presos no chão; sem mirar, o leve é o combo de
 -- perto (Ataque). O corpo de quem mira é do ArcoMao, a câmera no ombro da Trava e o dano do ArcoService (servidor).
 -- Aqui também voam as flechas de todos: as do próprio jogador na hora, as dos outros quando o servidor avisa.
 
@@ -17,18 +18,20 @@ local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
 local MenuJogo = require(script.Parent:WaitForChild("MenuJogo")) :: any
 local Porte = require(script.Parent:WaitForChild("Porte")) :: any
 local Saque = require(script.Parent:WaitForChild("Saque")) :: any
+local Rolamento = require(script.Parent:WaitForChild("Rolamento")) :: any
 local Sons = require(script.Parent:WaitForChild("Sons")) :: any
 local Teclas = require(script.Parent:WaitForChild("Teclas")) :: any
 local Velocidade = require(script.Parent:WaitForChild("Velocidade")) :: any
 local Vigor = require(script.Parent:WaitForChild("Vigor")) :: any
 
-local MEMORIA = 0.6 -- segundos que um clique espera a corda chegar ao rosto
+local MEMORIA = 0.8 -- segundos que um clique espera a corda chegar ao rosto
 local LONGE = 130 -- studs: onde ela passa pelo centro da tela quando não há nada na mira
 local GROSSURA = 0.22 -- raio dela para bater nas coisas
 local FUNDO = 0.45 -- studs que a ponta entra no que ela acerta
 local FICA_CHAO, FICA_CORPO = 6, 4 -- segundos cravada
 local MUITAS = 40 -- cravadas ao mesmo tempo: passou disso, a mais velha some
 local PONTA = 3.1 -- do fim dela à ponta
+local FREIO = 14 -- quem andava mirando planta os pés para carregar
 local ESPERA = 1 -- segundos que a flecha dos outros espera o servidor dizer que acertou
 
 local jogador = Players.LocalPlayer
@@ -36,17 +39,20 @@ local evento = ReplicatedStorage:WaitForChild("ArcoEvent") :: RemoteEvent
 local ataque = ReplicatedStorage:WaitForChild("AtaqueEvent") :: RemoteEvent
 
 type Voo = {
-	personagem: Model, n: number, meu: boolean, modelo: Model, haste: BasePart, encaixe: CFrame,
+	personagem: Model, n: number, meu: boolean, forte: boolean, modelo: Model, haste: BasePart, encaixe: CFrame,
 	origem: Vector3, partida: Vector3, t: number, onde: Vector3, espera: number?,
 }
 
 local querMirar = false
 local mirava = false
 local tiroAte = 0
+local leveDesde: number? = nil -- quando o leve foi apertado, se ainda está preso
+local carga: { desde: number, entrada: number, humanoid: Humanoid }? = nil
 local contagem = 0
 local voos: { Voo } = {}
 local cravadas: { Model } = {}
 local puxou: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local tensao: { [Model]: { som: Sound?, cheia: boolean } } = setmetatable({}, { __mode = "k" }) :: any
 
 local pasta = Instance.new("Folder")
 pasta.Name = "Flechas"
@@ -91,33 +97,34 @@ local function por(voo: Voo, onde: Vector3, rumo: Vector3)
 	voo.haste.CFrame = CFrame.lookAt(onde, onde + rumo) * CFrame.new(0, 0, PONTA) * voo.encaixe
 end
 
-local function lancar(personagem: Model, n: number, origem: Vector3, partida: Vector3, meu: boolean)
+local function lancar(personagem: Model, n: number, origem: Vector3, partida: Vector3, meu: boolean, forte: boolean)
 	local item = Arco.naMao(personagem)
 	local modelo, haste = Porte.copiar(if item then item.arco.flecha else "FlechaCaca", "Haste")
 	if not modelo or not haste then
 		return
 	end
 	local voo: Voo = {
-		personagem = personagem, n = n, meu = meu, modelo = modelo, haste = haste, encaixe = haste.CFrame,
+		personagem = personagem, n = n, meu = meu, forte = forte, modelo = modelo, haste = haste, encaixe = haste.CFrame,
 		origem = origem, partida = partida, t = 0, onde = origem,
 	}
 	haste.Anchored = true
 	-- Um risco fino atrás dela, só o bastante para o olho seguir
 	local cima, baixo = Instance.new("Attachment"), Instance.new("Attachment")
-	cima.Position, baixo.Position = Vector3.new(0, 0.05, 1.4), Vector3.new(0, -0.05, 1.4)
+	local largo = if forte then 0.11 else 0.05
+	cima.Position, baixo.Position = Vector3.new(0, largo, 1.4), Vector3.new(0, -largo, 1.4)
 	cima.Parent, baixo.Parent = haste, haste
 	local risco = Instance.new("Trail")
 	risco.Attachment0, risco.Attachment1 = cima, baixo
-	risco.Lifetime = 0.09
+	risco.Lifetime = if forte then 0.16 else 0.09
 	risco.FaceCamera = true
 	risco.LightInfluence = 0.6
 	risco.Color = ColorSequence.new(Color3.fromHex("EDE6D6"))
-	risco.Transparency = NumberSequence.new(0.62, 1)
+	risco.Transparency = NumberSequence.new(if forte then 0.35 else 0.62, 1)
 	risco.Parent = haste
 	por(voo, origem, partida)
 	modelo.Parent = pasta
 	table.insert(voos, voo)
-	Sons.tocar("ArcoSolta", origem)
+	Sons.tocar("ArcoSolta", origem, if forte then { volume = 1.3, tom = 0.84 } else nil)
 end
 
 -- Fica espetada onde bateu, no chão ou em alguém
@@ -164,9 +171,9 @@ local function bater(voo: Voo, ponto: Vector3, peca: BasePart, alvo: Model?): bo
 	local vivo = alvo:FindFirstChildOfClass("Humanoid")
 	if root and vivo and vivo.Health > 0 then
 		evento:FireServer("Cravou", voo.n, ponto, alvo)
-		Impactos.acertar(root, alvo, ponto, false, false, true)
+		Impactos.acertar(root, alvo, ponto, voo.forte, false, true)
 	end
-	if alvo:GetAttribute("Bloqueando") == true then
+	if alvo:GetAttribute("Bloqueando") == true and not voo.forte then
 		sumir(voo) -- quebra na defesa
 	else
 		cravar(voo, ponto, peca, alvo)
@@ -223,8 +230,15 @@ Teclas.aoSoltar("AtaquePesado", function()
 end)
 Teclas.aoApertar("AtaqueLeve", function()
 	if mirava then
+		leveDesde = os.clock()
+	end
+end)
+-- O tiro sai ao soltar: é aí que se sabe se era um clique ou uma carga
+Teclas.aoSoltar("AtaqueLeve", function(cancelada: boolean?)
+	if leveDesde and not cancelada then
 		tiroAte = os.clock() + MEMORIA
 	end
+	leveDesde = nil
 end)
 
 local function podeMirar(personagem: Model, humanoid: Humanoid): boolean
@@ -242,8 +256,34 @@ local function alvoDaTela(personagem: Model, de: Vector3, frente: Vector3): Vect
 	return if (ponto - de):Dot(frente) < 3 then de + camera.LookVector * longe else ponto
 end
 
-local function atirar(personagem: Model, root: BasePart)
-	local daMao = ArcoMao.soltar(personagem)
+-- Para de carregar. "avisa" = o servidor ainda não sabe (o tiro já conta para ele)
+local function largar(personagem: Model?, avisa: boolean)
+	local atual = carga
+	if not atual then
+		return
+	end
+	carga = nil
+	Velocidade.impor("Arco", nil)
+	if not (personagem and Rolamento.instante(personagem)) then -- rolando, quem devolve o pulo é o Dash
+		atual.humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+	end
+	if personagem then
+		ArcoMao.pedirCarga(personagem, false)
+	end
+	if avisa then
+		evento:FireServer("Carregar", false)
+	end
+end
+
+local function carregar(personagem: Model, humanoid: Humanoid, root: BasePart)
+	carga = { desde = os.clock(), entrada = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude, humanoid = humanoid }
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+	ArcoMao.pedirCarga(personagem, true)
+	evento:FireServer("Carregar", true)
+end
+
+local function atirar(personagem: Model, root: BasePart, forte: boolean)
+	local daMao = ArcoMao.soltar(personagem, forte)
 	if not daMao then
 		return
 	end
@@ -255,10 +295,10 @@ local function atirar(personagem: Model, root: BasePart)
 	if procurar(peito, origem - peito, 0, personagem) then
 		origem = peito
 	end
-	local partida = Arco.partida(origem, alvoDaTela(personagem, origem, root.CFrame.LookVector))
-	Vigor.gastar(Arco.VIGOR)
-	evento:FireServer("Atirar", contagem, origem, partida)
-	lancar(personagem, contagem, origem, partida, true)
+	local partida = Arco.partida(origem, alvoDaTela(personagem, origem, root.CFrame.LookVector), forte)
+	Vigor.gastar(if forte then Arco.CARGA_VIGOR else Arco.VIGOR)
+	evento:FireServer("Atirar", contagem, origem, partida, forte)
+	lancar(personagem, contagem, origem, partida, true, forte)
 end
 
 -- Depois do Ataque: o golpe que começou neste quadro já vale
@@ -267,7 +307,8 @@ RunService:BindToRenderStep("Arqueiro", Enum.RenderPriority.Input.Value + 5, fun
 	local humanoid = personagem and personagem:FindFirstChildOfClass("Humanoid")
 	local root = humanoid and humanoid.RootPart
 	if not personagem or not humanoid or not root then
-		mirava = false
+		mirava, leveDesde = false, nil
+		largar(nil, false)
 		Velocidade.limitar("Mira", nil)
 		return
 	end
@@ -282,7 +323,8 @@ RunService:BindToRenderStep("Arqueiro", Enum.RenderPriority.Input.Value + 5, fun
 	end
 	if mira ~= mirava then
 		mirava = mira
-		tiroAte = 0
+		tiroAte, leveDesde = 0, nil
+		largar(personagem, true)
 		evento:FireServer("Mirar", mira)
 	end
 	ArcoMao.pedir(personagem, mira)
@@ -291,8 +333,29 @@ RunService:BindToRenderStep("Arqueiro", Enum.RenderPriority.Input.Value + 5, fun
 		return
 	end
 	ArcoMao.inclinar(personagem, math.deg(math.asin(math.clamp(workspace.CurrentCamera.CFrame.LookVector.Y, -1, 1))))
-	if os.clock() < tiroAte and ArcoMao.puxada(personagem) >= 1 and Vigor.pode() then
-		atirar(personagem, root)
+	local agora = os.clock()
+	if Golpe.atual(personagem) or Rolamento.instante(personagem) or Saque.bloqueando(personagem) then
+		if carga then -- levou um golpe, rolou ou subiu a guarda: perde a carga, e soltar o botão não atira
+			largar(personagem, true)
+			leveDesde = nil
+		end
+		return
+	end
+	local pronta = ArcoMao.puxada(personagem) >= 1 and Vigor.pode()
+	if agora < tiroAte then
+		if pronta then
+			local forte = carga ~= nil and agora - carga.desde >= Arco.CARGA
+			largar(personagem, not forte)
+			atirar(personagem, root, forte)
+		end
+	elseif leveDesde and not carga and pronta and agora - leveDesde >= Arco.SEGURA then
+		carregar(personagem, humanoid, root)
+	elseif carga and not leveDesde then
+		largar(personagem, true) -- o botão foi solto por fora do jogo
+	end
+	if carga then
+		local desde = agora - carga.desde
+		Velocidade.impor("Arco", if desde < 0.4 then carga.entrada * math.exp(-FREIO * desde) else 0)
 	end
 end)
 
@@ -309,14 +372,14 @@ local function achar(personagem: Model, n: number): number?
 	return nil
 end
 
-evento.OnClientEvent:Connect(function(acao: string, personagem: Model?, a: any, b: any, c: any, d: any, n: any)
+evento.OnClientEvent:Connect(function(acao: string, personagem: Model?, a: any, b: any, c: any, d: any, n: any, forte: any)
 	if not personagem then
 		return -- longe demais para existir aqui
 	end
 	if acao == "Atirou" then
 		ArcoMao.inclinar(personagem, math.deg(math.asin(math.clamp(c.Unit.Y, -1, 1))))
-		ArcoMao.soltar(personagem)
-		lancar(personagem, a, b, c, false)
+		ArcoMao.soltar(personagem, d == true)
+		lancar(personagem, a, b, c, false, d == true)
 	elseif acao == "Sumiu" then
 		local i = achar(personagem, a)
 		if i then
@@ -326,15 +389,43 @@ evento.OnClientEvent:Connect(function(acao: string, personagem: Model?, a: any, 
 		local i = achar(personagem, n)
 		if i then
 			local voo = table.remove(voos, i) :: Voo
-			if c == "Normal" then
+			if c == "Normal" or forte then
 				cravar(voo, b, pecaPerto(a, b), a)
 			else
 				sumir(voo)
 			end
 		end
-		Impactos.resultado(personagem, a, b, c, false, personagem == jogador.Character, true)
+		Impactos.resultado(personagem, a, b, c, forte == true, personagem == jogador.Character, true)
 	end
 end)
+
+-- A corda cede mais um pouco e, na força toda, um toque avisa
+local function somDaCarga(personagem: Model, root: BasePart, perto: boolean)
+	local atual = tensao[personagem]
+	if not ArcoMao.carregando(personagem) then
+		if atual then
+			Sons.calar(atual.som, 0.09)
+			tensao[personagem] = nil
+		end
+		return
+	end
+	if not atual then
+		atual = { som = if perto then Sons.tocar("ArcoPuxa", root, { tom = 0.72, volume = 0.9 }) else nil, cheia = false }
+		tensao[personagem] = atual
+	end
+	if not atual.cheia and ArcoMao.carga(personagem) >= 1 then
+		atual.cheia = true
+		if perto then
+			Sons.tocar("CargaCheia", root)
+		end
+		if personagem == jogador.Character then
+			local ponta = ArcoMao.ponta(personagem)
+			if ponta then
+				Impactos.carregou(root.CFrame * ponta)
+			end
+		end
+	end
+end
 
 -- O rangido da corda, de todos: começa quando ela sai do lugar
 RunService.PreRender:Connect(function()
@@ -343,7 +434,9 @@ RunService.PreRender:Connect(function()
 		local root = personagem and personagem:FindFirstChild("HumanoidRootPart")
 		if personagem and root and root:IsA("BasePart") then
 			local puxa = ArcoMao.puxada(personagem) > 0
-			if puxa and not puxou[personagem] and (workspace.CurrentCamera.CFrame.Position - root.Position).Magnitude < 60 then
+			local perto = (workspace.CurrentCamera.CFrame.Position - root.Position).Magnitude < 60
+			somDaCarga(personagem, root, perto)
+			if puxa and not puxou[personagem] and perto then
 				Sons.tocar("ArcoPuxa", root)
 			end
 			puxou[personagem] = puxa

@@ -55,52 +55,6 @@ PosesArco.BLOQUEIO_CIMA = {
 PosesArco.BLOQUEIO_BASE = PosesPunhos.BLOQUEIO_BASE
 
 --------------------------------------------------------------------------------
--- Passos (Q): pernas e tronco são os dos punhos; os braços abrem com o arco e a flecha
---------------------------------------------------------------------------------
-
-local MAOS = {
-	"armXR", "armYR", "armZR", "elbowR", "cotR", "puxaR", "armXL", "armYL", "armZL", "elbowL", "cotL", "puxaL",
-	"arcoX", "arcoY", "arcoZ", "arcoG", "flechaX", "flechaY", "flechaP",
-}
-
-local function passo(lista: Lista, bracos: { Pose }): Lista
-	local novo: Lista = {}
-	for i, quadro in lista do
-		if i == #lista then
-			table.insert(novo, { t = 1, pose = GUARDA })
-			break
-		end
-		local pose = table.clone(quadro.pose)
-		for _, campo in MAOS do
-			pose[campo] = GUARDA[campo]
-		end
-		table.insert(novo, { t = quadro.t, pose = com(pose, bracos[i - 1] or {}) })
-	end
-	return novo
-end
-
-PosesArco.PASSO_TRAS = passo(PosesPunhos.PASSO_TRAS, {
-	{ armXL = 66, elbowL = 22, armXR = 44, armZR = 18, arcoX = -14 },
-	{ armXL = 62, elbowL = 26, armXR = 40, armZR = 20, arcoX = -16 },
-	{ armXL = 52, armZL = 14, armXR = 32, armZR = 16 },
-})
-PosesArco.PASSO_FRENTE = passo(PosesPunhos.PASSO_FRENTE, {
-	{ armXL = 38, armXR = 14, armZR = 14, arcoX = -44 },
-	{ armXL = 42, armXR = 18, armZR = 14, arcoX = -40 },
-	{ armXL = 48, armXR = 30 },
-})
-PosesArco.PASSO_DIREITA = passo(PosesPunhos.PASSO_DIREITA, {
-	{ armXL = 54, armZL = 4, armXR = 36, armZR = 24 },
-	{ armXL = 54, armZL = 6, armXR = 38, armZR = 18 },
-	{ armXL = 52, armXR = 36, armZR = 12 },
-})
-PosesArco.PASSO_ESQUERDA = passo(PosesPunhos.PASSO_ESQUERDA, {
-	{ armXL = 48, armZL = 22, armXR = 42, armZR = 6 },
-	{ armXL = 50, armZL = 18, armXR = 42, armZR = 6 },
-	{ armXL = 50, armZL = 12, armXR = 38 },
-})
-
---------------------------------------------------------------------------------
 -- Tiro. O braço chega à corda e ao rosto por conta (ArcoMao.maos); aqui fica o corpo, e o braço de quem ainda não chegou
 --------------------------------------------------------------------------------
 
@@ -113,6 +67,8 @@ PosesArco.MIRA = {
 } :: Pose
 -- Pondo a flecha: menos de lado, as mãos perto uma da outra
 PosesArco.ENCAIXE = { yaw = -24, chestY = -22, chestX = -3 } :: Pose
+-- Tiro carregado: afunda, abre a base e torce mais um pouco atrás da corda. Somado à MIRA
+PosesArco.CARGA = { crouch = 0.1, pitch = 3, yaw = -5, chestY = -5, chestX = 2, legXR = -9, legXL = 9, legZR = 2, legZL = 2 } :: Pose
 PosesArco.PERNAS = { "crouch", "legXR", "legXL", "legZR", "legZL" }
 PosesArco.YAW_ANDANDO = -14 -- o quadril de quem mira andando; o resto do giro vai para o peito
 
@@ -265,6 +221,10 @@ GOLPES.Arco4 = {
 }
 
 -- Levou um golpe: o corpo é o dos punhos, e as mãos abrem com o que seguram
+local MAOS = {
+	"armXR", "armYR", "armZR", "elbowR", "cotR", "puxaR", "armXL", "armYL", "armZL", "elbowL", "cotL", "puxaL",
+	"arcoX", "arcoY", "arcoZ", "arcoG", "flechaX", "flechaY", "flechaP",
+}
 local function tranco(lista: Lista, maos: { Pose }): Lista
 	local novo: Lista = {}
 	for i, quadro in lista do

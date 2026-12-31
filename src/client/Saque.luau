@@ -603,7 +603,7 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 		local entra = Quadros.suave(0, ENTRA_BRACOS, instante)
 		local arrasto = if estado.punhos then 0 else math.clamp(estado.arrasto.valor, 0, 1) * (1 - estado.escudo)
 		local daVez = peso * (1 - arrasto) * entra
-		local passo = Passo.pose(personagem, instante, estado.punhos, estado.arco)
+		local passo = Passo.pose(personagem, instante, estado.punhos)
 		if estado.leva > 0 and not estado.punhos then
 			-- Para a frente vindo da corrida, só o resto do corpo dá o passo: a espada vai no embalo
 			for campo in daEspada do

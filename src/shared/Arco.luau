@@ -1,6 +1,7 @@
 --!strict
 -- Arco: as regras do tiro com arco, iguais no cliente (que anima e mira) e no servidor (que confere). O arco é a arma de
--- duas mãos: segurar o botão do pesado mira, o do leve solta a flecha, e sem mirar o leve é o combo corpo a corpo, fraco
+-- duas mãos: segurar o botão do pesado mira; com ele preso, um clique do leve solta a flecha e segurar o leve carrega o tiro
+-- forte, parado, que quebra a defesa; sem mirar o leve é o combo corpo a corpo, fraco
 -- de propósito (Golpes Arco1 a Arco4). Arco novo = item com o campo "arco" em Itens.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,7 +11,7 @@ local Status = require(ReplicatedStorage:WaitForChild("Status")) :: any
 
 local Arco = {}
 
-Arco.ATRIBUTO = "Mirando" -- do personagem, posto pelo servidor
+Arco.ATRIBUTO, Arco.ATRIBUTO_CARGA = "Mirando", "ArcoCarga" -- do personagem, postos pelo servidor
 
 Arco.DANO = 14 -- da flecha, antes da arma e dos atributos: quase o dobro do primeiro corte da espada
 Arco.VIGOR = 13 -- SP por flecha: atirar sem parar gasta mais do que volta
@@ -18,12 +19,21 @@ Arco.TRANCO = 0.3 -- segundos sem atacar para quem levou: interrompe, mas não p
 Arco.PARADA = 6 -- studs/s: o máximo que se anda mirando
 
 -- Segundos de cada parte do tiro. Com a flecha já na mão, o primeiro pula a BUSCA
-Arco.BUSCA = 0.42 -- a mão vai à aljava
-Arco.ENCAIXA = 0.21 -- a flecha chega à corda
-Arco.PUXA = 0.34 -- a corda vem até o rosto
-Arco.SOLTA = 0.13 -- a mão abre, antes de buscar outra
+Arco.BUSCA = 0.46 -- a mão vai à aljava
+Arco.ENCAIXA = 0.23 -- a flecha chega à corda
+Arco.PUXA = 0.37 -- a corda vem até o rosto
+Arco.SOLTA = 0.14 -- a mão abre, antes de buscar outra
 Arco.PRONTA = Arco.BUSCA + Arco.ENCAIXA + Arco.PUXA
-Arco.ENTRE = Arco.SOLTA + Arco.PRONTA -- de uma flecha à outra: 1,1 s (pedido do Samuel)
+Arco.ENTRE = Arco.SOLTA + Arco.PRONTA -- de uma flecha à outra: 1,2 s (pedido do Samuel)
+
+-- Tiro carregado: com a corda no rosto, segurar o botão puxa mais um pouco. Quebra a defesa, mas prende os pés no chão.
+-- Contando a flecha seguinte, dá um pouco menos de dano por segundo que os tiros comuns: o ganho é a defesa aberta
+Arco.SEGURA = 0.18 -- segundos com o botão preso para deixar de ser um clique
+Arco.CARGA = 0.9 -- segundos até a força toda; soltar antes disso é um tiro comum
+Arco.CARGA_DANO = 1.9 -- vezes o dano da flecha
+Arco.CARGA_VIGOR = 24
+Arco.CARGA_TRANCO = 0.6
+Arco.CARGA_VELOCIDADE = 190
 
 Arco.VELOCIDADE = 150 -- studs/s
 Arco.QUEDA = 28 -- studs/s²: bem menos que a do mundo, para o arco dela ser leve
@@ -36,10 +46,11 @@ function Arco.naMao(personagem: Instance?): any
 end
 
 -- Velocidade com que ela sai de "de" para passar exatamente por "para"
-function Arco.partida(de: Vector3, para: Vector3): Vector3
+function Arco.partida(de: Vector3, para: Vector3, forte: boolean?): Vector3
 	local ate = para - de
-	local tempo = math.max(ate.Magnitude, 1) / Arco.VELOCIDADE
-	return ate.Unit * Arco.VELOCIDADE + Vector3.yAxis * (Arco.QUEDA * tempo / 2)
+	local rapidez = if forte then Arco.CARGA_VELOCIDADE else Arco.VELOCIDADE
+	local tempo = math.max(ate.Magnitude, 1) / rapidez
+	return ate.Unit * rapidez + Vector3.yAxis * (Arco.QUEDA * tempo / 2)
 end
 
 -- Onde ela está "t" segundos depois
@@ -48,8 +59,8 @@ function Arco.lugar(origem: Vector3, partida: Vector3, t: number): Vector3
 end
 
 -- Uma casa decimal, como nos golpes
-function Arco.dano(quem: Instance?, item: any): number
-	return math.round(Arco.DANO * Status.dano(quem, item) * 10) / 10
+function Arco.dano(quem: Instance?, item: any, forte: boolean?): number
+	return math.round(Arco.DANO * (if forte then Arco.CARGA_DANO else 1) * Status.dano(quem, item) * 10) / 10
 end
 
 return Arco

@@ -32,6 +32,7 @@ local ENCAIXE = Regras.BUSCA + Regras.ENCAIXA -- instante em que a flecha está 
 local PEGOU = Regras.BUSCA * 0.6 -- e em que ela sai da aljava
 local BRACO = 0.42 -- do punho a onde cada braço dele começa, e dobra
 local VERGA = 11 -- graus que cada braço do arco dobra, ao todo, com a corda no rosto
+local CARGA_CORDA, CARGA_ARCO = Vector3.new(0.06, 0, 0.2), Vector3.new(0, 0, -0.06) -- e o que o tiro carregado puxa a mais
 local INCLINA = -2 -- graus que o arco tomba para a direita ao mirar
 -- Onde as mãos ficam, a partir do pescoço e na direção da mira: { com a flecha na corda, com a corda no rosto }
 local MAO_ARCO = { Vector3.new(0.35, -0.35, -2.1), Vector3.new(0.72, -0.2, -2.85) }
@@ -60,6 +61,10 @@ type Estado = {
 	fio: number, -- 0 = corda em repouso, 1 = presa à mão direita
 	soltoHa: number, -- segundos desde a última flecha
 	desviou: number, -- studs que a corda tinha vindo
+	pedidoCarga: boolean?, -- como "pedido"
+	carga: number, -- segundos puxando além do rosto, até Regras.CARGA
+	forca: number, -- da última flecha: 1, ou mais no tiro carregado
+	rolando: number,
 	corpo: Pose?, -- o que está nas mãos, no quadro
 	dobrado: number,
 	ponta: CFrame?, -- a flecha no espaço do personagem
@@ -83,6 +88,7 @@ local function estadoDe(personagem: Model): Estado
 	local novo: Estado = {
 		fios = {}, dobras = {}, saque = 0, fundo = 0.6, medidoEm = 0, abre = 0, deita = 0, mira = 0, mirando = false, inclina = 0, inclinaAlvo = 0,
 		t = 0, parado = 1, fio = 0, soltoHa = 9, desviou = 0, dobrado = 0,
+		carga = 0, forca = 1, rolando = 0,
 	}
 	estados[personagem] = novo
 	return novo
@@ -229,12 +235,39 @@ function ArcoMao.puxada(personagem: Model): number
 	return if estado.t >= Regras.PRONTA then 1 else math.clamp((estado.t - ENCAIXE) / Regras.PUXA, 0, 1)
 end
 
+-- O tiro carregado, igual a "pedir"
+function ArcoMao.pedirCarga(personagem: Model, sim: boolean?)
+	estadoDe(personagem).pedidoCarga = sim
+end
+
+function ArcoMao.carregando(personagem: Model): boolean
+	local estado = estados[personagem]
+	if not estado or ArcoMao.puxada(personagem) < 1 then
+		return false
+	elseif estado.pedidoCarga ~= nil then
+		return estado.pedidoCarga :: boolean
+	end
+	return personagem:GetAttribute(Regras.ATRIBUTO_CARGA) == true
+end
+
+-- De 0 a 1: em 1 o tiro sai com a força toda
+function ArcoMao.carga(personagem: Model): number
+	local estado = estados[personagem]
+	return if estado then estado.carga / Regras.CARGA else 0
+end
+
 -- A flecha sai: devolve de onde (o meio dela), no espaço do personagem
-function ArcoMao.soltar(personagem: Model): Vector3?
+function ArcoMao.soltar(personagem: Model, forte: boolean?): Vector3?
 	local estado = estadoDe(personagem)
 	local ponta = estado.ponta
-	estado.t, estado.soltoHa = -Regras.SOLTA, 0
+	estado.t, estado.soltoHa, estado.forca = -Regras.SOLTA, 0, if forte then 1.9 else 1
 	return if ponta then ponta * Vector3.new(0, 0, -1.5) else nil
+end
+
+-- A ponta da flecha, no espaço do personagem
+function ArcoMao.ponta(personagem: Model): Vector3?
+	local estado = estados[personagem]
+	return if estado and estado.ponta then estado.ponta * Vector3.new(0, 0, -3) else nil
 end
 
 --------------------------------------------------------------------------------
@@ -278,6 +311,7 @@ function ArcoMao.aplicar(personagem: Model, pose: Pose, andando: number, noAr: n
 	local k = atual.saque
 	atual.abre += (andando * 5 + 4 * noAr - atual.abre) * (1 - math.exp(-9 * dt))
 
+	atual.rolando = rolando
 	atual.deita = math.max(rolando, ocupado * 0.5) -- sentado também: a ponta de baixo entraria no banco
 
 	-- Mira
@@ -306,6 +340,9 @@ function ArcoMao.aplicar(personagem: Model, pose: Pose, andando: number, noAr: n
 		end
 	end
 
+	-- O tiro carregado segue puxando; solto ou desistido, a corda volta logo
+	atual.carga = if ArcoMao.carregando(personagem) then math.min(atual.carga + dt, Regras.CARGA) else math.max(atual.carga - dt * 6, 0)
+
 	-- O corpo: abre para o lado conforme a corda vem
 	if mira > 0.001 then
 		local puxa = if t < 0 then 1 else math.max(1 - suave(0, 0.24, t), suave(ENCAIXE - 0.06, Regras.PRONTA, t))
@@ -313,6 +350,10 @@ function ArcoMao.aplicar(personagem: Model, pose: Pose, andando: number, noAr: n
 		atual.parado = puxa
 		local alvo = table.clone(Poses.MIRA) :: Pose
 		misturar(alvo, Poses.ENCAIXE, 1 - puxa)
+		local carga = suave(0, Regras.CARGA, atual.carga)
+		for campo, valor in Poses.CARGA do
+			alvo[campo] += valor * carga
+		end
 		for _, campo in Poses.PERNAS do
 			alvo[campo] = lerp(pose[campo], alvo[campo], parado)
 		end
@@ -362,17 +403,18 @@ function ArcoMao.maos(personagem: Model): any
 	-- A mão da corda sai da linha para ir à aljava e volta a ela com a flecha
 	local naLinha = if t < 0 then 1 else math.max(1 - suave(0, 0.13, t), suave(PEGOU, ENCAIXE, t))
 	-- Segurando a corda no rosto, o braço treme de leve
-	local treme = if t >= Regras.PRONTA then 1 else 0
+	local carga = suave(0, Regras.CARGA, estado.carga)
+	local treme = if t >= Regras.PRONTA then 1 + 1.6 * carga else 0
 	local tempo = os.clock()
 	local tremor = Vector3.new(math.sin(tempo * 9), math.sin(tempo * 13 + 1), 0) * 0.008 * treme
 	-- O tranco da corda solta passa para a mão do arco
-	local tranco = math.exp(-estado.soltoHa * 14) * math.sin(math.min(estado.soltoHa * 30, 9)) * 0.1
+	local tranco = math.exp(-estado.soltoHa * 14) * math.sin(math.min(estado.soltoHa * 30, 9)) * 0.1 * estado.forca
 	return function(peito: CFrame): any
 		local base = peito * Vector3.new(0, 1, 0)
 		local giro = CFrame.new(base) * CFrame.Angles(math.rad(estado.inclina), 0, 0)
-		local arco = MAO_ARCO[1]:Lerp(MAO_ARCO[2], puxa) + Vector3.new(0, 0, -tranco) + tremor
+		local arco = MAO_ARCO[1]:Lerp(MAO_ARCO[2], puxa) + Vector3.new(0, 0, -tranco) + tremor + CARGA_ARCO * carga
 			+ SOBE * math.sin(math.pi * mira)
-		local corda = MAO_CORDA[1]:Lerp(MAO_CORDA[2], puxa) + tremor + DEPOIS * (if t < 0.14 then solta else 0)
+		local corda = MAO_CORDA[1]:Lerp(MAO_CORDA[2], puxa) + tremor + CARGA_CORDA * carga + DEPOIS * (if t < 0.14 then solta else 0)
 		return { [1] = { alvo = giro * corda, peso = mira * naLinha }, [-1] = { alvo = giro * arco, peso = mira } }
 	end
 end
@@ -398,6 +440,8 @@ function ArcoMao.posicionar(personagem: Model, esquerdo: CFrame, direito: CFrame
 	giro = giro:Lerp(CFrame.Angles(math.rad(-58), 0, 0), Ofegante.respiro(personagem))
 	local linha = CFrame.Angles(math.rad(estado.inclina), 0, 0)
 	giro = giro:Lerp(linha * CFrame.Angles(0, 0, math.rad(INCLINA)), mira)
+	-- Rolando ele deita na largura do corpo, no eixo do giro, para não fincar no chão
+	giro = giro:Lerp(CFrame.Angles(0, 0, math.rad(90)), estado.rolando)
 	local arco = CFrame.new(maoE) * giro
 	if k < SOLTA_COSTAS then
 		local passou = suave(NAS_COSTAS, SOLTA_COSTAS, k)
@@ -423,6 +467,8 @@ function ArcoMao.posicionar(personagem: Model, esquerdo: CFrame, direito: CFrame
 		naMao = naMao:Lerp(CFrame.lookAt(Vector3.zero, apoio - maoD), naCorda)
 		pega = lerp(pega, 0, naCorda)
 	end
+	naMao = naMao:Lerp(CFrame.Angles(0, math.rad(90), 0), estado.rolando)
+	pega = lerp(pega, 1.5, estado.rolando)
 	local ponta = CFrame.new(maoD) * naMao * CFrame.new(0, 0, pega)
 	estado.ponta = ponta
 	estado.juntaFlecha.Transform = dentro * ponta
@@ -430,12 +476,12 @@ function ArcoMao.posicionar(personagem: Model, esquerdo: CFrame, direito: CFrame
 	-- A corda segue a mão; solta, treme em volta do lugar dela
 	local no = estado.no :: Attachment
 	local repouso = Vector3.new(0, 0, FIO)
-	local treme = math.exp(-estado.soltoHa * 11) * math.cos(estado.soltoHa * 95) * 0.13
+	local treme = math.exp(-estado.soltoHa * 11) * math.cos(estado.soltoHa * 95) * 0.13 * estado.forca
 	local daMao = arco:Inverse() * maoD
 	local onde = repouso:Lerp(daMao, estado.fio) + Vector3.new(0, 0, if estado.fio <= 0 and estado.soltoHa < 0.6 then treme else 0)
 	-- "no" é filho do Cabo, que está na origem do modelo
 	no.Position = onde
-	vergar(estado, cabo, math.clamp((onde.Z - FIO) / 2.1, -0.1, 1.1))
+	vergar(estado, cabo, math.clamp((onde.Z - FIO) / 2.1, -0.1, 1.25))
 end
 
 return ArcoMao
