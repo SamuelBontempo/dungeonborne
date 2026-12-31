@@ -24,6 +24,8 @@ local ArcoMao = {}
 local TEMPO_PEGAR, TEMPO_MAGIA = 0.45, 0.32 -- segundos entre as costas e a mão; o segundo quando a mão vai lançar magia
 local NAS_COSTAS, SOLTA_COSTAS = 0.34, 0.85 -- parte do caminho em que a mão o alcança, e em que ele já é todo dela
 local VOLTA = Vector3.new(-0.5, 0.1, 0.5) -- studs para fora do corpo no meio dessa volta
+local TEMPO_DEITA, TEMPO_LEVANTA = 0.12, 0.45 -- segundos para o arco deitar no rolamento e voltar
+local VOLTA_ROLANDO = 0.68 -- instante do rolamento em que ele começa a voltar: as costas já saíram do chão
 local MEDIR = 0.1 -- segundos depois de a roupa mudar para medir as costas: a troca inteira já terminou
 local ERGUE = 0.18 -- segundos para o corpo entrar na mira, ou sair dela
 local FIO = 0.66 -- da mão do arco à corda em repouso
@@ -319,8 +321,13 @@ function ArcoMao.aplicar(personagem: Model, pose: Pose, andando: number, noAr: n
 	local k = atual.saque
 	atual.abre += (andando * 5 + 4 * noAr - atual.abre) * (1 - math.exp(-9 * dt))
 
-	atual.rolando = rolando
-	atual.deita = math.max(rolando, ocupado * 0.5) -- sentado também: a ponta de baixo entraria no banco
+	-- Deita rápido no mergulho e volta devagar enquanto o corpo levanta, senão dá um tranco com ele já em pé.
+	-- Sentado também deita nas costas: a ponta de baixo entraria no banco
+	local rola = Rolamento.instante(personagem)
+	local deitado = if rola and rola < VOLTA_ROLANDO then 1 else 0
+	local sobeAte, desceAte = dt / TEMPO_DEITA, dt / TEMPO_LEVANTA
+	atual.rolando = math.clamp(deitado, atual.rolando - desceAte, atual.rolando + sobeAte)
+	atual.deita = math.clamp(math.max(deitado, ocupado * 0.5), atual.deita - desceAte, atual.deita + sobeAte)
 
 	-- Mira
 	local golpe = Golpe.peso(personagem)
@@ -437,7 +444,7 @@ function ArcoMao.posicionar(personagem: Model, esquerdo: CFrame, direito: CFrame
 	estado.juntaAljava.Transform = Porte.aljavaNasCostas(estado.encostos.aljava)
 	local k, t = estado.saque, estado.t
 	local cabo = estado.junta.Part1 :: BasePart
-	local costas = Porte.arcoNasCostas(estado.encostos.arco, estado.abre, estado.deita) + Vector3.new(0, 0, 0.25 * suave(0, NAS_COSTAS, k))
+	local costas = Porte.arcoNasCostas(estado.encostos.arco, estado.abre, suave(0, 1, estado.deita)) + Vector3.new(0, 0, 0.25 * suave(0, NAS_COSTAS, k))
 	local corpo = estado.corpo or Poses.GUARDA
 	local maoE, maoD = (esquerdo * Articulacoes.MAO).Position, (direito * Articulacoes.MAO).Position
 	local mira = suave(0, 1, estado.mira)
@@ -448,8 +455,9 @@ function ArcoMao.posicionar(personagem: Model, esquerdo: CFrame, direito: CFrame
 	giro = giro:Lerp(CFrame.Angles(math.rad(-58), 0, 0), Ofegante.respiro(personagem))
 	local linha = CFrame.Angles(math.rad(estado.inclina), 0, 0)
 	giro = giro:Lerp(linha * CFrame.Angles(0, 0, math.rad(INCLINA)), mira)
-	-- Rolando ele deita na largura do corpo, no eixo do giro, para não fincar no chão
-	giro = giro:Lerp(CFrame.Angles(0, 0, math.rad(90)), estado.rolando)
+	-- Rolando ele deita na largura do corpo, no eixo do giro, para não fincar no chão. Golpe e mira não esperam ele voltar
+	local rolando = suave(0, 1, estado.rolando) * (1 - mira) * (1 - Golpe.peso(personagem))
+	giro = giro:Lerp(CFrame.Angles(0, 0, math.rad(90)), rolando)
 	local arco = CFrame.new(maoE) * giro
 	if k < SOLTA_COSTAS then
 		local passou = suave(NAS_COSTAS, SOLTA_COSTAS, k)
@@ -475,8 +483,8 @@ function ArcoMao.posicionar(personagem: Model, esquerdo: CFrame, direito: CFrame
 		naMao = naMao:Lerp(CFrame.lookAt(Vector3.zero, apoio - maoD), naCorda)
 		pega = lerp(pega, 0, naCorda)
 	end
-	naMao = naMao:Lerp(CFrame.Angles(0, math.rad(90), 0), estado.rolando)
-	pega = lerp(pega, 1.5, estado.rolando)
+	naMao = naMao:Lerp(CFrame.Angles(0, math.rad(90), 0), rolando)
+	pega = lerp(pega, 1.5, rolando)
 	local ponta = CFrame.new(maoD) * naMao * CFrame.new(0, 0, pega)
 	estado.ponta = ponta
 	estado.juntaFlecha.Transform = dentro * ponta
