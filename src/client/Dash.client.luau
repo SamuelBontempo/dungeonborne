@@ -22,9 +22,11 @@ local Velocidade = require(script.Parent:WaitForChild("Velocidade")) :: any
 local Rolamento = require(script.Parent:WaitForChild("Rolamento")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
 local Saque = require(script.Parent:WaitForChild("Saque")) :: any
+local Conjuro = require(script.Parent:WaitForChild("Conjuro")) :: any
 local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 local Giro = require(script.Parent:WaitForChild("Giro")) :: any
 local Vigor = require(script.Parent:WaitForChild("Vigor")) :: any
+local Magias = require(ReplicatedStorage:WaitForChild("Magias")) :: any
 local Armadura = require(ReplicatedStorage:WaitForChild("Armadura")) :: any
 local Status = require(ReplicatedStorage:WaitForChild("Status")) :: any
 local Quadros = require(script.Parent:WaitForChild("Quadros")) :: any
@@ -70,6 +72,11 @@ local function comecar()
 	if tGolpe and not clicouJunto and not Golpe.carregando(personagem) and tGolpe < (if golpe.dePasso or golpe.aereo then golpe.encadeia else golpe.impacto[2]) then
 		return
 	end
+	-- Com a magia na mão dá para desistir dela; com o braço já indo, só depois que ela sai
+	local lancando = Conjuro.lancando(personagem)
+	if lancando and lancando < Magias.SOLTA + 0.08 then
+		return
+	end
 	-- No Q junto do clique o golpe que mal começou devolve o SP dele
 	if not clicouJunto and not Vigor.pode() then
 		return
@@ -100,6 +107,7 @@ local function comecar()
 		return
 	end
 
+	Conjuro.cancelar(personagem)
 	pedidoAte = 0
 	dash = {
 		personagem = personagem, humanoid = humanoid, root = root,

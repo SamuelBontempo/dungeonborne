@@ -15,7 +15,8 @@ local COLUNA, VAO = 230, 60 -- lista de seções
 local LINHA = 66 -- altura de cada opção; com muitas elas se apertam até caber em cima do "Restaurar"
 local CONTROLE = 330 -- largura da barra ou da escolha
 local TRILHO = 240 -- parte do controle em que a barra corre
-local LINHA_TECLA, TECLA = 42, 170
+local LINHA_TECLA, TECLA = 34, 170
+local VAO_MAGIA = 10 -- entre as teclas de magia, que ficam lado a lado
 
 local quadro, escrever = Blocos.quadro, EstiloMenu.escrever
 
@@ -227,6 +228,22 @@ local function montarAviso(corpo: Instance)
 	GuiService.MenuOpened:Connect(pararDeEsperar) -- Esc abre o menu do Roblox
 end
 
+local function botaoDaTecla(pagina: Frame, id: string, x: number, y: number, largura: number)
+	local botao = botaoLiso(pagina, "Tecla" .. id, "", 20, UDim2.fromOffset(x, y), UDim2.fromOffset(largura, LINHA_TECLA - 6))
+	botao.BackgroundColor3 = EstiloMenu.CASA
+	botao.BackgroundTransparency = 0.2
+	botao.TextColor3 = EstiloMenu.TEXTO
+	botao.TextTruncate = Enum.TextTruncate.AtEnd
+	local traco = EstiloMenu.contorno(botao, Color3.fromHex("6B5A38"), 1)
+	aoFocar(botao, function(emFoco)
+		traco.Color = if emFoco then EstiloMenu.LUZ else Color3.fromHex("6B5A38")
+	end)
+	botao.Activated:Connect(function()
+		esperarTecla(id)
+	end)
+	botoesTecla[id] = botao
+end
+
 local function montarTeclas(pagina: Frame, largura: number)
 	local meia = (largura - 50) / 2
 	local colunas = {
@@ -243,21 +260,20 @@ local function montarTeclas(pagina: Frame, largura: number)
 					continue
 				end
 				escrever(pagina, "Nome", tecla.nome, 22, UDim2.fromOffset(coluna.x + 8, y), UDim2.fromOffset(meia - TECLA - 16, LINHA_TECLA))
-				local botao = botaoLiso(pagina, "Tecla" .. tecla.id, "", 20, UDim2.fromOffset(coluna.x + meia - TECLA, y + 5), UDim2.fromOffset(TECLA, LINHA_TECLA - 10))
-				botao.BackgroundColor3 = EstiloMenu.CASA
-				botao.BackgroundTransparency = 0.2
-				botao.TextColor3 = EstiloMenu.TEXTO
-				local traco = EstiloMenu.contorno(botao, Color3.fromHex("6B5A38"), 1)
-				aoFocar(botao, function(emFoco)
-					traco.Color = if emFoco then EstiloMenu.LUZ else Color3.fromHex("6B5A38")
-				end)
-				botao.Activated:Connect(function()
-					esperarTecla(tecla.id)
-				end)
-				botoesTecla[tecla.id] = botao
+				botaoDaTecla(pagina, tecla.id, coluna.x + meia - TECLA, y + 3, TECLA)
 				y += LINHA_TECLA
 			end
 			y += 22
+		end
+	end
+	-- Uma tecla por casa de magia, na ordem delas
+	local y = 352
+	EstiloMenu.titulo(pagina, "Magias, casas de 1 a 9", UDim2.fromOffset(0, y), largura)
+	local x = 0
+	for _, tecla in Preferencias.TECLAS do
+		if tecla.grupo == "Magias" then
+			botaoDaTecla(pagina, tecla.id, x, y + 42, (largura - VAO_MAGIA * 8) / 9)
+			x += (largura - VAO_MAGIA * 8) / 9 + VAO_MAGIA
 		end
 	end
 	recado = escrever(pagina, "Recado", "", 20, UDim2.fromOffset(8, 440), UDim2.fromOffset(largura - 16, 28))

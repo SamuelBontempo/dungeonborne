@@ -317,6 +317,63 @@ def folego(i):
     return soma((n(puxa), 0, .55), (n(solta), .40, .9))
 
 
+# ---------------------------------------------------------------- fogo (magia)
+def crepita(dur, quantos, forma=lambda t: 1):
+    """estalinhos de lenha: secos, curtos e sem compasso"""
+    y = np.zeros(int(dur * SR))
+    for _ in range(quantos):
+        t, tam = u(0, dur - .03), u(.0015, .008)
+        a = u(900, 3200)
+        x = n(estalo(tam * 3, a, a * u(2, 4), tam)) * u(.12, 1) ** 1.8 * forma(t)
+        k = int(t * SR)
+        x = x[:len(y) - k]
+        y[k:k + len(x)] += x
+    return y
+
+
+def labareda(dur, forma, tom=1.0, bate=9):
+    """o corpo do fogo: um sopro grave que treme sem compasso, com ar por cima"""
+    k = np.interp(np.linspace(0, 1, 400), np.linspace(0, 1, int(dur * bate) + 2), rng.uniform(.45, 1.15, int(dur * bate) + 2))
+    treme = lambda t: k[min(int(t / dur * 400), 399)]
+    return n(ruido(dur, lambda t, f: (sino(f, 210 * tom, .75) + .42 * sino(f, 620 * tom, .8) * treme(t) + .12 * sino(f, 2600, .9)) * treme(t) * forma(t)))
+
+
+def fogo_acende(i):
+    """o fogo pega: puxa o ar e abre numa labareda"""
+    k = [1, 1.12, .9][i]
+    puxa = ruido(.3, lambda t, f: sino(f, 380 * k + 2600 * (t / .2) ** 2, .5) * min(t / .16, 1) ** 2 * (1 if t < .19 else np.exp(-(t - .19) / .02)))
+    abre = labareda(.62, lambda t: min(t / .03, 1) * np.exp(-t / .2), k * 1.25)
+    y = soma((n(puxa), 0, .5), (abre, .13, 1), (grave(120 * k, 55, .3, .25, .012, .06), .14, .5),
+             (crepita(.7, 26, lambda t: np.exp(-t / .3)), .14, .5))
+    return sala(y, .08, .4)
+
+
+def fogo_chama(i):
+    """na palma da mao: um trecho entra por cima do fim do outro"""
+    k = [1, 1.35, .78, 1.6][i]
+    dur = 1.7
+    borda = lambda t: min(t / .12, 1, max(dur - t, 0) / .12)
+    return soma((labareda(dur, borda, k * 1.15, 11), 0, .8), (crepita(dur, [30, 18, 40, 24][i], borda), 0, .75))
+
+
+def fogo_lanca(i):
+    """sai da mao: o sopro da labareda por cima do ar cortado"""
+    k = [1, 1.12, .9][i]
+    foge = lambda t: min(t / .07, 1) * np.exp(-max(t - .09, 0) / .17)
+    return sala(soma((labareda(.75, foge, 1.7 * k, 16), 0, 1), (vento(.5, .13, 170, 900 * k, .8, corpo=.7, agudo=.12), 0, .7),
+                     (grave(95 * k, 48, .3, .22, .03, .08), .04, .4), (crepita(.7, 16, foge), .05, .35)), .09, .4)
+
+
+def fogo_explode(i):
+    """a explosao: estouro seco, um grave que desce e o fogo que rola e se desfaz em brasa"""
+    k = [1, 1.3, .8][i]
+    estoura = estalo(.16, 90, [7500, 5200, 9500][i], .11)
+    rola = labareda(1.35, lambda t: min(t / .012, 1) * (np.exp(-t / .22) + .25 * np.exp(-t / .5)), .8 * k, 13)
+    y = soma((grave(150 * k, 36, .95, .7, .003, .07), 0, .8), (n(estoura), 0, .95), (rola, .008, [1.5, 1.9, 1.3][i]),
+             (vento(.7, .07, 110, 700 * k, 1, corpo=.9, agudo=.1), 0, .4), (crepita(1.5, 60, lambda t: min(t / .1, 1) * np.exp(-t / .55)), .06, .42))
+    return sala(satura(y, 2.1), .2, .9, 2600)
+
+
 # nome: (funcao, quantas variacoes, instante em que o golpe do som acontece)
 LISTA = {
     'CorteLeve': (corte_leve, 6, .11), 'CorteForte': (corte_forte, 4, .17), 'Estocada': (estocada, 3, .075),
@@ -333,4 +390,5 @@ LISTA = {
     'Punhos': (punhos, 3, 0), 'PegarEscudo': (pegar_escudo, 3, 0), 'ErguerGuarda': (erguer, 4, 0),
     'Carga': (carga, 2, 0), 'CargaCheia': (carga_cheia, 2, 0),
     'Passo': (passo, 4, 0), 'Rolamento': (rolamento, 3, 0), 'Queda': (queda, 3, 0), 'Folego': (folego, 4, 0),
+    'FogoAcende': (fogo_acende, 3, 0), 'FogoChama': (fogo_chama, 4, 0), 'FogoLanca': (fogo_lanca, 3, 0), 'FogoExplode': (fogo_explode, 3, 0),
 }

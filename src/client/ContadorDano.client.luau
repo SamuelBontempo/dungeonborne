@@ -68,10 +68,7 @@ local function apagar(transparencia: number)
 	end
 end
 
-(ReplicatedStorage:WaitForChild("AtaqueEvent") :: RemoteEvent).OnClientEvent:Connect(function(acao: string, personagem: Model?, _alvo: any, _onde: any, _resultado: any, _pesado: any, dano: any)
-	if acao ~= "Acertou" or not personagem or personagem ~= jogador.Character or type(dano) ~= "number" then
-		return
-	end
+local function somar(dano: number)
 	if desde >= ESPERA then
 		soma = 0
 	end
@@ -81,6 +78,23 @@ end
 	desde = 0
 	apagar(0)
 	escreverNumeros()
+end
+
+(ReplicatedStorage:WaitForChild("AtaqueEvent") :: RemoteEvent).OnClientEvent:Connect(function(acao: string, personagem: Model?, _alvo: any, _onde: any, _resultado: any, _pesado: any, dano: any)
+	if acao == "Acertou" and personagem and personagem == jogador.Character and type(dano) == "number" then
+		somar(dano)
+	end
+end);
+
+-- Magia: uma explosão pode pegar vários de uma vez, e conta como um golpe só
+(ReplicatedStorage:WaitForChild("MagiaEvent") :: RemoteEvent).OnClientEvent:Connect(function(acao: string, personagem: Model?, _ponto: any, acertos: any)
+	if acao == "Queimou" and personagem and personagem == jogador.Character then
+		local total = 0
+		for _, acerto in acertos do
+			total += math.max(math.round(acerto.dano), 1)
+		end
+		somar(total)
+	end
 end)
 
 RunService.PreRender:Connect(function(dt)

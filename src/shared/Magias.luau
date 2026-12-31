@@ -1,0 +1,109 @@
+--!strict
+-- Magias: lista de todas as magias e as regras de equipá-las nas casas de 1 a 9. O menu, o canto da tela, o servidor e
+-- a animação leem daqui. Magia nova = uma entrada em LISTA, um desenho no IconeMagia e, se ela não for uma bola que
+-- voa e explode, o visual dela no cliente e a regra no MagiaService. Tempos em segundos, distâncias em studs.
+-- Por enquanto todo jogador tem todas (pedido do Samuel, para testar).
+
+local Status = require(script.Parent:WaitForChild("Status")) :: any
+
+export type Magia = {
+	id: string, -- não renomear: é o que fica salvo
+	nome: string,
+	tipo: string,
+	descricao: string,
+	uso: string,
+	dano: number, -- no centro da explosão, sem nenhum bônus
+	borda: number, -- parte do dano que chega à beira da explosão
+	raio: number, -- da explosão
+	alcance: number,
+	velocidade: number, -- da bola no ar
+	mana: number,
+	recarga: number,
+	formar: number, -- até a magia estar pronta na mão: antes disso ela não sai
+	tranco: number, -- quem levou fica este tempo sem atacar
+	repele: number, -- studs/s com que quem levou é jogado para longe
+	escala: { [string]: string }, -- nota por atributo, como nas armas (Status.NOTAS)
+}
+export type Equipadas = { [string]: string } -- "1" a "9" -> id
+
+local Magias = {}
+
+Magias.CASAS = 9
+Magias.ATRIBUTO = "Magias" -- no Player, em JSON: o que está em cada casa
+Magias.SOLTA = 0.16 -- entre soltar o botão e a magia sair da mão
+Magias.LIVRE = 0.44 -- entre soltar o botão e o corpo poder fazer outra coisa
+
+Magias.LISTA = {
+	{
+		id = "BolaDeFogo", nome = "Bola de Fogo", tipo = "Magia de fogo",
+		descricao = "Fogo recolhido na palma da mão e arremessado. Explode no que encontrar e queima tudo em volta.",
+		uso = "Segure para mirar, solte para lançar",
+		dano = 22, borda = 0.5, raio = 7, alcance = 60, velocidade = 80, mana = 15, recarga = 4, formar = 0.45,
+		tranco = 0.6, repele = 16, escala = { INT = "A" },
+	},
+} :: { Magia }
+
+local porId: { [string]: Magia } = {}
+for _, magia in Magias.LISTA do
+	porId[magia.id] = magia
+end
+
+function Magias.obter(id: any): Magia?
+	return if type(id) == "string" then porId[id] else nil
+end
+
+-- O dano no centro da explosão, com os atributos e a armadura de quem lança
+function Magias.dano(quem: Instance?, magia: Magia): number
+	return magia.dano * Status.dano(quem, { escala = magia.escala }, false)
+end
+
+-- Parte do dano que chega a quem está a esta distância do centro; 0 = fora da explosão
+function Magias.parte(magia: Magia, distancia: number): number
+	if distancia > magia.raio then
+		return 0
+	end
+	local perto = magia.raio * 0.25 -- até aqui é acerto em cheio
+	return 1 - (1 - magia.borda) * math.clamp((distancia - perto) / (magia.raio - perto), 0, 1)
+end
+
+-- Venha o que vier, só ids que existem, em casas de verdade e sem repetir
+function Magias.sanear(pedido: any): Equipadas
+	local limpas: Equipadas = {}
+	local usadas: { [string]: boolean } = {}
+	if type(pedido) == "table" then
+		for casa = 1, Magias.CASAS do
+			local id = pedido[tostring(casa)]
+			if type(id) == "string" and porId[id] and not usadas[id] then
+				usadas[id] = true
+				limpas[tostring(casa)] = id
+			end
+		end
+	end
+	return limpas
+end
+
+function Magias.casaDe(equipadas: Equipadas, id: string): number?
+	for casa, dela in equipadas do
+		if dela == id then
+			return tonumber(casa)
+		end
+	end
+	return nil
+end
+
+-- Põe a magia na casa (nil esvazia). A mesma magia não fica em duas: ela muda de lugar, e a que estava ali troca com ela
+function Magias.equipar(equipadas: Equipadas, casa: any, id: any): Equipadas?
+	if type(casa) ~= "number" or casa % 1 ~= 0 or casa < 1 or casa > Magias.CASAS or (id ~= nil and not Magias.obter(id)) then
+		return nil
+	end
+	local novas = table.clone(equipadas)
+	local chave = tostring(casa)
+	local antes = if id then Magias.casaDe(novas, id) else nil
+	if antes then
+		novas[tostring(antes)] = novas[chave]
+	end
+	novas[chave] = id
+	return novas
+end
+
+return Magias

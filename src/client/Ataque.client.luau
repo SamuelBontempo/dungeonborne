@@ -37,6 +37,7 @@ local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
 local ZonaSegura = require(ReplicatedStorage:WaitForChild("ZonaSegura")) :: any
 local Cadencia = require(ReplicatedStorage:WaitForChild("Cadencia")) :: any
 local Giro = require(script.Parent:WaitForChild("Giro")) :: any
+local Conjuro = require(script.Parent:WaitForChild("Conjuro")) :: any
 local Impactos = require(script.Parent:WaitForChild("Impactos")) :: any
 local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
 local MenuJogo = require(script.Parent:WaitForChild("MenuJogo")) :: any
@@ -628,7 +629,7 @@ RunService:BindToRenderStep("Ataque", Enum.RenderPriority.Input.Value + 3, funct
 	end
 	if atual and (not t or t >= golpe.encadeia) and not Golpe.preso(personagem) and Saque.pronta(personagem) and not humanoid.Sit
 		and Vigor.pode() and Cadencia.pode(folego, atual.pesado, 0) and passoLibera(personagem, atual.pesado) and not Rolamento.instante(personagem)
-		and humanoid:GetState() ~= Enum.HumanoidStateType.Climbing then
+		and not Conjuro.ocupado(personagem) and humanoid:GetState() ~= Enum.HumanoidStateType.Climbing then
 		local novo = escolher(atual, personagem, humanoid, root, t ~= nil)
 		passoFrenteAte = 0
 		local instante = Passo.instante(personagem)

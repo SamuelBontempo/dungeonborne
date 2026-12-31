@@ -102,6 +102,7 @@ Preferencias.OPCOES = {
 	{ id = "MostrarHud", secao = "Interface", nome = "Mostrar HUD", ajuda = "Nível, vida, mana e vigor na tela", padrao = "Sim", escolhas = LIGA },
 	{ id = "TamanhoHud", secao = "Interface", nome = "Tamanho do HUD", ajuda = "Nível, barras, equipamento e contador", padrao = "Normal", escolhas = { { id = "Pequeno", nome = "Pequeno" }, { id = "Normal", nome = "Normal" }, { id = "Grande", nome = "Grande" } } },
 	{ id = "MostrarEquipado", secao = "Interface", nome = "Equipamento na mão", ajuda = "O quadrado no canto com a tecla de sacar", padrao = "Sim", escolhas = LIGA },
+	{ id = "MostrarMagias", secao = "Interface", nome = "Magias equipadas", ajuda = "No canto, ao lado do equipamento", padrao = "Sim", escolhas = LIGA },
 	{ id = "MostrarDano", secao = "Interface", nome = "Contador de dano", ajuda = "À direita, quanto dano você deu", padrao = "Sim", escolhas = LIGA },
 	{ id = "MostrarChat", secao = "Interface", nome = "Mostrar chat", ajuda = "A conversa no canto de baixo", padrao = "Sim", escolhas = LIGA },
 	{ id = "MostrarInteracao", secao = "Interface", nome = "Aviso de interagir", ajuda = "A tecla que aparece perto de uma porta", padrao = "Sim", escolhas = LIGA },
@@ -124,6 +125,15 @@ Preferencias.TECLAS = {
 	{ id = "Trava", grupo = "Combate", nome = "Trava de mira", padrao = "LeftControl" },
 	{ id = "Interagir", grupo = "Geral", nome = "Interagir", padrao = "E" },
 	{ id = "Menu", grupo = "Geral", nome = "Abrir o menu", padrao = "M" },
+	{ id = "Magia1", grupo = "Magias", nome = "Magia 1", padrao = "One" },
+	{ id = "Magia2", grupo = "Magias", nome = "Magia 2", padrao = "Two" },
+	{ id = "Magia3", grupo = "Magias", nome = "Magia 3", padrao = "Three" },
+	{ id = "Magia4", grupo = "Magias", nome = "Magia 4", padrao = "Four" },
+	{ id = "Magia5", grupo = "Magias", nome = "Magia 5", padrao = "Five" },
+	{ id = "Magia6", grupo = "Magias", nome = "Magia 6", padrao = "Six" },
+	{ id = "Magia7", grupo = "Magias", nome = "Magia 7", padrao = "Seven" },
+	{ id = "Magia8", grupo = "Magias", nome = "Magia 8", padrao = "Eight" },
+	{ id = "Magia9", grupo = "Magias", nome = "Magia 9", padrao = "Nine" },
 } :: { Tecla }
 
 -- Do outro lado do teclado: conta como a mesma tecla

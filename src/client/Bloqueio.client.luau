@@ -17,6 +17,7 @@ local Giro = require(script.Parent:WaitForChild("Giro")) :: any
 local Saque = require(script.Parent:WaitForChild("Saque")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
 local Rolamento = require(script.Parent:WaitForChild("Rolamento")) :: any
+local Conjuro = require(script.Parent:WaitForChild("Conjuro")) :: any
 local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 local Vigor = require(script.Parent:WaitForChild("Vigor")) :: any
 local jogador = Players.LocalPlayer
@@ -33,7 +34,8 @@ end)
 local function podeBloquear(personagem: Model, humanoid: Humanoid): boolean
 	if humanoid.Health <= 0 or humanoid.Sit or humanoid:GetState() == Enum.HumanoidStateType.Climbing then
 		return false
-	elseif Passo.instante(personagem) or Rolamento.instante(personagem) or MenuInicial.aberto() or Vigor.ofegante() then
+	elseif Passo.instante(personagem) or Rolamento.instante(personagem) or MenuInicial.aberto() or Vigor.ofegante()
+		or Conjuro.ocupado(personagem) then
 		return false
 	end
 	-- O golpe termina antes; no fim dele, segurar F já volta para o bloqueio

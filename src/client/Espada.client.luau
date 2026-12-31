@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Teclas = require(script.Parent:WaitForChild("Teclas")) :: any
 local Saque = require(script.Parent:WaitForChild("Saque")) :: any
+local Conjuro = require(script.Parent:WaitForChild("Conjuro")) :: any
 local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 local Vigor = require(script.Parent:WaitForChild("Vigor")) :: any
 local jogador = Players.LocalPlayer
@@ -22,7 +23,7 @@ Teclas.aoApertar("Sacar", function()
 	if not personagem or not humanoid or humanoid.Health <= 0 or os.clock() < liberadoEm then
 		return
 	end
-	if Golpe.atual(personagem) or Vigor.ofegante() then
+	if Golpe.atual(personagem) or Conjuro.ocupado(personagem) or Vigor.ofegante() then
 		return
 	end
 	if humanoid.Sit or humanoid:GetState() == Enum.HumanoidStateType.Climbing then

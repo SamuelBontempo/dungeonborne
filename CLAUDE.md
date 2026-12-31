@@ -159,12 +159,22 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `src/client/IconeMira.luau`: o icone, um losango pequeno (14 px em 1080p) com um ponto no meio, desenhado em Frames. O Samuel pediu discreto: nao aumentar.
 - `src/client/Giro.luau`: unico lugar que mexe no AutoRotate. Quem quiser virar o personagem usa `Giro.pedir(nome, olhar, prioridade, rapidez)`: trava 1, bloqueio 2, dash 3.
 
+### Magias (teclas 1 a 9)
+- Pedido do Samuel (30/12/2026): aba MAGIAS no menu (lista rolando a esquerda, previa no meio, ficha a direita), magias equipadas nas teclas de 1 a 9 e mostradas no canto, depois do quadrado do R, com o desenho e o numero em cima. Por enquanto so a `BolaDeFogo`, liberada para todos. Ela tem que ser bonita: segurar = parado, mirando, com o fogo na mao; soltar = arremessa, com uma explosao em area.
+- `src/shared/Magias.luau`: `LISTA` (numeros de cada uma) e regras das casas. Magia nova = entrada la + desenho no `IconeMagia` (20 x 20, livre no canto de cima a direita). Se nao for uma bola que voa e explode, precisa tambem de visual e de regra proprios: hoje Conjuro, Magia e MagiaService so sabem isso.
+- `src/server/MagiaService.luau`: mana, recarga, alcance e o dano da explosao, sempre pelo `Combate.causarDano` (bloqueio e vila segura valem). Pedidos em ordem: Conjurar, Soltar, Lancar, Estourar. O cliente de quem lanca diz onde a bola bateu, dentro do que a trajetoria permite. A mana so sai quando a bola sai da mao. A mana volta 4% por segundo. `MagiaHandler`: DataStore `PlayerSpells_v1` e Attribute `Magias` do Player (JSON).
+- `src/client/Conjuro.luau`: corpo de quem lanca, de qualquer jogador, e a bola na mao (poses em `PosesMagia`). Sempre a mao esquerda; o escudo vai para as costas enquanto isso. Comando novo que mexa no corpo pergunta a `Conjuro.ocupado`. O Q desiste da magia sem gastar nada; levar um golpe tambem a desfaz.
+- `src/client/Magia.client.luau`: teclas, mira (a trava de mira liga sozinha enquanto segura) e as bolas de todos no ar. `src/client/Fogo.luau`: so o desenho, em cubos Neon, no mundo ou numa vitrine do menu; segue a opcao Particulas. O anel da explosao para exatamente no raio do dano.
+- `src/client/Grimorio.luau`: o que esta em cada casa, recarga e recusa, no cliente. `TelaMagias` (aba), `PreviaMagia` (a cena, com as poses e o fogo do jogo), `MagiasHud` (canto da tela). O quadrado do R anda para a esquerda para dar lugar.
+- Ver sem Studio: `magia/` nos arquivos do projeto (menu.sh = aba e canto da tela, luta.sh = lancamento inteiro com rede e poses).
+
 ### Sons do combate
 - Pedido do Samuel (30/12/2026): todos os sons do combate, com variacoes para nao repetir. So combate por enquanto (sem musica, passos nem ambiente). Sem voz nem gemido: por conta fica artificial.
 - `sons/` (Python: numpy, scipy, ffmpeg) e a fonte, nada e gravado de fora: `sons.py` (uma funcao por som), `base.py` (ferramentas), `gera.py` (escreve `assets/sons/*.ogg` e `src/shared/SonsLista.luau`, nunca editar esses a mao), `confere.py` (volume, atraso, variacoes parecidas), `previa.py <pasta>` (mp3 para ouvir fora do jogo).
 - Um audio por familia, com as variacoes em fila, tocadas por `PlaybackRegion` (o Roblox limita os envios de audio por mes). Mudou um som: `gera.py`, enviar de novo o .ogg dele (Open Cloud, `assetType` Audio), trocar o id em `sons/ids.json` e rodar `gera.py` outra vez. Id e trechos mudam juntos: trocar so um corta o som no lugar errado.
 - Um exemplar de cada som fica guardado em `SoundService.SonsCombate` (fim do `Sons.luau`): sem isso o Roblox descarrega o audio parado e o proximo toque sai uns 350 ms atrasado (medido no Play, 30/12/2026). Todo som que precise sair na hora faz o mesmo.
 - `src/client/Sons.luau`: volume de cada um (`VOLUME`) e a escolha pelo material. `src/client/SonsCombate.client.luau`: percebe cada momento lendo o estado das animacoes; o vento comeca antes, para o auge cair com a passagem da lamina. Os acertos saem do `Impactos`.
+- Fogo da magia: `FogoAcende`, `FogoChama` (trechos emendados enquanto segura), `FogoLanca` e `FogoExplode`, tocados pelo Conjuro e pelo Magia.
 - Arma ou escudo novo: aco e o padrao; de madeira leva `som = "madeira"` no item. Estocada nova: acrescentar no `doVento`.
 
 ### Inventario e equipamentos
@@ -230,7 +240,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - Pecas vestem por cima das camisas (ate 0.62 na frente do Torso e 0.57 nos bracos). A cabeca gira na corrida: nada da cabeca abaixo de -0.38 atras, e gola do Torso ate Y 1.12.
 
 ### Menu do jogo (M)
-- `src/client/Menu.client.luau`: tecla. `src/client/MenuJogo.luau`: janela, coluna do personagem e abas INVENTÁRIO, STATUS, GUILDA e CONFIGURAÇÕES (aba nova = uma linha em `ABAS`). `src/client/TelaInventario.luau`: espacos de equipamento, mochila, arrastar e detalhe. `src/client/EstiloMenu.luau`: cores, letra (Garamond) e pecas. Estilo pedido pelo Samuel: Elden Ring com a nossa cara, em tela cheia, fundo escuro translucido, dourado fino que some nas pontas, sem moldura. `src/client/Retrato.luau`: personagem 3D. `src/client/Icones.luau`: icones em quadradinhos.
+- `src/client/Menu.client.luau`: tecla. `src/client/MenuJogo.luau`: janela, coluna do personagem e abas INVENTÁRIO, STATUS, MAGIAS, GUILDA e CONFIGURAÇÕES (aba nova = uma linha em `ABAS`). `src/client/TelaInventario.luau`: espacos de equipamento, mochila, arrastar e detalhe. `src/client/EstiloMenu.luau`: cores, letra (Garamond) e pecas. Estilo pedido pelo Samuel: Elden Ring com a nossa cara, em tela cheia, fundo escuro translucido, dourado fino que some nas pontas, sem moldura. `src/client/Retrato.luau`: personagem 3D. `src/client/Icones.luau`: icones em quadradinhos.
 - Clique escolhe, dois cliques ou botao direito equipam, e da para arrastar.
 - Os numeros vem dos Attributes do Player (StatusService) e se atualizam sozinhos com o menu aberto. O nome em portugues de cada status e o `Nome` no RPGConfig.
 - EXP: conta dentro do nivel e recomeca do zero ao subir; `RPGConfig.ExpParaSubir(nivel)` da a meta (curva provisoria). Para dar EXP: `StatusService.AddExp(player, quanto)`, que ja sobe o nivel.
