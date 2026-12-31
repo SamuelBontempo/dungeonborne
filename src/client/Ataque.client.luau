@@ -129,7 +129,10 @@ Teclas.aoApertar("AtaquePesado", function()
 		segurando = true
 		pedir(true)
 	else
-		direitoEm, arrastado = os.clock(), 0
+		-- Lançando uma magia ele só gira a câmera
+		if not (jogador.Character and Conjuro.ocupado(jogador.Character)) then
+			direitoEm, arrastado = os.clock(), 0
+		end
 	end
 end)
 

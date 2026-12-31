@@ -1,12 +1,13 @@
 --!strict
--- Magia: lançar o que está nas casas de 1 a 9. Apertar faz a magia nascer na mão, segurar mira parado, com a câmera no
--- ombro, e soltar arremessa. A pose e a bola na mão são do Conjuro, o fogo do Fogo e o dano do MagiaService (servidor).
+-- Magia: lançar o que está nas casas de 1 a 9. Apertar faz a magia nascer na mão, segurar mira parado e soltar
+-- arremessa. Mira onde está o mouse; com a trava (Ctrl), que é escolha do jogador, no centro da tela. A pose e a bola na mão são do Conjuro, o fogo do Fogo e o dano do MagiaService (servidor).
 -- Aqui também voam as bolas e se abrem os círculos de todos: os do próprio jogador na hora, os dos outros quando o
 -- servidor avisa. No pilar, soltar leva a mão ao chão e abre o círculo onde ele mirava; o fogo sai "brota" segundos depois.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Iluminacao = require(ReplicatedStorage:WaitForChild("Iluminacao")) :: any
 local Magias = require(ReplicatedStorage:WaitForChild("Magias")) :: any
@@ -31,6 +32,8 @@ local MEMORIA = 0.4 -- segundos: apertar um pouco antes da hora ainda conta
 local FREIO = 9 -- quem vinha correndo freia e planta os pés
 local GROSSURA = 0.45 -- raio da bola para bater nas coisas
 local PRIORIDADE, RAPIDEZ_GIRO = 3, 18
+local RAPIDEZ_MIRA = 22 -- o corpo sobe e desce atrás do mouse, sem pular quando ele passa de uma árvore para o céu
+local PERTO = 1 -- studs: mirando em cima de si mesmo o corpo não vira
 local TREMOR_ATE = 75 -- studs: explosão além disso não mexe a câmera nem clareia a tela
 
 local jogador = Players.LocalPlayer
@@ -41,6 +44,8 @@ type Lancamento = {
 	magia: any, casa: number, personagem: Model, humanoid: Humanoid, root: BasePart,
 	entrada: number, golpes: number,
 	soltou: boolean, saiu: boolean, cancelado: boolean?,
+	ponto: Vector3, achou: boolean, -- o que está na mira, e se há mesmo algo ali
+	olhar: Vector3?, sobe: number?, -- para onde o corpo vira, e quantos graus a mira está para cima
 	alvo: Vector3?, riscou: boolean?, -- no pilar: onde ele vai sair, e se o círculo já se abriu
 }
 type Voo = {
@@ -265,34 +270,55 @@ local function comecar(personagem: Model, humanoid: Humanoid, root: BasePart, ca
 	atual = {
 		magia = magia, casa = casa, personagem = personagem, humanoid = humanoid, root = root,
 		entrada = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude, golpes = golpesLevados(personagem),
-		soltou = false, saiu = false,
+		soltou = false, saiu = false, ponto = root.Position, achou = false,
 	}
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
 	Conjuro.iniciar(personagem, magia.id)
 	evento:FireServer("Conjurar", magia.id)
 end
 
--- Onde o centro da tela aponta, visto da mão
-local function mirar(quem: Lancamento, de: Vector3): Vector3
-	local camera = workspace.CurrentCamera.CFrame
-	local longe = (camera.Position - de).Magnitude + quem.magia.alcance
-	local toque = procurar(camera.Position, camera.LookVector * longe, 0, { quem.personagem })
-	local ponto = if toque then toque.Position else camera.Position + camera.LookVector * longe
-	-- Algo entre a câmera e o personagem: a bola não volta para trás
-	local frente = quem.root.CFrame.LookVector
-	if (ponto - de):Dot(frente) < 2 then
-		return camera.LookVector
+-- O que está embaixo do mouse; com a trava, no centro da tela
+local function visar(quem: Lancamento)
+	local camera = workspace.CurrentCamera
+	local origem, direcao = camera.CFrame.Position, camera.CFrame.LookVector
+	if not Giro.pediu("Trava") then
+		local mouse = UserInputService:GetMouseLocation()
+		direcao = camera:ViewportPointToRay(mouse.X, mouse.Y).Direction.Unit
 	end
-	return (ponto - de).Unit
+	local longe = (origem - quem.root.Position).Magnitude + quem.magia.alcance
+	local toque = procurar(origem, direcao * longe, 0, { quem.personagem })
+	quem.ponto, quem.achou = if toque then toque.Position else origem + direcao * longe, toque ~= nil
 end
 
--- O chão embaixo do que o centro da tela aponta, dentro do alcance
+-- O corpo olha para a mira: com a trava, para onde a câmera olha
+local function acompanhar(quem: Lancamento, dt: number)
+	local olhar, altura = Giro.daCamera(), workspace.CurrentCamera.CFrame.LookVector.Y
+	if not Giro.pediu("Trava") then
+		local ate = quem.ponto - quem.root.Position
+		olhar = if (ate * Vector3.new(1, 0, 1)).Magnitude > PERTO then Giro.noPlano(ate) else nil
+		altura = if ate.Magnitude > PERTO then ate.Unit.Y else 0
+	end
+	quem.olhar = olhar or quem.olhar or Giro.noPlano(quem.root.CFrame.LookVector)
+	local graus = math.deg(math.asin(math.clamp(altura, -1, 1)))
+	local antes = quem.sobe or graus
+	quem.sobe = antes + (graus - antes) * (1 - math.exp(-RAPIDEZ_MIRA * dt))
+	Conjuro.inclinar(quem.personagem, quem.sobe)
+end
+
+-- Da mão até a mira
+local function mirar(quem: Lancamento, de: Vector3): Vector3
+	local ate = quem.ponto - de
+	-- Algo entre a câmera e o personagem: a bola não volta para trás
+	if Giro.pediu("Trava") and ate:Dot(quem.root.CFrame.LookVector) < 2 then
+		return workspace.CurrentCamera.CFrame.LookVector
+	end
+	return if ate.Magnitude > 0.1 then ate.Unit else quem.root.CFrame.LookVector
+end
+
+-- O chão embaixo da mira, dentro do alcance
 local function mirarChao(quem: Lancamento): Vector3?
-	local camera = workspace.CurrentCamera.CFrame
-	local longe = (camera.Position - quem.root.Position).Magnitude + quem.magia.alcance
-	local toque = procurar(camera.Position, camera.LookVector * longe, 0, { quem.personagem })
-	local alvo = if toque then toque.Position else camera.Position + camera.LookVector * longe
-	if not toque then
+	local alvo = quem.ponto
+	if not quem.achou then
 		alvo = Vector3.new(alvo.X, quem.root.Position.Y, alvo.Z) -- mirou o céu
 	end
 	return MiraChao.ponto(quem.root.Position, alvo, quem.magia.alcance, { quem.personagem })
@@ -334,7 +360,7 @@ local function continuarPilar(quem: Lancamento, segurando: number?, lancando: nu
 	end
 end
 
-local function continuar(quem: Lancamento)
+local function continuar(quem: Lancamento, dt: number)
 	local personagem, humanoid = quem.personagem, quem.humanoid
 	local segurando, lancando = Conjuro.segurando(personagem), Conjuro.lancando(personagem)
 	-- Levou um golpe, morreu, caiu ou esquivou: a magia se desfaz
@@ -344,9 +370,12 @@ local function continuar(quem: Lancamento)
 		desistir(quem)
 		return
 	end
-	local camera = workspace.CurrentCamera.CFrame
-	Conjuro.inclinar(personagem, math.deg(math.asin(math.clamp(camera.LookVector.Y, -1, 1))))
-	Giro.pedir("Magia", Giro.daCamera(), PRIORIDADE, RAPIDEZ_GIRO)
+	-- Depois que a magia saiu o corpo termina o movimento sem seguir o mouse
+	if not quem.saiu then
+		visar(quem)
+		acompanhar(quem, dt)
+	end
+	Giro.pedir("Magia", quem.olhar, PRIORIDADE, RAPIDEZ_GIRO)
 	local desde = (segurando or 0) + (if lancando then 1 else 0)
 	Velocidade.impor("Magia", if desde < 0.6 then quem.entrada * math.exp(-FREIO * desde) else 0)
 
@@ -377,7 +406,7 @@ local function continuar(quem: Lancamento)
 end
 
 -- Depois dos controles, do Dash, do Bloqueio e do Ataque: o que eles decidiram neste quadro já vale
-RunService:BindToRenderStep("Magia", Enum.RenderPriority.Input.Value + 4, function()
+RunService:BindToRenderStep("Magia", Enum.RenderPriority.Input.Value + 4, function(dt)
 	local personagem = jogador.Character
 	local humanoid = personagem and personagem:FindFirstChildOfClass("Humanoid")
 	local root = humanoid and humanoid.RootPart
@@ -385,7 +414,7 @@ RunService:BindToRenderStep("Magia", Enum.RenderPriority.Input.Value + 4, functi
 		desistir(atual)
 	end
 	if atual then
-		continuar(atual)
+		continuar(atual, dt)
 	end
 	local agora = pedido
 	if not agora then
