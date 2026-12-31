@@ -92,7 +92,7 @@ local function explodir(voo: Voo, ponto: Vector3)
 	local poder, tamanho = Magias.poder(quem), Magias.raio(quem, voo.magia)
 	local toque = procurar(ponto + Vector3.yAxis * 0.5, Vector3.yAxis * -(tamanho * 0.6), 0, { voo.personagem })
 	local chao = if toque and not dono(toque.Instance) then toque else nil
-	Fogo.explodir(workspace, ponto, tamanho, chao and chao.Position.Y, poder, chao and chao.Instance)
+	Fogo.explodir(workspace, ponto, tamanho, chao and chao.Position.Y, poder)
 	Sons.tocar("FogoExplode", ponto)
 	local longe = (workspace.CurrentCamera.CFrame.Position - ponto).Magnitude
 	if longe < TREMOR_ATE then

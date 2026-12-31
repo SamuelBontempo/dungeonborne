@@ -12,13 +12,15 @@ local RunService = game:GetService("RunService")
 local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
 
 local BRANCO, OURO = Color3.fromHex("FFE7A0"), Color3.fromHex("FF9E2C")
-local LARANJA, VERMELHO, BRASA = Color3.fromHex("F9630F"), Color3.fromHex("CC2B12"), Color3.fromHex("5A1610")
+local LARANJA, VERMELHO, BRASA = Color3.fromHex("F9630F"), Color3.fromHex("D23A0E"), Color3.fromHex("5A1610")
 local FUMACA_CLARA, FUMACA_ESCURA = Color3.fromHex("5E5552"), Color3.fromHex("2B2524")
 local POEIRA = Color3.fromHex("8C7C69")
+local CASCA, TERRA = Color3.fromHex("8A3213"), Color3.fromHex("5E4E40")
 local QUEIMADO = Color3.fromHex("1B1614")
 local LUZ = Color3.fromHex("FF8A35")
 local QUANTOS = { Poucas = 0.55, Normais = 1, Muitas = 1.5 }
 
+local APAGA = 0.7 -- idade em que um pedaço de fogo deixa de brilhar
 local FRIO = 0.2 -- quanto o fogo de quem não tem poder já nasce adiantado para o vermelho
 
 -- A bola pronta, sem poder nenhum e com todo ele
@@ -336,7 +338,7 @@ function Fogo.bola(pai: Instance, poder: number): any
 		table.insert(self.fagulhas, parte)
 		table.insert(self.partes, parte)
 	end
-	if pai:IsDescendantOf(workspace) then
+	if pai == workspace then
 		-- Numa peça à parte, que fica um pouco mais que a bola
 		local sopro = cubo(pai, OURO)
 		sopro.Transparency = 1
@@ -370,16 +372,26 @@ type Pedaco = { parte: BasePart, nasce: number, vida: number, mover: (parte: any
 
 -- "raio" é o alcance do dano: o anel no chão para exatamente nele. "chao" = altura do chão ali embaixo, ou nil se é longe.
 -- "poder" (0 a 1, de Magias.poder) é o peso dela: com pouco é um estouro ralo e avermelhado, com muito vem a cúpula de
--- choque, os estouros em cadeia, a coluna de fogo e o chão rachado. "piso" = a peça do chão, de onde saem as pedras
-function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number?, poder: number, piso: BasePart?)
+-- choque, os estouros em cadeia, a coluna de fogo e o chão rachado.
+function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number?, poder: number)
 	local p = math.clamp(poder, 0, 1)
-	local noMundo = pai:IsDescendantOf(workspace)
+	local noMundo = pai == workspace
 	local perto = not noMundo or (workspace.CurrentCamera.CFrame.Position - ponto).Magnitude < LONGE
 	local function n(base: number, aMais: number): number
 		return quantos((base + aMais * p) * (if perto then 1 else 0.5))
 	end
 	local function cor(idade: number): Color3
 		return corDoFogo(math.min(idade + FRIO * (1 - p), 1))
+	end
+	-- O fogo que esfria perde o brilho: vira uma casca escura, que recebe a luz do que ainda queima
+	local function pintar(parte: Part, idade: number)
+		idade = math.min(idade + FRIO * (1 - p), 1)
+		local apagado = idade > APAGA
+		local material = if apagado then Enum.Material.SmoothPlastic else Enum.Material.Neon
+		if parte.Material ~= material then
+			parte.Material = material
+		end
+		parte.Color = if apagado then CASCA:Lerp(FUMACA_ESCURA, (idade - APAGA) / (1 - APAGA)) else corDoFogo(idade)
 	end
 	local pedacos: { Pedaco } = {}
 	local function por(parte: BasePart, nasce: number, vida: number, mover: (any, number) -> ())
@@ -402,7 +414,7 @@ function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number
 				local foi = 1 - (1 - k) ^ 4
 				parte.Size = Vector3.one * math.max(lado * math.min(k / 0.1, 1) * (1 - k * k) ^ 1.1, 0.02)
 				parte.CFrame = CFrame.new(onde + para * longe * foi + Vector3.yAxis * sobe * k) * CFrame.Angles(giro.X * k, giro.Y * k, giro.Z * k)
-				parte.Color = cor(fria + k * (1.02 - fria))
+				pintar(parte, fria + k * (1.02 - fria))
 				parte.Transparency = 0
 			end)
 		end
@@ -444,7 +456,7 @@ function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number
 			local abre = raio * (0.1 + 0.34 * math.clamp((foi - 0.45) / 0.55, 0, 1) ^ 1.5) * (1 - 0.4 * solta)
 			parte.Size = Vector3.one * math.max(lado * math.min(k / 0.12, 1) * (1.15 - 0.3 * solta) * (1 - k ^ 3), 0.02)
 			parte.CFrame = CFrame.new(ponto + Vector3.new(math.cos(giro + k) * abre, altura * foi * (1 - 0.35 * solta), math.sin(giro + k) * abre)) * CFrame.Angles(k * 3 + i, i, k * 2)
-			parte.Color = cor(0.1 + k * 0.95)
+			pintar(parte, 0.1 + k * 0.95)
 			parte.Transparency = 0
 		end)
 	end
@@ -476,7 +488,7 @@ function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number
 				parte.Size = Vector3.new(math.max(lado * 1.25, 0.02), math.max(alto * some * (0.4 + math.sin(math.min(k * 2, 1) * math.pi) * 0.9), 0.02), math.max(lado, 0.02))
 				local ali = embaixo + para * raio * (0.12 + 0.88 * foi)
 				parte.CFrame = CFrame.lookAlong(ali + Vector3.yAxis * parte.Size.Y / 2, para)
-				parte.Color = cor(0.08 + fria + k * (0.9 - fria))
+				pintar(parte, 0.08 + fria + k * (0.9 - fria))
 				parte.Transparency = 0
 			end)
 		end
@@ -527,7 +539,7 @@ function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number
 				end)
 			end
 		end
-		-- Pedras do próprio chão, que voam, quicam uma vez e somem
+		-- Pedras e torrões, que voam, quicam uma vez e somem
 		for _ = 1, n(3, 11) do
 			local giro = math.random() * TAU
 			local v = Vector3.new(math.cos(giro), 0, math.sin(giro)) * raio * (0.4 + math.random() * 0.7) + Vector3.yAxis * (9 + math.random() * (7 + 9 * p))
@@ -535,7 +547,7 @@ function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number
 			local forma = Vector3.new(1, 0.6 + math.random() * 0.4, 0.7 + math.random() * 0.5) * lado
 			local cai, gira = 2 * v.Y / QUEDA, sorteio() * 9
 			local vida = cai + 0.9 + math.random() * 0.5
-			local pedra = cubo(pai, if piso then piso.Color:Lerp(FUMACA_ESCURA, 0.35) else FUMACA_CLARA, if piso then piso.Material else Enum.Material.Slate)
+			local pedra = cubo(pai, TERRA:Lerp(FUMACA_ESCURA, math.random() * 0.5), Enum.Material.Slate)
 			pedra.CastShadow = perto
 			por(pedra, 0, vida, function(parte, k)
 				local s = k * vida
@@ -602,7 +614,7 @@ function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number
 		if luz then
 			respira += (0.75 + 0.5 * math.random() - respira) * math.min(dt * 14, 1)
 			local chamas = math.clamp(1 - t / (1.4 + 1.6 * p), 0, 1)
-			luz.Brightness = (6 + 16 * p) * math.exp(-t * (7 - 2.5 * p)) + (0.9 + 2.2 * p) * chamas * respira
+			luz.Brightness = (9 + 26 * p) * math.exp(-t * (7 - 2.5 * p)) + (1.2 + 3.4 * p) * chamas * respira
 			luz.Color = BRANCO:Lerp(LUZ, math.min(t / 0.25, 1))
 			if chamas <= 0 then
 				luz.Enabled = false
