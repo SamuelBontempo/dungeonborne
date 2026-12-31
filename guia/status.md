@@ -7,7 +7,7 @@
 | `shared/CustosVigor` | Quanto SP cada ação gasta e como volta |
 | `server/RPG/StatusService` | Valores de cada jogador; publica os Attributes |
 | `server/RPG/DataService`, `server/RPG/Bootstrap` | Save dos status; entrada e saída |
-| `server/StatusHandler` | Pedidos da aba (StatusEvent) e o chat `/nivel` |
+| `server/StatusHandler` | Pedidos da aba (StatusEvent) |
 | `server/VigorService`, `client/Vigor` | SP no servidor; desconto na hora no cliente |
 | `server/VidaService`, `character/Health` | Regeneração fora de combate; Health vazio de propósito |
 | `server/Recompensas` | EXP ao matar inimigo |
@@ -36,7 +36,7 @@
 - `StatusService`: os maximos de vida, SP e mana saem dos atributos (nao gravar MaxHP direto). `Distribuir`, `Redistribuir` (de graca por enquanto, so fora de luta) e `aoMudar`. Publica `<ATRIBUTO>Base` (sem equipamento) e `Pontos`. Os pontos livres nao sao salvos: saem do nivel menos o que foi gasto.
 - Arma: `dano` (vezes o dano dos golpes), `escala` (nota A a D por atributo) e, em qualquer item, `nivel` e `requer`. Sem cumprir nao equipa; bonus de item nao conta para requisito. Quem deixa de cumprir tem o item guardado na mochila (`conferirEquipados`).
 - `src/server/Recompensas.luau`: EXP de quem tirou 20% ou mais da vida do inimigo. O Espadachim da 50. Inimigo novo chama `Recompensas.pagar(modelo, exp)` ao morrer. Matar jogador nao da EXP.
-- Tela: `src/client/TelaAtributos.luau` (previa com + e -, segurar repete cada vez mais rapido, Confirmar). Pedidos: `StatusHandler` (`StatusEvent`). So no Studio, o chat `/nivel 20` muda o nivel e devolve os pontos.
+- Tela: `src/client/TelaAtributos.luau` (previa com + e -, segurar repete cada vez mais rapido, Confirmar). Pedidos: `StatusHandler` (`StatusEvent`). O comando de ADM `/nivel 20` (guia/adm.md) muda o nivel e devolve os pontos.
 
 ## Regeneração
 - `src/server/VidaService.luau`: a vida volta 1% por segundo so fora de combate; em combate, nada (pedido do Samuel: no futuro so com pocoes e magias). Combate = levou ou acertou golpe ha menos de 8 s, ou um inimigo esta atras dele. Golpe ou perigo novo que nao passe pelo Combate chama `VidaService.lutou(jogador)`.

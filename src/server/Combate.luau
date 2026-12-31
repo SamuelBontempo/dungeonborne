@@ -136,6 +136,9 @@ function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: 
 		dano *= Status.DANO_POUCA_VIDA
 	end
 	dano *= 1 - Armadura.efeito(jogador, "defesa")
+	if jogador and jogador:GetAttribute("Imortal") then
+		dano = 0 -- comando de ADM: o golpe acerta, mas não tira vida
+	end
 	humanoid:TakeDamage(dano)
 	return dano, resultado
 end

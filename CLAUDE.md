@@ -30,6 +30,7 @@ RPG de Roblox em blocos (grind, souls-like, PvP e PvE fortes), sincronizado com 
 | Moradores (NPCs) | guia/moradores.md |
 | Inimigos e bonecos de treino | guia/inimigos.md |
 | Sons | guia/sons.md |
+| Comandos de ADM no chat, quem é ADM | guia/adm.md |
 | Saves, RemoteEvents, Attributes, pendências por fase, Rojo que não sincroniza | guia/dados-e-rede.md |
 
 ## Onde fica cada coisa
@@ -51,4 +52,4 @@ RPG de Roblox em blocos (grind, souls-like, PvP e PvE fortes), sincronizado com 
 - Todo extra da tela pode ser desligado nas configurações.
 - Script de jogo não escreve `LightingStyle` nem `PrioritizeLightingQuality` (ficam no `default.project.json`). Nunca mandar milhares de instâncias pelo Rojo.
 - O mapa é montado por código quando o servidor abre: só aparece no Play. No Workspace do place estão só o Baseplate, o spawn e uma EspadaMedieval antiga. Arquivos `.rbxm` são binários.
-- Só no Studio, pelo chat: `/nivel 20`, `/item elmo da guarda real 100`, `/hora 22`.
+- Para testar, pelo chat: `/nivel 20`, `/item elmo da guarda real 100`, `/hora 22`, `/curar`. No jogo publicado só os ADMs usam.
