@@ -124,7 +124,7 @@ function ArcoService.atirar(jogador: Player, n: any, origem: any, partida: any, 
 	ultimo[jogador] = agora
 	local forte = pediu == true and carregou(jogador, root)
 	ArcoService.carregar(jogador, false)
-	VigorService.gastar(jogador, if forte then Arco.CARGA_VIGOR else Arco.VIGOR)
+	VigorService.gastar(jogador, if forte then Arco.CARGA_VIGOR else Arco.VIGOR, Arco.FOLEGO)
 	local voo: Voo = {
 		personagem = personagem, item = item, origem = origem, partida = partida, inicio = agora, forte = forte,
 		ate = ateParede(personagem, root.Position, origem, partida),
