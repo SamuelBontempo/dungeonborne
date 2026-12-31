@@ -1,14 +1,15 @@
 --!strict
 -- Fogo: o visual da bola de fogo, em cubinhos acesos como o resto do jogo: a bola na mão e no ar (com o rastro dela) e a
 -- explosão. Só desenho: onde e quando são de quem chama. "pai" é o workspace ou a vitrine do menu (ViewportFrame).
+-- No jogo o Neon clareia tudo: as cores aqui são mais escuras e laranjas do que aparecem.
 -- A quantidade segue a opção "Partículas" dos gráficos.
 
 local RunService = game:GetService("RunService")
 
 local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
 
-local BRANCO, OURO = Color3.fromHex("FFF3C4"), Color3.fromHex("FFC14A")
-local LARANJA, VERMELHO, BRASA = Color3.fromHex("FF7A1E"), Color3.fromHex("D9341A"), Color3.fromHex("5A1610")
+local BRANCO, OURO = Color3.fromHex("FFE7A0"), Color3.fromHex("FF9E2C")
+local LARANJA, VERMELHO, BRASA = Color3.fromHex("F9630F"), Color3.fromHex("CC2B12"), Color3.fromHex("5A1610")
 local FUMACA_CLARA, FUMACA_ESCURA = Color3.fromHex("5E5552"), Color3.fromHex("2B2524")
 local LUZ = Color3.fromHex("FF8A35")
 local QUANTOS = { Poucas = 0.55, Normais = 1, Muitas = 1.5 }
@@ -17,7 +18,7 @@ local RAIO = 0.52 -- da bola pronta
 local CHAMAS, FAGULHAS = 9, 6 -- em volta da bola
 local ENTRE_RASTROS = 0.85 -- studs entre um cubinho do rastro e o seguinte
 local VIDA_RASTRO = 0.42
-local BRILHO, ALCANCE_LUZ = 2.2, 15 -- da luz na mão
+local BRILHO, ALCANCE_LUZ = 1.5, 14 -- da luz na mão
 
 local TAU = math.pi * 2
 
@@ -292,7 +293,7 @@ function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number
 			end)
 		end
 		-- Chão queimado, com umas chamas que demoram a apagar
-		local marca = cubo(pai, FUMACA_ESCURA, Enum.Material.SmoothPlastic)
+		local marca = cubo(pai, FUMACA_ESCURA, Enum.Material.Slate) -- fosco: liso ele espelharia o céu
 		marca.Shape = Enum.PartType.Cylinder
 		por(marca, 0.05, MARCA, function(parte, k)
 			local lado = raio * 1.05 * math.min(k / 0.04, 1)
