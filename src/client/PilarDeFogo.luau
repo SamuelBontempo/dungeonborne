@@ -19,7 +19,7 @@ local LUZ_CIRCULO = Color3.fromHex("FF2A1C")
 
 local TAU = math.pi * 2
 local DEITADO = CFrame.Angles(0, 0, math.pi / 2) -- o eixo do cilindro para cima
-local RENTE = 0.09 -- studs acima do chão
+local RENTE = 0.2 -- studs acima do chão que colide: as lajes desenhadas passam até 0.14 dele
 local DEGRAU = 1.2 -- o mais alto que ele flutua para passar por cima de lajes e degraus
 local DESENHA = 0.42 -- parte do tempo em que o círculo ainda está se desenhando
 local JUNTA = 0.74 -- e a partir de quando ele recolhe a força
@@ -158,7 +158,7 @@ local function andarCirculo(self: any, dt: number): boolean
 	self.brilho += (brilho - self.brilho) * (1 - math.exp(-14 * dt))
 	local fundo = self.fundo
 	fundo.Size = Vector3.new(0.06, raio * 1.96 * abre, raio * 1.96 * abre)
-	fundo.CFrame = CFrame.new(self.centro + Vector3.yAxis * 0.03) * DEITADO
+	fundo.CFrame = CFrame.new(self.centro + Vector3.yAxis * (RENTE - 0.05)) * DEITADO
 	fundo.Transparency = 1 - (0.2 + 0.18 * p) * self.brilho
 	if self.sopro then
 		self.sopro.CFrame = base
