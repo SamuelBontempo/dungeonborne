@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Conjuro = require(script.Parent:WaitForChild("Conjuro")) :: any
 local Ferido = require(script.Parent:WaitForChild("Ferido")) :: any
 local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 local Ofegante = require(script.Parent:WaitForChild("Ofegante")) :: any
@@ -113,6 +114,14 @@ local function escolher(personagem: Model, humanoid: Humanoid): number
 			somar(if grita and t > golpe.impacto[1] - 0.06 then "Grito" elseif grita then "Carga" else "Golpe", 1)
 			rapidez = 26
 		end
+	end
+
+	if Conjuro.segurando(personagem) then
+		somar("Golpe", 1)
+		rapidez = 14
+	elseif (Conjuro.lancando(personagem) or 1) < 0.35 then
+		somar("Grito", 1)
+		rapidez = 26
 	end
 
 	if sentindo then

@@ -1,90 +1,27 @@
 --!strict
 -- Equipado: o quadrado pequeno no canto de baixo, à direita, com o estilo de luta do que está nas mãos
--- (IconeEstilo) e, no canto dele, a tecla que saca. A moldura acende com a arma em punho. Desliga em Configurações > Interface.
+-- (IconeEstilo) e, no canto dele, a tecla que saca. A moldura acende com a arma em punho. As magias equipadas ficam à
+-- direita dele (MagiasHud) e ele abre lugar para elas. Desliga em Configurações > Interface.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
-local EstiloMenu = require(script.Parent:WaitForChild("EstiloMenu")) :: any
+local Grimorio = require(script.Parent:WaitForChild("Grimorio")) :: any
 local IconeEstilo = require(script.Parent:WaitForChild("IconeEstilo")) :: any
 local PecasHud = require(script.Parent:WaitForChild("PecasHud")) :: any
 
-local DESENHO: number = IconeEstilo.LADO -- em quadradinhos
-local BORDA = 2 -- contorno e moldura
-local LADO = DESENHO + BORDA * 2
-local SOBRA = 3 -- quanto a plaquinha da tecla passa do quadrado para cima e para a direita
-local MARGEM = 4 -- até o fim da tela
-
-local bloco = PecasHud.bloco
-local ESCURO = PecasHud.ESCURO
+local LARGURA = PecasHud.LADO + PecasHud.SOBRA + PecasHud.MARGEM
 local jogador = Players.LocalPlayer
 
-local gui, corpo = PecasHud.tela("EquipadoGui", LADO + SOBRA + MARGEM, LADO + SOBRA + MARGEM, function(area: Vector2, tamanho: Vector2)
-	return Vector2.new(area.X - tamanho.X, area.Y - tamanho.Y)
+local gui, corpo, recolocar = PecasHud.tela("EquipadoGui", LARGURA, LARGURA, function(area: Vector2, tamanho: Vector2)
+	local magias = if Ajustes.ligado("MostrarMagias") then Grimorio.quantas() else 0
+	return Vector2.new(area.X - tamanho.X - magias * PecasHud.PASSO * tamanho.X / LARGURA, area.Y - tamanho.Y)
 end)
+Grimorio.acompanhar(recolocar)
 
-local fundo = bloco(corpo, 0, SOBRA, LADO, LADO, ESCURO)
-local claras = { bloco(fundo, 1, 1, LADO - 2, 1, PecasHud.OURO), bloco(fundo, 1, 2, 1, LADO - 3, PecasHud.OURO) }
-local escuras = { bloco(fundo, 2, LADO - 2, LADO - 3, 1, PecasHud.BRONZE), bloco(fundo, LADO - 2, 2, 1, LADO - 4, PecasHud.BRONZE) }
-local interior = bloco(fundo, BORDA, BORDA, DESENHO, DESENHO, Color3.fromHex("261F1B"))
-
-local mao = bloco(interior, 0, 0, DESENHO, DESENHO, ESCURO)
-mao.BackgroundTransparency = 1
-local placa = bloco(corpo, 0, 0, 0, 9, ESCURO)
-placa.ZIndex = 2
-
-local function acender(sacada: boolean)
-	for _, f in claras do
-		f.BackgroundColor3 = if sacada then EstiloMenu.LUZ else PecasHud.OURO
-	end
-	for _, f in escuras do
-		f.BackgroundColor3 = if sacada then PecasHud.OURO else PecasHud.BRONZE
-	end
-end
-
-local function desenhar(estilo: string)
-	mao:ClearAllChildren()
-	for y = 1, DESENHO do
-		-- Vizinhos da mesma cor viram uma faixa só
-		local inicio, cor = 1, nil :: Color3?
-		for x = 1, DESENHO + 1 do
-			local nova = IconeEstilo.cor(estilo, x, y)
-			if nova ~= cor then
-				if cor then
-					bloco(mao, inicio - 1, y - 1, x - inicio, 1, cor)
-				end
-				inicio, cor = x, nova
-			end
-		end
-	end
-end
-
-local escrita: string? = nil
-
-local function escreverTecla()
-	local nome = PecasHud.tecla("Sacar")
-	if nome == escrita then
-		return
-	end
-	escrita = nome
-	placa:ClearAllChildren()
-	placa.Visible = nome ~= ""
-	if not placa.Visible then
-		return
-	end
-	-- Cresce para a esquerda, presa no canto
-	local texto = PecasHud.largura(nome, PecasHud.LETRAS)
-	local largura = texto + 4
-	placa.Position = UDim2.fromOffset(LADO + SOBRA - largura, 0)
-	placa.Size = UDim2.fromOffset(largura, 9)
-	bloco(placa, 1, 1, largura - 2, 7, PecasHud.FERRUGEM)
-	PecasHud.escrever(placa, nome, PecasHud.LETRAS, 2, 2, function()
-		return PecasHud.PONTO
-	end)
-end
-
-Ajustes.acompanhar(escreverTecla)
+local interior, acender = PecasHud.casa(corpo, 0)
+Ajustes.acompanhar(PecasHud.placa(corpo, 0, "Sacar"))
 
 local desenhado: string? = nil
 
@@ -97,7 +34,9 @@ RunService.PreRender:Connect(function()
 	local estilo = IconeEstilo.de(personagem:GetAttribute("Arma") ~= nil, personagem:GetAttribute("Escudo") ~= nil)
 	if estilo ~= desenhado then
 		desenhado = estilo
-		desenhar(estilo)
+		PecasHud.pintar(interior, PecasHud.DESENHO, function(x, y)
+			return IconeEstilo.cor(estilo, x, y)
+		end)
 	end
 	acender(personagem:GetAttribute("EspadaSacada") == true)
 end)

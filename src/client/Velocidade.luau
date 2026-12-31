@@ -22,7 +22,7 @@ Velocidade.BLOQUEANDO = 5
 
 local ACELERACAO = 45 -- studs/s² na troca entre andar, correr e bloquear
 local CORRENDO = 15 -- a partir desta velocidade, sem peso, conta como correndo
-local PRIORIDADE: { [string]: number } = { Empurrao = 0, Dash = 1, Golpe = 2 } -- se dois impõem, vale o maior
+local PRIORIDADE: { [string]: number } = { Magia = -1, Empurrao = 0, Dash = 1, Golpe = 2 } -- se dois impõem, vale o maior
 
 local jogador = Players.LocalPlayer
 local correndo = false

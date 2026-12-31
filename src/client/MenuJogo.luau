@@ -2,7 +2,7 @@
 -- MenuJogo: o menu de dentro do jogo, em tela cheia. À esquerda, sempre à vista, o
 -- personagem com o equipamento, o nome e o nível; à direita a aba aberta. Os números vêm dos
 -- Attributes do Player, publicados pelo StatusService, e se atualizam sozinhos. O inventário fica no TelaInventario, os
--- atributos no TelaAtributos, as guildas no TelaGuilda, as configurações no TelaConfig e o desenho das peças no EstiloMenu. Aba nova = acrescentar em ABAS.
+-- atributos no TelaAtributos, as magias no TelaMagias, as guildas no TelaGuilda, as configurações no TelaConfig e o desenho das peças no EstiloMenu. Aba nova = acrescentar em ABAS.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +18,7 @@ local Teclas = require(script.Parent:WaitForChild("Teclas")) :: any
 local TelaAtributos = require(script.Parent:WaitForChild("TelaAtributos")) :: any
 local TelaConfig = require(script.Parent:WaitForChild("TelaConfig")) :: any
 local TelaGuilda = require(script.Parent:WaitForChild("TelaGuilda")) :: any
+local TelaMagias = require(script.Parent:WaitForChild("TelaMagias")) :: any
 local TelaInventario = require(script.Parent:WaitForChild("TelaInventario")) :: any
 local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
 
@@ -138,6 +139,11 @@ local function montarInventario(pagina: Frame)
 	acompanhar({ "Pontos" }, TelaInventario.atualizar)
 end
 
+local function montarMagias(pagina: Frame)
+	TelaMagias.montar(pagina, LARGURA_TODA, ALTURA_ABA)
+	acompanhar({ "INT", "Pontos", "Inventario" }, TelaMagias.atualizar)
+end
+
 local function montarGuilda(pagina: Frame)
 	TelaGuilda.montar(pagina, LARGURA_TODA, ALTURA_ABA)
 end
@@ -149,6 +155,7 @@ end
 local ABAS: { Aba } = {
 	{ id = "Inventario", nome = "Inventário", montar = montarInventario, ajuda = AJUDA },
 	{ id = "Status", nome = "Status", montar = montarStatus },
+	{ id = "Magias", nome = "Magias", montar = montarMagias, larga = true, aoAbrir = TelaMagias.abrir, ajuda = "Aperte de 1 a 9, ou clique em uma casa, para equipar" },
 	{ id = "Guilda", nome = "Guilda", montar = montarGuilda, larga = true, aoAbrir = TelaGuilda.abrir },
 	{ id = "Config", nome = "Configurações", montar = montarConfig, larga = true, ajuda = "As mudanças valem na hora e ficam salvas" },
 }
@@ -189,6 +196,7 @@ local function abrirAba(id: string)
 	tela.aba = id
 	TelaConfig.fechar()
 	TelaGuilda.fechar()
+	TelaMagias.fechar()
 	for _, aba in ABAS do
 		local escolhida = aba.id == id
 		if escolhida then
@@ -391,6 +399,7 @@ function MenuJogo.fechar()
 	TelaInventario.fechar()
 	TelaAtributos.fechar()
 	TelaGuilda.fechar()
+	TelaMagias.fechar()
 	TelaConfig.fechar()
 	for _, conexao in conexoes do
 		conexao:Disconnect()

@@ -16,6 +16,7 @@ local CLARA = Color3.fromHex("FFF1D0")
 local QUEBRA = Color3.fromHex("FF8A3C")
 
 local CARGA = Color3.fromHex("D03A28")
+local FOGO = Color3.fromHex("FF7A1E")
 
 local Impactos = {}
 
@@ -111,6 +112,30 @@ function Impactos.resultado(atacante: Model, alvo: Model, ponto: Vector3, result
 		lascas(ponto, Vector3.yAxis * 0.4, LASCAS * 2, QUEBRA, 17)
 		clarao(alvo, QUEBRA)
 		Sons.tocar("QuebraDefesa", ponto)
+	end
+end
+
+-- Uma explosão em "ponto": a câmera leva o tranco. "forca" de 0 (longe) a 1 (em cima)
+function Impactos.tremer(ponto: Vector3, forca: number)
+	local para = workspace.CurrentCamera.CFrame.Position - ponto
+	trancoVelocidade += (if para.Magnitude > 0.05 then para.Unit else Vector3.yAxis) * 13 * forca + Vector3.yAxis * 7 * forca
+end
+
+-- A explosão pegou em alguém
+function Impactos.queimar(alvo: Model, ponto: Vector3, resultado: string)
+	local root = alvo:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return
+	end
+	local para = (root.Position - ponto) * Vector3.new(1, 0, 1)
+	local bloqueado = resultado == "Bloqueado"
+	clarao(alvo, FOGO)
+	balancar(alvo, if para.Magnitude > 0.05 then para.Unit else Vector3.zAxis, if bloqueado then 1.2 else 5)
+	if bloqueado then
+		Sons.tocar("BloqueioPunho", root.Position)
+	elseif resultado == "Quebrou" then
+		lascas(root.Position, Vector3.yAxis * 0.4, LASCAS * 2, QUEBRA, 17)
+		Sons.tocar("QuebraDefesa", root.Position)
 	end
 end
 

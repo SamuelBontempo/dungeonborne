@@ -6,6 +6,7 @@
 -- O escudo só existe nos clientes, como a espada. Poses: PosesEscudo. Modelo: ver Itens.
 
 local Itens = require(game:GetService("ReplicatedStorage"):WaitForChild("Itens")) :: any
+local Conjuro = require(script.Parent:WaitForChild("Conjuro")) :: any
 local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 local Ferido = require(script.Parent:WaitForChild("Ferido")) :: any
 local Ofegante = require(script.Parent:WaitForChild("Ofegante")) :: any
@@ -18,6 +19,7 @@ local Escudo = {}
 
 local JUNTA = "PunhoEscudo"
 local TEMPO_PEGAR, TEMPO_GUARDAR = 0.6, 0.55 -- segundos entre as costas e a guarda
+local TEMPO_MAGIA = 0.36 -- o mesmo quando a mão vai lançar uma magia
 local NAS_COSTAS = 0.34 -- parte do caminho em que a mão chega ao escudo; dali em diante ele vai com ela
 local SOLTA_COSTAS = 0.8 -- e a parte em que ele já está inteiro na mão
 local VOLTA = Vector3.new(-0.35, 0.1, 0.75) -- studs para fora do corpo no meio dessa volta
@@ -145,8 +147,10 @@ function Escudo.aplicar(personagem: Model, pose: Pose, andando: number, correndo
 	-- Nas costas ele bate de leve com os passos, e na corrida a ponta sai da frente das pernas
 	ir("abre", andando * lerp(4, 12, correndo) + 5 * noAr + math.abs(pose.armXL) * 0.08 * andando, 9)
 
-	local sobe = Saque.sacada(personagem) and ocupado < 0.5
-	estado.saque = math.clamp(estado.saque + (if sobe then dt / TEMPO_PEGAR else -dt / TEMPO_GUARDAR), 0, 1)
+	-- A magia precisa da mão dele: vai para as costas depressa e volta depois
+	local magia = Conjuro.ocupado(personagem)
+	local sobe = Saque.sacada(personagem) and ocupado < 0.5 and not magia
+	estado.saque = math.clamp(estado.saque + (if sobe then dt / TEMPO_PEGAR else -dt / (if magia then TEMPO_MAGIA else TEMPO_GUARDAR)), 0, 1)
 	local k = estado.saque
 	local instante, golpe, nome = Golpe.atual(personagem)
 	local quadro = Golpe.escudo(personagem, estado.alvo, estado.alvoAntes, estado.dtAlvo)

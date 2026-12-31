@@ -21,6 +21,7 @@ local Reacao = require(script.Parent:WaitForChild("Reacao"))
 local Ofegante = require(script.Parent:WaitForChild("Ofegante"))
 local Ferido = require(script.Parent:WaitForChild("Ferido"))
 local Escudo = require(script.Parent:WaitForChild("Escudo"))
+local Conjuro = require(script.Parent:WaitForChild("Conjuro"))
 local Velocidade = require(script.Parent:WaitForChild("Velocidade"))
 local Expressao = require(script.Parent:WaitForChild("Expressao"))
 
@@ -339,11 +340,14 @@ local function step(self, dt)
 	blade = Ofegante.aplicar(character, pose, blade, self.moving, (1 - roll) * (1 - self.air)
 		* (1 - max(self.sit, self.climb)) * (1 - Golpe.peso(character)) * (if stepTime then 1 - Passo.peso(stepTime) else 1), dt)
 
+	-- Lançando magia o corpo é dela
+	blade = Conjuro.aplicar(character, pose, blade)
+
 	-- Camadas somadas por cima
 	local squash = self.squash * (1 - self.air) * (1 - roll)
 	-- O arranque do passo já está na pose: a inclinação automática exageraria
 	local leanAmount = (1 - roll) * (if stepTime then 1 - Passo.peso(stepTime) else 1)
-		* (1 - Golpe.peso(character))
+		* (1 - Golpe.peso(character)) * (1 - Conjuro.peso(character))
 	local leanX, leanZ = self.leanX * leanAmount, self.leanZ * leanAmount
 	pose.chestX += leanX * 0.6
 	pose.pitch += leanX * 0.4
@@ -387,6 +391,7 @@ local function step(self, dt)
 		local hand = shieldArm.lower or shieldArm.upper
 		shield = Escudo.posicionar(character, hand.delta * hand.rest, rig.torso.delta * rig.torso.rest,
 			if grounded * (1 - roll) > 0.6 then rig.ground else nil)
+		Conjuro.posicionar(character, root, hand.delta * hand.rest)
 	end
 	if rollTime then
 		applyRoll(rig, rollTime, roll, shield)

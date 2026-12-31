@@ -1,5 +1,5 @@
 --!strict
--- PecasHud: o que os indicadores da tela (Hud, Equipado, ContadorDano, Chat) têm em comum: a tela com a escala,
+-- PecasHud: o que os indicadores da tela (Hud, Equipado, MagiasHud, ContadorDano, Chat) têm em comum: a tela com a escala,
 -- quando aparecer, as cores e o desenho em quadradinhos do mesmo tamanho, sem nada girado nem suavizado.
 
 local Players = game:GetService("Players")
@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Blocos = require(ReplicatedStorage:WaitForChild("Blocos")) :: any
 local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
+local EstiloMenu = require(script.Parent:WaitForChild("EstiloMenu")) :: any
 local IconeMira = require(script.Parent:WaitForChild("IconeMira")) :: any
 local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
 local MenuJogo = require(script.Parent:WaitForChild("MenuJogo")) :: any
@@ -36,8 +37,9 @@ function PecasHud.escala(area: Vector2): number
 end
 
 -- ScreenGui com um corpo de "largura" x "altura" quadradinhos. "lugar" recebe a área da tela e o tamanho do
--- corpo, em pixels, e devolve o canto dele (sem "lugar", fica no canto de cima, à esquerda)
-function PecasHud.tela(nome: string, largura: number, altura: number, lugar: ((area: Vector2, tamanho: Vector2) -> Vector2)?): (ScreenGui, Frame)
+-- corpo, em pixels, e devolve o canto dele (sem "lugar", fica no canto de cima, à esquerda). Devolve também a função
+-- que o recoloca, para quem muda de lugar
+function PecasHud.tela(nome: string, largura: number, altura: number, lugar: ((area: Vector2, tamanho: Vector2) -> Vector2)?): (ScreenGui, Frame, () -> ())
 	local gui = Instance.new("ScreenGui")
 	gui.Name = nome
 	gui.ResetOnSpawn = false
@@ -62,7 +64,7 @@ function PecasHud.tela(nome: string, largura: number, altura: number, lugar: ((a
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajustar)
 	gui.Parent = jogador:WaitForChild("PlayerGui")
 	Ajustes.acompanhar(ajustar)
-	return gui, corpo
+	return gui, corpo, ajustar
 end
 
 -- No jogo, com a "opcao" das configurações ligada e sem nenhum menu na frente
@@ -119,6 +121,50 @@ function PecasHud.enfeite(pai: Instance, centro: Vector2, raio: number): (boolea
 		end
 		for _, f in ponto do
 			f.BackgroundColor3 = if aceso then PONTO else FERRUGEM
+		end
+	end
+end
+
+-- Desenho de "lado" x "lado", um quadradinho por letra. Vizinhos da mesma cor viram uma faixa só
+function PecasHud.pintar(pai: Instance, lado: number, corEm: (number, number) -> Color3?)
+	pai:ClearAllChildren()
+	for y = 1, lado do
+		local inicio, cor = 1, nil :: Color3?
+		for x = 1, lado + 1 do
+			local nova = if x <= lado then corEm(x, y) else nil
+			if nova ~= cor then
+				if cor then
+					bloco(pai, inicio - 1, y - 1, x - inicio, 1, cor)
+				end
+				inicio, cor = x, nova
+			end
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- CASAS DO CANTO (equipado e magias)
+--------------------------------------------------------------------------------
+
+local DESENHO, BORDA = 20, 2 -- o desenho, e contorno com moldura
+local LADO = DESENHO + BORDA * 2
+PecasHud.DESENHO, PecasHud.LADO = DESENHO, LADO
+PecasHud.SOBRA = 3 -- quanto a plaquinha da tecla passa do quadrado para cima e para a direita
+PecasHud.MARGEM = 4 -- até o fim da tela
+PecasHud.PASSO = LADO + PecasHud.SOBRA + 2 -- de uma casa à outra
+
+-- Quadrado com moldura; "x" é o canto dele. Devolve o lugar do desenho e a função que acende a moldura
+function PecasHud.casa(pai: Instance, x: number): (Frame, (boolean) -> ())
+	local fundo = bloco(pai, x, PecasHud.SOBRA, LADO, LADO, ESCURO)
+	local claras = { bloco(fundo, 1, 1, LADO - 2, 1, OURO), bloco(fundo, 1, 2, 1, LADO - 3, OURO) }
+	local escuras = { bloco(fundo, 2, LADO - 2, LADO - 3, 1, BRONZE), bloco(fundo, LADO - 2, 2, 1, LADO - 4, BRONZE) }
+	local interior = bloco(fundo, BORDA, BORDA, DESENHO, DESENHO, Color3.fromHex("261F1B"))
+	return interior, function(aceso: boolean)
+		for _, f in claras do
+			f.BackgroundColor3 = if aceso then EstiloMenu.LUZ else OURO
+		end
+		for _, f in escuras do
+			f.BackgroundColor3 = if aceso then OURO else BRONZE
 		end
 	end
 end
@@ -244,6 +290,32 @@ function PecasHud.largura(conteudo: string, letras: Letras): number
 		largura += #letras[letra][1] + 1
 	end
 	return largura
+end
+
+-- Plaquinha com a tecla do comando no canto da casa que começa em "x". Cresce para a esquerda, presa no canto. Devolve a
+-- função que a reescreve se a tecla mudou
+function PecasHud.placa(pai: Instance, x: number, acao: string): () -> ()
+	local placa = bloco(pai, x, 0, 0, 9, ESCURO)
+	placa.ZIndex = 2
+	local escrita: string? = nil
+	return function()
+		local nome = PecasHud.tecla(acao)
+		if nome == escrita then
+			return
+		end
+		escrita = nome
+		placa:ClearAllChildren()
+		placa.Visible = nome ~= ""
+		if placa.Visible then
+			local largura = PecasHud.largura(nome, PecasHud.LETRAS) + 4
+			placa.Position = UDim2.fromOffset(x + LADO + PecasHud.SOBRA - largura, 0)
+			placa.Size = UDim2.fromOffset(largura, 9)
+			bloco(placa, 1, 1, largura - 2, 7, FERRUGEM)
+			PecasHud.escrever(placa, nome, PecasHud.LETRAS, 2, 2, function()
+				return PONTO
+			end)
+		end
+	end
 end
 
 -- "corDa" recebe a linha de 0 a 1. "contorno" = um quadradinho escuro em volta, para ler sobre qualquer fundo
