@@ -39,7 +39,7 @@ Magias.LIVRE = 0.44 -- entre soltar o botão e o corpo poder fazer outra coisa
 Magias.LISTA = {
 	{
 		id = "BolaDeFogo", nome = "Bola de Fogo", tipo = "Magia de fogo",
-		descricao = "Fogo recolhido na palma da mão e arremessado. Explode no que encontrar e queima tudo em volta.",
+		descricao = "Fogo recolhido na palma da mão e arremessado. Quanto mais Inteligência, mais forte e um pouco maior a explosão.",
 		uso = "Segure para mirar, solte para lançar",
 		dano = 22, borda = 0.5, raio = 8.5, raioCresce = 0.2, alcance = 60, velocidade = 80, mana = 15, recarga = 4, formar = 0.45,
 		tranco = 0.6, repele = 16, escala = { INT = "A" },
