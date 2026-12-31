@@ -17,7 +17,7 @@ local FAIXAS = { { 10, 30 }, { 30, 50 }, { 50, 80 } }
 
 local CURVAS: { [string]: { number } } = {
 	HP = { 4, 2.5, 1 }, -- vida por ponto de Vitalidade
-	SP = { 2, 1, 0.3 }, -- SP por ponto de Resistência
+	SP = { 3, 1.5, 0.7 }, -- SP por ponto de Resistência
 	MP = { 3, 2, 1 }, -- mana por ponto de Inteligência
 	Dano = { 0.02, 0.01, 0.005 }, -- parte do dano por ponto, antes da nota da arma
 	Dash = { 0.008, 0.004, 0.0013 }, -- desconto no SP do dash por ponto de Destreza
@@ -62,7 +62,7 @@ Status.OFEGANTE_MENOS = 1 -- segundos
 Status.BLOQUEIO_BARATO = 0.85
 Status.BLOQUEIO_CASTIGADO = 1.2
 Status.DASH_LONGO = 1.1 -- vezes a velocidade do dash
-Status.DASH_ESPERA = 0.4 -- segundos até o SP voltar, no lugar do CustosVigor.ESPERA
+Status.DASH_ESPERA = 0.25 -- segundos até o SP voltar, no lugar do CustosVigor.ESPERA
 Status.BLOQUEIO_ATRAVESSA = 0.1 -- parte do dano que passa a mais pelo bloqueio
 local PESADO, MAGICA = 1.08, 1.08
 

@@ -20,12 +20,12 @@
 - Marco novo: linha em `Status.MARCOS` + `Status.marco(...)` onde ele age.
 
 ## SP
-- `src/shared/CustosVigor.luau`: custos e recuperacao. O custo de cada golpe e o `vigor` em Golpes; o de segurar um golpe e SP por ponto de dano: 1.7 com o que nao foi feito para bloquear, ou o `escudo.vigor` do item na mao esquerda.
-- 29/12/2026: o Samuel achou o gasto demais, "chatinho mesmo com bastantes pontos". Tudo caiu uns 15 a 20% e a volta (`CustosVigor.volta`) cresce com o SP maximo, senao barra grande demorava mais para encher.
+- `src/shared/CustosVigor.luau`: custos e recuperacao. O custo de cada golpe e o `vigor` em Golpes; o de segurar um golpe e SP por ponto de dano: 1 com o que nao foi feito para bloquear, ou o `escudo.vigor` do item na mao esquerda.
+- **Intencao (Samuel, 31/12/2026, troca a antiga de gasto punitivo):** o SP so existe para impedir combo infinito ou longo demais. Numa luta normal ninguem para por falta dele, e Resistencia continua um must-have: mais SP = pressao mais longa. Medida: com a barra inicial, uns 4 combos completos de espada (16 golpes) sem parar; com 80 de Resistencia (211 de SP), uns 8. A barra nao volta enquanto o combo segue (`ESPERA`), e e isso que o limita. A volta (`CustosVigor.volta`) cresce com o SP maximo.
 - `src/server/VigorService.luau`: gasta e recupera; quem manda e o servidor. A corrida e medida pela velocidade do corpo (acima de 15): quando a armadura tiver peso, esse limite precisa acompanhar. `src/client/Vigor.luau`: desconta na hora para o comando responder sem esperar o servidor.
 - Com 1 de SP ou mais a acao sai, mesmo custando mais. Bloqueando, o SP volta a 35%.
-- Zerou = ofegante por 4 s (pedido do Samuel): so da para andar. Comeca quando a acao que gastou o resto termina. O servidor poe o Attribute `Ofegante` no personagem; `src/client/Ofegante.luau` faz a pose (respiracao, espada apoiada no chao), `Cansaco.client.luau` as laterais amarelas da tela e trava o pulo, e o Hud pinta a barra de vermelho. Comando novo que nao seja andar pergunta a `Vigor.pode()` ou `Vigor.ofegante()`.
-- Intencao do Samuel: administrar o SP e o centro da luta, e subir SP deve ser um must-have. Gasto pesado no comeco do jogo, sem ficar injogavel.
+- Zerou = ofegante por 2.5 s (eram 4; a pose e a regra sao pedido do Samuel): so da para andar. Comeca quando a acao que gastou o resto termina. O servidor poe o Attribute `Ofegante` no personagem; `src/client/Ofegante.luau` faz a pose (respiracao, espada apoiada no chao), `Cansaco.client.luau` as laterais amarelas da tela e trava o pulo, e o Hud pinta a barra de vermelho. Comando novo que nao seja andar pergunta a `Vigor.pode()` ou `Vigor.ofegante()`.
+- Custo de golpe novo: leve uns 5 a 8, pesado uns 14, aereo 13. O terceiro parametro do `VigorService.gastar` (segundos ate o SP voltar) e o que segura o tiro do arco: nao tirar.
 
 ## Status e níveis
 - Pedido do Samuel (29/12/2026): jogo de grind com PvP e PvE fortes, nem dificil como Deepwoken nem facil de grindar. Proposta com a pesquisa: https://claude.ai/artifact/4p5hQcrfdgNfdMJMDu24Qo

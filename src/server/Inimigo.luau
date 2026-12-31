@@ -29,7 +29,7 @@ local PERTO = 3.1 -- os golpes não empurram o alvo: param aqui
 local ANDAR, CORRER, BLOQUEANDO = 10, 21, 5
 local ACELERACAO = 45
 local PASSO = 0.44 -- segundos do passo, como no cliente
-local SP_BAIXO = 32
+local SP_BAIXO = 16
 local PLANO = Vector3.new(1, 0, 1)
 
 type Golpe = {
