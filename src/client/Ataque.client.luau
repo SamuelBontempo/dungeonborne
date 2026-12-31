@@ -1,7 +1,7 @@
 --!strict
 -- Ataque: clique esquerdo faz o combo de 4 golpes, clique direito o golpe pesado. Correndo cada um
 -- tem a sua versão, o esquerdo no ar é o golpe aéreo, e no meio do passo (Q) ele vira estocada ou recuo com corte.
--- Desarmado: combo de 4 socos no esquerdo e o soco pesado no direito. Só com o escudo: combo de 5, com golpe aéreo e de passo como a espada. Com o arco: combo de 4 no esquerdo, e o direito é a mira (Arqueiro). Aqui ficam os cliques, a ordem do combo, o impulso do corpo e o acerto.
+-- Desarmado: combo de 4 socos no esquerdo e o soco pesado no direito. Só com o escudo: combo de 5, com golpe aéreo e de passo como a espada. Com o arco: combo de 4 no esquerdo, e o direito é a mira (Arqueiro). Com a foice: os mesmos cliques da espada, com os golpes dela ("comFoice" no Golpes). Aqui ficam os cliques, a ordem do combo, o impulso do corpo e o acerto.
 -- As poses ficam em PosesGolpe e PosesPunhos, os números em Golpes e o dano no servidor (AtaqueHandler).
 
 local MEMORIA = 0.4 -- clicar um pouco antes da hora ainda conta
@@ -13,7 +13,7 @@ local DEPOIS_DO_PASSO = 0.2 -- segundos em que o clique ainda conta como do pass
 local DE_LADO, PARA_TRAS = 0.85, 0.75 -- parte do impulso fora da frente
 local PARADO = 0.4 -- parte do impulso quando nenhuma tecla de andar está apertada
 local EMBALO = 30 -- studs/s: o máximo de velocidade que passa para o golpe
-local PERTO, PERTO_PUNHO = 3.1, 2.5 -- não empurra o alvo: para a esta distância dele
+local PERTO, PERTO_PUNHO, PERTO_FOICE = 3.1, 2.5, 4 -- não empurra o alvo: para a esta distância dele
 local AJUDA_ALCANCE, AJUDA_ANGULO = 9, 60 -- sem a trava, o golpe vira para um alvo próximo
 local TOQUE, ARRASTO = 0.22, 8 -- sem a trava, segurar o botão direito gira a câmera: só o toque ataca
 local RAIO_LAMINA = 0.75 -- folga em volta da lâmina
@@ -21,6 +21,8 @@ local ACERTEI_ANTES = 0.3 -- segundos em que um golpe meu ainda pode estar inter
 local PES = 3 -- do centro do corpo ao chão, em pé
 local ALTO = 1 -- studs dos pés ao chão para o clique virar golpe aéreo: um degrau não conta
 local PULO_JUNTO = 0.1 -- pular até este tempo depois do clique ainda vira golpe aéreo
+local FOICE, FOICE_MEIO = Vector3.new(3.4, 4.3, 1.5), Vector3.new(-0.95, 2.2, 0) -- caixa da foice, da cabeça até perto da mão
+local FOICE_PONTA = Vector3.new(-2.72, 2.4, 0)
 local PUNHO = Vector3.new(1.7, 2.2, 1.7) -- caixa do soco, em volta do punho
 local ARCO = Vector3.new(1.4, 5, 1.6) -- caixa da pancada com o arco, em volta do punho dele
 local ESCUDO = Vector3.new(2.6, 3, 2) -- caixa do golpe com o escudo, na frente dele
@@ -39,6 +41,7 @@ local Articulacoes = require(ReplicatedStorage:WaitForChild("Articulacoes")) :: 
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
 local ZonaSegura = require(ReplicatedStorage:WaitForChild("ZonaSegura")) :: any
 local Cadencia = require(ReplicatedStorage:WaitForChild("Cadencia")) :: any
+local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local Giro = require(script.Parent:WaitForChild("Giro")) :: any
 local Conjuro = require(script.Parent:WaitForChild("Conjuro")) :: any
 local Impactos = require(script.Parent:WaitForChild("Impactos")) :: any
@@ -233,8 +236,12 @@ local function varrer(personagem: Model, golpe: any, antes: CFrame?, aoTocar: (M
 			return nil
 		end
 		local extra = golpe.alcance or 0
-		agora = cabo.CFrame * CFrame.new(0, 1.9 + extra / 2, 0)
-		caixaTamanho = Vector3.new(RAIO_LAMINA * 2, 4.4 + extra, RAIO_LAMINA * 2)
+		if golpe.foice then
+			agora, caixaTamanho = cabo.CFrame * CFrame.new(FOICE_MEIO + Vector3.new(0, extra / 2, 0)), FOICE + Vector3.new(0, extra, 0)
+		else
+			agora = cabo.CFrame * CFrame.new(0, 1.9 + extra / 2, 0)
+			caixaTamanho = Vector3.new(RAIO_LAMINA * 2, 4.4 + extra, RAIO_LAMINA * 2)
+		end
 	end
 	local de = antes or agora
 	local volta = math.deg(math.acos(math.clamp(agora.UpVector:Dot(de.UpVector), -1, 1)))
@@ -517,7 +524,8 @@ local function escolher(atual: Pedido, personagem: Model, humanoid: Humanoid, ro
 	end
 	local id = escolherBase(atual.pesado, personagem, humanoid, root, emGolpe)
 	local comEscudo = Golpes[id].comEscudo
-	return if comEscudo and personagem:GetAttribute(Porte.AtributoEscudo) then comEscudo else id
+	return if comEscudo and personagem:GetAttribute(Porte.AtributoEscudo) then comEscudo
+		elseif Itens.comFoice(personagem) then Golpes[id].comFoice or id else id
 end
 
 local function mover(atual: Controle, golpe: any, t: number)
@@ -543,7 +551,7 @@ local function mover(atual: Controle, golpe: any, t: number)
 	end
 	if atual.alvo and velocidade > 0 and atual.frente > 0.5 then
 		local ate = (atual.alvo.Position - atual.root.Position) * Vector3.new(1, 0, 1)
-		velocidade *= math.clamp((ate.Magnitude - (if golpe.punho and not golpe.arco then PERTO_PUNHO else PERTO)) / 1.5, 0, 1)
+		velocidade *= math.clamp((ate.Magnitude - (if golpe.foice then PERTO_FOICE elseif golpe.punho and not golpe.arco then PERTO_PUNHO else PERTO)) / 1.5, 0, 1)
 	end
 	local direcao = atual.olhar * atual.frente + atual.olhar:Cross(Vector3.yAxis) * atual.lado
 	Velocidade.impor("Golpe", math.abs(velocidade))
@@ -568,7 +576,7 @@ local function carregar(personagem: Model, golpe: any, t: number)
 		local cabo = Saque.cabo(personagem)
 		local braco = golpe.punho and personagem:FindFirstChild(golpe.punho) :: BasePart?
 		if cabo then
-			Impactos.carregou(cabo.CFrame:PointToWorldSpace(Vector3.new(0, 3.5, 0)))
+			Impactos.carregou(cabo.CFrame:PointToWorldSpace(if golpe.foice then FOICE_PONTA else Vector3.new(0, 3.5, 0)))
 		elseif braco then
 			Impactos.carregou(braco.CFrame:PointToWorldSpace(Vector3.new(0, Articulacoes.PUNHO - 0.05, 0)))
 		elseif golpe.bate then
@@ -661,11 +669,11 @@ RunService:BindToRenderStep("Ataque", Enum.RenderPriority.Input.Value + 3, funct
 	end
 
 	-- Clicou um instante antes de pular: o golpe que mal começou vira o aéreo
-	if (id == "Leve1" or id == "Escudo1" or id == "So1") and t < PULO_JUNTO and humanoid.Jump and not noAr(humanoid) then
+	if (id == "Leve1" or id == "Escudo1" or id == "So1" or id == "Foice1") and t < PULO_JUNTO and humanoid.Jump and not noAr(humanoid) then
 		Golpe.encerrar(personagem) -- libera o pulo
 		Cadencia.desfazer(folego)
 		Vigor.devolver(gasto)
-		comecar(personagem, humanoid, root, if id == "So1" then "SoAereo" else "Aereo")
+		comecar(personagem, humanoid, root, if id == "So1" then "SoAereo" elseif id == "Foice1" then "FoiceAereo" else "Aereo")
 		t, golpe, id = Golpe.atual(personagem)
 	end
 

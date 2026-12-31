@@ -12,10 +12,12 @@ local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local Porte = require(script.Parent:WaitForChild("Porte")) :: any
 local PosesEspada = require(script.Parent:WaitForChild("PosesEspada")) :: any
 local PosesEscudo = require(script.Parent:WaitForChild("PosesEscudo")) :: any
+local PosesFoice = require(script.Parent:WaitForChild("PosesFoice")) :: any
 local PosesArco = require(script.Parent:WaitForChild("PosesArco")) :: any
 local PosesPunhos = require(script.Parent:WaitForChild("PosesPunhos")) :: any
 local Quadros = require(script.Parent:WaitForChild("Quadros")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
+local Rolamento = require(script.Parent:WaitForChild("Rolamento")) :: any
 local Rastro = require(script.Parent:WaitForChild("Rastro"))
 local BrilhoEspada = require(script.Parent:WaitForChild("BrilhoEspada")) :: any
 local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
@@ -34,6 +36,7 @@ Saque.Junta = "PunhoEspada" -- Motor6D da espada (na mão ou no corpo) e o da ba
 local TEMPO_SACAR = 0.5
 local TEMPO_GUARDAR = 0.42
 local TEMPO_PUNHOS = 0.3 -- levantar ou baixar os punhos
+local TEMPO_FOICE = 0.55 -- a foice vem das costas, por cima do ombro
 local TEMPO_ARCO = 0.45 -- tirar o arco das costas ou devolver
 local NO_QUADRIL = 0.34 -- progresso em que a mão alcança a cintura e pega a espada
 local FORA_DA_BAINHA = 0.6 -- progresso em que a lâmina já saiu inteira da bainha
@@ -46,6 +49,14 @@ local PASSOU = 0.66 -- fim do arco do saque, com o braço aberto
 local ENTRA_PASSO, ENTRA_BRACOS = 0.3, 0.45 -- parte do passo em que o corpo ainda larga a pose de antes
 local SOLTA_LEVA = 0.3 -- segundos que a espada ainda fica para trás depois do passo
 local PONTA = 3.5 -- altura da ponta da lâmina, a partir do cabo
+local PONTA_FOICE = 3.45 -- a cabeça da foice: o risco sai de onde a lâmina começa e acompanha a volta
+local LARGA = 1.7 -- a partir de quantos studs do ombro a mão esquerda já largou o cabo da foice
+local PEGA_PERTO, PE_DO_CABO, ALTO_DO_CABO = 0.5, -1.7, 2.7 -- entre onde ela pode correr, a partir da mão direita
+local VOLTA_FOICE = Vector3.new(0.9, 0.5, 0.35) -- studs para fora do corpo no meio do caminho entre as costas e a mão
+local TEMPO_PEGA = 0.13 -- segundos para a mão esquerda pegar ou largar o cabo
+local MEDIR = 0.1 -- segundos depois de a roupa mudar para medir as costas: a troca inteira já terminou
+local TEMPO_DEITA, TEMPO_LEVANTA = 0.12, 0.45 -- segundos para a foice deitar nas costas no rolamento e voltar
+local VOLTA_ROLANDO = 0.68 -- instante do rolamento em que ela começa a voltar
 local PONTA_ARCO = 1.95 -- a do arco, que também risca o ar nos golpes dele
 local PUNHO = -Articulacoes.PUNHO -- do centro do antebraço à mão fechada
 local MAO = Articulacoes.MAO
@@ -78,6 +89,11 @@ type Estado = {
 	embalo: number, -- balanço do braço direito, atrasado: é o que move a ponta da espada
 	quique: number, -- sobe e desce do corpo, também atrasado
 	punhos: boolean, -- em combate sem espada: com os punhos ou com o arco
+	foice: boolean, -- com a foice, que é uma espada nas duas mãos e com outras poses (PosesFoice)
+	costas: any, -- onde ela encosta nas costas (Porte.encostos)
+	mudouEm: number?, -- quando a roupa mudou, se as costas ainda não foram medidas de novo
+	deita: number,
+	saiu: { voltas: number, giros: number, porCima: boolean }?, -- como a direção do golpe se escreve enquanto ele se desfaz
 	arco: boolean, -- com o arco, que é do módulo ArcoMao; aqui fica só o corpo
 	escudo: number, -- 0 a 1: luta com o escudo, com outras poses
 	brilhoPunho: any?,
@@ -93,6 +109,8 @@ type Estado = {
 	ultimo: Pose?, -- corpo do quadro anterior, de onde o próximo golpe parte
 	penultimo: Pose?, -- e o de antes dele: os dois dizem a velocidade em que o corpo estava
 	dtUltimo: number, -- segundos entre os dois
+	dtQuadro: number,
+	apoio: number, -- 0 a 1: quanto a mão esquerda está no cabo da foice
 	espada: Model?,
 	arma: string?, -- item de que "espada" foi feita
 	naMao: boolean, -- false = no corpo, guardada
@@ -115,7 +133,7 @@ end
 -- Braços e lâmina mudam de posição com peso, sem acompanhar o tranco das pernas
 local CAMPOS_BRACOS = {
 	"armXR", "armYR", "armZR", "elbowR", "cotR", "armXL", "armYL", "armZL", "elbowL", "cotL",
-	"laminaX", "laminaY", "laminaZ", "puxaR", "puxaL",
+	"laminaX", "laminaY", "laminaZ", "puxaR", "puxaL", "pega", "segura", "desliza",
 	"arcoX", "arcoY", "arcoZ", "arcoG", "flechaX", "flechaY", "flechaP",
 }
 local dosBracos: { [string]: boolean } = {}
@@ -130,6 +148,16 @@ local daEspada: { [string]: boolean } = {
 
 local estados: { [Model]: Estado } = setmetatable({}, { __mode = "k" }) :: any
 
+-- A mão direita por cima do ombro, no cabo da foice, e ela passando para a frente
+local PEGA_COSTAS: Pose = {
+	armXR = 172, armYR = 6, armZR = 6, elbowR = 104, cotR = 24, armXL = 6, armZL = 16, elbowL = 40, cotL = 10,
+	chestY = -12, headY = 10, laminaX = 118, laminaY = 18,
+}
+local PUXA_COSTAS: Pose = {
+	armXR = 118, armYR = 2, armZR = 12, elbowR = 40, cotR = 20, armXL = 40, armZL = 14, elbowL = 50, cotL = 14,
+	chestY = -4, headY = 4, laminaX = 92, laminaY = 34,
+}
+
 local function lerp(a: number, b: number, t: number): number
 	return a + (b - a) * t
 end
@@ -140,7 +168,7 @@ local function estadoDe(personagem: Model): Estado
 		return atual
 	end
 	local novo: Estado = {
-		punhos = false, arco = false, escudo = 0, dtUltimo = 1 / 60,
+		punhos = false, arco = false, foice = false, costas = Porte.ENCOSTO_NU.foice, mudouEm = 0, deita = 0, escudo = 0, dtUltimo = 1 / 60, dtQuadro = 1 / 60, apoio = 0,
 		naMao = false, balanco = { valor = 0, velocidade = 0 }, rolando = 0,
 		progresso = 0, embalo = 0, quique = 0, noPasso = false, leva = 0, soltaLeva = 0,
 		guarda = { valor = 1, velocidade = 0 }, tras = { valor = 0, velocidade = 0 },
@@ -151,6 +179,13 @@ local function estadoDe(personagem: Model): Estado
 		atingido = (personagem:GetAttribute("Atingido") :: number?) or 0,
 	}
 	estados[personagem] = novo
+	local function roupa(solda: Instance)
+		if solda:IsA("Weld") and (not solda.Part0 or solda.Part0.Name == "Torso" or solda.Part0.Name == "Head") then
+			novo.mudouEm = os.clock()
+		end
+	end
+	personagem.DescendantAdded:Connect(roupa)
+	personagem.DescendantRemoving:Connect(roupa)
 	return novo
 end
 
@@ -173,16 +208,16 @@ function Saque.pedir(personagem: Model, sacada: boolean)
 	estado.pedidoArma = personagem:GetAttribute(Saque.AtributoArma) ~= nil
 end
 
--- Que corpo a arma equipada pede: é punhos e é arco?
-local function modo(personagem: Model): (boolean, boolean)
+-- Que corpo a arma equipada pede: é punhos, é arco, é foice?
+local function modo(personagem: Model): (boolean, boolean, boolean)
 	local arco = ArcoRegras.naMao(personagem) ~= nil
-	return arco or personagem:GetAttribute(Saque.AtributoArma) == nil, arco
+	return arco or personagem:GetAttribute(Saque.AtributoArma) == nil, arco, Itens.comFoice(personagem)
 end
 
 -- O corpo ainda é o da arma que está equipada; se não, primeiro ele termina de guardar a outra
 local function certo(personagem: Model, estado: Estado): boolean
-	local punhos, arco = modo(personagem)
-	return estado.punhos == punhos and estado.arco == arco
+	local punhos, arco, foice = modo(personagem)
+	return estado.punhos == punhos and estado.arco == arco and estado.foice == foice
 end
 
 -- Sem arma equipada: em combate, luta com os punhos
@@ -221,6 +256,11 @@ end
 -- O corpo é o de quem está com o arco nas mãos (ou o tirando das costas)
 function Saque.comArco(personagem: Model): boolean
 	return estadoDe(personagem).arco
+end
+
+-- O corpo é o de quem está com a foice nas mãos
+function Saque.comFoice(personagem: Model): boolean
+	return estadoDe(personagem).foice
 end
 
 -- O corpo do quadro anterior em combate, com os campos do que está nas mãos (PosesArco)
@@ -280,7 +320,7 @@ local function montar(personagem: Model, estado: Estado, arma: string)
 		estado.espada = espada
 		estado.punho = juntar(braco, cabo, MAO, ENCAIXE:Inverse())
 		estado.naMao = true
-		estado.brilho = BrilhoEspada.novo(cabo)
+		estado.brilho = BrilhoEspada.novo(cabo, false, nil, item.foice)
 	end
 	local bainha, boca = Porte.copiar(item.bainha, "Boca")
 	if bainha and boca and membro then
@@ -319,6 +359,10 @@ local function mostrar(personagem: Model, estado: Estado, naMao: boolean)
 		montar(personagem, estado, arma)
 	end
 	segurar(personagem, estado, naMao)
+	-- As costas só importam com ela lá: medir varre a roupa inteira
+	if not naMao and estado.lugar and estado.lugar.costas and estado.mudouEm and os.clock() - estado.mudouEm > MEDIR then
+		estado.mudouEm, estado.costas = nil, Porte.encostos(personagem).foice
+	end
 	local espada = estado.espada
 	-- Sem lugar no corpo, a arma guardada some
 	local pai = if naMao or estado.lugar then personagem else nil
@@ -343,6 +387,26 @@ local function misturar(alvo: Pose, outra: Pose, peso: number, pesoBracos: numbe
 	for campo, valor in outra do
 		alvo[campo] = lerp(alvo[campo], valor, if pesoBracos and dosBracos[campo] then pesoBracos else peso)
 	end
+end
+
+-- O golpe da foice acaba com a direção escrita do jeito dele, às vezes com uma volta a mais: aqui ela passa a ser escrita
+-- como a da pose que volta. A escolha é feita uma vez, para não trocar no meio do caminho
+local function desfazer(estado: Estado, dele: Pose, corpo: Pose)
+	local saiu = estado.saiu
+	if not saiu then
+		local x, y, z = dele.laminaX, dele.laminaY, dele.laminaZ
+		local copia: Pose = { laminaX = x, laminaY = y, laminaZ = z }
+		Golpe.aproximar(copia, corpo, 360)
+		local porCima = math.abs((copia.laminaY - y) % 360 - 180) < 1
+		saiu = { porCima = porCima, voltas = copia.laminaY - y, giros = copia.laminaZ - z }
+		estado.saiu = saiu
+	end
+	local atual = saiu :: any
+	if atual.porCima then
+		dele.laminaX = 180 - dele.laminaX
+	end
+	dele.laminaY += atual.voltas
+	dele.laminaZ += atual.giros
 end
 
 -- Andando, correndo e parado com os punhos erguidos
@@ -530,13 +594,70 @@ local function comEspada(estado: Estado, pose: Pose, mov: Movimento): Pose
 	return corpo
 end
 
+-- Andando, correndo e parado com a foice
+local function comFoice(estado: Estado, pose: Pose, mov: Movimento): Pose
+	local tras, arrasto, t = estado.tras.valor, estado.arrasto.valor, mov.tempo
+	local corpo = table.clone(pose)
+	corpo.puxaL, corpo.laminaZ = 0, 0
+	-- Andando ela vai em pé, no ombro; correndo cai para trás e vai arrastada, primeiro o braço e depois a lâmina
+	for campo, valor in PosesFoice.ANDANDO do
+		local lento = campo == "laminaX" or campo == "laminaY" or campo == "laminaZ"
+		corpo[campo] = lerp(valor, PosesFoice.CORRENDO[campo], if lento then arrasto else tras)
+	end
+	-- Ela pesa: o braço que a leva quase não balança
+	corpo.armXR += estado.embalo * lerp(0.12, 0.3, tras) - estado.quique * 16
+	corpo.elbowR += estado.embalo * 0.1
+	corpo.laminaX += estado.embalo * lerp(0.06, -0.1, arrasto) + estado.quique * lerp(14, -30, arrasto)
+	corpo.laminaY += estado.embalo * lerp(0.05, 0.16, arrasto)
+	corpo.chestY = pose.chestY * lerp(0.7, 0.85, tras) - 7 * tras
+	corpo.headY = pose.headY * lerp(0.7, 0.85, tras) + 6 * tras
+
+	-- De lado ou de costas: as duas mãos nela, a lâmina entre o corpo e o adversário
+	local alerta = estado.alerta.valor
+	if math.abs(alerta) > 0.001 then
+		local solto: Pose = {
+			pitch = pose.pitch * 0.4 - 3, chestX = pose.chestX * 0.3 - 3,
+			chestY = pose.chestY * 0.3 - 9, headY = pose.headY * 0.3 + 8,
+		}
+		solto.headX = -(solto.pitch + solto.chestX) * 0.85
+		for _, campo in CAMPOS_BRACOS do
+			solto[campo] = PosesFoice.GUARDA[campo]
+		end
+		solto.armXR += estado.embalo * 0.08 - estado.quique * 16
+		solto.laminaX -= estado.quique * 24
+		solto.laminaY += estado.embalo * 0.08
+		misturar(corpo, solto, alerta)
+	end
+
+	-- Parado: em guarda, respirando. A lâmina, lá em cima, balança por último
+	local parado = (1 - mov.andando) * (1 - mov.noAr)
+	local bracos = estado.guarda.valor
+	if parado > 0.001 or bracos > 0.001 then
+		local guarda = table.clone(PosesFoice.GUARDA) :: Pose
+		local respiro, atraso, balanco = math.sin(t * 1.9), math.sin(t * 1.9 - 0.8), math.sin(t * 0.85)
+		guarda.crouch += 0.018 * (1 - respiro)
+		guarda.x += balanco * 0.04
+		guarda.chestX += respiro * 1.3
+		guarda.headX -= atraso * 1.2
+		guarda.yaw += balanco * 1.3
+		guarda.armXR += atraso * 2
+		guarda.elbowR += respiro * 1.6
+		guarda.laminaX += atraso * 2.2
+		guarda.laminaY += math.sin(t * 0.95 - 0.6) * 3
+		misturar(corpo, guarda, parado, bracos)
+	end
+	return corpo
+end
+
 -- Corpo inteiro em combate, partindo da pose que o Animacoes já calculou
 local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movimento): Pose
 	local corpo = if estado.arco then comArco(estado, pose, mov)
-		elseif estado.punhos then comPunhos(estado, pose, mov) else comEspada(estado, pose, mov)
-	local poses = if estado.arco then PosesArco elseif estado.punhos then PosesPunhos else PosesEspada
+		elseif estado.punhos then comPunhos(estado, pose, mov)
+		elseif estado.foice then comFoice(estado, pose, mov) else comEspada(estado, pose, mov)
+	local poses = if estado.arco then PosesArco elseif estado.punhos then PosesPunhos elseif estado.foice then PosesFoice else PosesEspada
+	local ocupadas = estado.arco or estado.foice
 	local parado = (1 - mov.andando) * (1 - mov.noAr)
-	Ferido.guarda(personagem, corpo, parado, estado.guarda.valor, mov.andando, mov.noAr, estado.punhos, estado.arco)
+	Ferido.guarda(personagem, corpo, parado, estado.guarda.valor, mov.andando, mov.noAr, estado.punhos, ocupadas)
 
 	local bloqueio = estado.bloqueio.valor
 	if math.abs(bloqueio) > 0.001 then
@@ -576,9 +697,15 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 		local _, golpeAtual = Golpe.atual(personagem)
 		local ar = if golpeAtual and golpeAtual.aereo then 0 else mov.noAr
 		local livre = if ar > 0.01 then table.clone(corpo) else nil
-		misturar(corpo, Golpe.pose(personagem, estado.ultimo or corpo, estado.penultimo, estado.dtUltimo), golpe)
+		local dele = Golpe.pose(personagem, estado.ultimo or corpo, estado.penultimo, estado.dtUltimo)
+		if estado.foice and golpe < 1 then
+			desfazer(estado, dele, corpo)
+		else
+			estado.saiu = nil
+		end
+		misturar(corpo, dele, golpe)
 		local instanteGolpe, dadosGolpe = Golpe.atual(personagem)
-		Ferido.golpe(personagem, corpo, golpe, estado.punhos, instanteGolpe, dadosGolpe)
+		Ferido.golpe(personagem, corpo, golpe, estado.punhos or estado.foice, instanteGolpe, dadosGolpe)
 		if livre then
 			for _, campo in { "hop", "crouch", "legXR", "legXL", "legZR", "legZL", "liftR", "liftL" } do
 				corpo[campo] = lerp(corpo[campo], livre[campo], ar)
@@ -603,18 +730,20 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 		local entra = Quadros.suave(0, ENTRA_BRACOS, instante)
 		local arrasto = if estado.punhos then 0 else math.clamp(estado.arrasto.valor, 0, 1) * (1 - estado.escudo)
 		local daVez = peso * (1 - arrasto) * entra
-		local passo = Passo.pose(personagem, instante, estado.punhos)
+		local passo = Passo.pose(personagem, instante, if estado.punhos then PosesPunhos elseif estado.foice then PosesFoice else PosesEspada)
 		if estado.leva > 0 and not estado.punhos then
 			-- Para a frente vindo da corrida, só o resto do corpo dá o passo: a espada vai no embalo
 			for campo in daEspada do
-				passo[campo] = lerp(passo[campo], corpo[campo], estado.leva)
+				passo[campo] = lerp(passo[campo], if estado.foice then PosesFoice.CORRENDO[campo] else corpo[campo], estado.leva)
 			end
-			passo.armXR = lerp(passo.armXR, -32, estado.leva * (1 - estado.escudo)) -- com o escudo ela já vai armada
-			passo.armZR = lerp(passo.armZR, 20, estado.leva * (1 - estado.escudo))
-			passo.elbowR = lerp(passo.elbowR, 26, estado.leva * (1 - estado.escudo))
+			if not estado.foice then
+				passo.armXR = lerp(passo.armXR, -32, estado.leva * (1 - estado.escudo)) -- com o escudo ela já vai armada
+				passo.armZR = lerp(passo.armZR, 20, estado.leva * (1 - estado.escudo))
+				passo.elbowR = lerp(passo.elbowR, 26, estado.leva * (1 - estado.escudo))
+			end
 			daVez = lerp(daVez, peso, estado.leva)
 		end
-		Ferido.passo(personagem, passo, instante, 1, nil, estado.arco)
+		Ferido.passo(personagem, passo, instante, 1, nil, ocupadas)
 		misturar(corpo, passo, peso, daVez)
 	end
 	estado.penultimo, estado.ultimo = estado.ultimo, corpo
@@ -705,12 +834,13 @@ end
 function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number): CFrame?
 	local sacada = Saque.sacada(personagem)
 	local estado = estados[personagem]
+	estado.dtQuadro = dt
 	-- Trocou de arma para punhos (ou o contrário) em combate: primeiro termina de sair do que estava
 	if estado.progresso <= 0 then
-		estado.punhos, estado.arco = modo(personagem)
+		estado.punhos, estado.arco, estado.foice = modo(personagem)
 	end
 	local sobe = sacada and certo(personagem, estado)
-	local tempo = if estado.arco then TEMPO_ARCO elseif estado.punhos then TEMPO_PUNHOS elseif sobe then TEMPO_SACAR else TEMPO_GUARDAR
+	local tempo = if estado.arco then TEMPO_ARCO elseif estado.punhos then TEMPO_PUNHOS elseif estado.foice then TEMPO_FOICE elseif sobe then TEMPO_SACAR else TEMPO_GUARDAR
 	local passo = if sobe then dt / tempo else -dt / tempo
 	local k = math.clamp(estado.progresso + passo, 0, 1)
 	estado.progresso = k
@@ -719,6 +849,12 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 	local noPasso = Passo.instante(personagem) ~= nil
 	if noPasso and not estado.noPasso then
 		estado.antesDoPasso = estado.ultimo
+		if estado.foice and estado.antesDoPasso then
+			-- O fim de um golpe pode ter voltas a mais na lâmina: sem isto ela rodaria no passo
+			local antes = table.clone(estado.antesDoPasso)
+			Golpe.aproximar(antes, PosesFoice.GUARDA, 360)
+			estado.antesDoPasso = antes
+		end
 		estado.leva = math.clamp(estado.tras.valor, 0, 1) * math.clamp((Passo.frente(personagem) - 0.1) / 0.5, 0, 1)
 		estado.soltaLeva = SOLTA_LEVA
 	elseif not noPasso and estado.leva > 0 then
@@ -792,7 +928,7 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 	local cabo = Saque.cabo(personagem)
 	local _, golpeAtual = Golpe.atual(personagem)
 	if cabo and visivel and Golpe.cortando(personagem) and not golpeAtual.bate then
-		Rastro.cortar(cabo, PONTA, Golpe.alcance(personagem), pesado)
+		Rastro.cortar(cabo, if estado.foice then PONTA_FOICE else PONTA, Golpe.alcance(personagem), pesado)
 	end
 
 	local corpo = emPunho(personagem, estado, pose, mov)
@@ -823,10 +959,17 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 		armXR = 74, armYR = -26, armZR = 6, elbowR = 20, cotR = 14, armXL = -12, armZL = 20, elbowL = 44, cotL = 10,
 		chestY = pose.chestY - 14, headY = pose.headY + 10, laminaX = 8, laminaY = -38,
 	}
+	if estado.foice then
+		quadril, aberto = PEGA_COSTAS, PUXA_COSTAS
+	end
 	-- Rolando ou ocupado, o corpo segue a pose de lá
 	local peso = (1 - mov.rolando) * (1 - mov.ocupado)
 	for _, campo in CAMPOS_SAQUE do
-		corpo[campo] = curva(k, pose[campo] or quadril[campo], quadril[campo], aberto[campo], corpo[campo])
+		local no, fora = quadril[campo], aberto[campo] -- nas costas, o tronco só torce por cima do que já fazia
+		if estado.foice and pose[campo] and (campo == "chestY" or campo == "headY") then
+			no, fora = pose[campo] + no, pose[campo] + fora
+		end
+		corpo[campo] = curva(k, pose[campo] or no, no, fora, corpo[campo])
 	end
 	local entrou = math.clamp((k - NO_QUADRIL) / (1 - NO_QUADRIL), 0, 1)
 	entrou = entrou * entrou * (3 - 2 * entrou)
@@ -853,13 +996,52 @@ function Saque.lembrar(personagem: Model, pose: Pose)
 	end
 end
 
+-- Onde a mão esquerda pega o cabo da foice, para o Esqueleto (solvePose); nil = o braço segue a pose. "lamina" é a do
+-- quadro e "livre", de 0 a 1, quanto ela pode segurar
+function Saque.maos(personagem: Model, lamina: CFrame?, livre: number): any
+	local estado = estados[personagem]
+	local corpo = estado and estado.ultimo
+	if not corpo or not estado.foice or not estado.naMao or not lamina then
+		return nil
+	end
+	local segura = math.clamp(corpo.segura or 0, 0, 1) * livre * Quadros.suave(FORA_DA_BAINHA, 1, estado.progresso)
+	if segura <= 0.001 then
+		estado.apoio = 0
+		return nil
+	end
+	local eixo, pega, desliza = lamina.LookVector, corpo.pega or 1, corpo.desliza or 0
+	return { [-1] = function(peito: CFrame, direito: CFrame, junta: Vector3, alcance: number): any
+		local mao = (direito * MAO).Position
+		local ate = peito * junta - mao
+		-- O trecho do cabo que o braço alcança; a mão corre por ele até onde a pose pede
+		local perto = ate:Dot(eixo)
+		local longe2 = ate:Dot(ate) - perto * perto
+		local sobra = math.sqrt(math.max(alcance * alcance - longe2, 0))
+		local onde = math.clamp(pega, perto - sobra, perto + sobra)
+		onde = if pega < 0 then math.clamp(onde, PE_DO_CABO + desliza, -PEGA_PERTO) else math.clamp(onde, PEGA_PERTO, ALTO_DO_CABO + desliza)
+		local falta = (ate - eixo * onde).Magnitude
+		-- Largar e pegar levam um instante: o cabo sai do alcance de repente, a mão não
+		local peso, passo = segura * (1 - Quadros.suave(alcance + 0.12, LARGA, falta)), estado.dtQuadro / TEMPO_PEGA
+		estado.apoio = math.clamp(peso, estado.apoio - passo, estado.apoio + passo)
+		return { alvo = mao + eixo * onde, peso = Quadros.suave(0, 1, estado.apoio) }
+	end }
+end
+
 -- Encaixa a arma e a bainha. "braco" (antebraço direito) e "tronco" são as posições deles no espaço do
 -- personagem, já com a pose do quadro. lamina nil = arma guardada
 function Saque.posicionar(personagem: Model, braco: CFrame, tronco: CFrame, lamina: CFrame?)
 	local estado = estados[personagem]
 	local lugar, punho = estado.lugar, estado.punho
 	local balanco = CFrame.identity
-	if lugar then
+	local guardada = if lugar then lugar.cf else CFrame.identity
+	if lugar and lugar.costas then
+		-- No rolamento ela deita na largura do corpo, senão o cabo fincaria no chão
+		local rola = Rolamento.instante(personagem)
+		local alvo = if rola and rola < VOLTA_ROLANDO then 1 else 0
+		estado.deita = math.clamp(alvo, estado.deita - estado.dtQuadro / TEMPO_LEVANTA, estado.deita + estado.dtQuadro / TEMPO_DEITA)
+		guardada = Porte.foiceNasCostas(estado.costas, Quadros.suave(0, 1, estado.deita))
+		balanco = guardada
+	elseif lugar then
 		local boca = CFrame.new(0, lugar.boca, 0)
 		balanco = boca * CFrame.Angles(0, 0, math.rad(estado.balanco.valor)) * boca:Inverse()
 		if estado.rolando > 0 then
@@ -876,11 +1058,15 @@ function Saque.posicionar(personagem: Model, braco: CFrame, tronco: CFrame, lami
 		return
 	end
 	local naMao = braco.Rotation:Inverse() * lamina
+	if estado.foice and estado.ultimo then
+		naMao *= CFrame.new(0, 0, -(estado.ultimo.desliza or 0)) -- a mão direita desceu pelo cabo
+	end
 	local saiu = math.clamp((estado.progresso - NO_QUADRIL) / (FORA_DA_BAINHA - NO_QUADRIL), 0, 1)
 	if lugar and saiu < 1 then
 		-- Saindo ou entrando na bainha: primeiro desliza pela boca, depois vai para a mão
 		local mao = braco * MAO
-		local daBainha = tronco * lugar.cf * balanco * CFrame.new(0, -PUXADA * saiu, 0)
+		local daBainha = if lugar.costas then tronco * CFrame.new(VOLTA_FOICE * math.sin(math.pi * saiu)) * guardada
+			else tronco * lugar.cf * balanco * CFrame.new(0, -PUXADA * saiu, 0)
 		local peso = saiu * saiu * (3 - 2 * saiu)
 		naMao = mao:Inverse() * daBainha:Lerp(mao * naMao * ENCAIXE, peso) * ENCAIXE:Inverse()
 	end

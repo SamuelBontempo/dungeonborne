@@ -20,7 +20,7 @@
 Clique > `Teclas` > `Ataque.comecar` (`Golpe.iniciar`, SP no `Vigor`) > AtaqueEvent `Golpe` > `Ataques.comecar`. A lâmina encosta > `Acertou` > `Ataques.acertar` > `Combate.causarDano` > Attributes no alvo (`Atingido`, `ImpactoBloqueio`, `DefesaQuebrada`) > aviso `Acertou` para todos > `Impactos`, `Sons` e `ContadorDano`.
 
 ## Receitas
-- Golpe novo: entrada em `Golpes` + quadros no arquivo de poses do estilo (`PosesGolpe`, `PosesPunhos`, `PosesEscudo`, `PosesArco`). Só mexer no `Ataque` se um comando novo o escolhe. O som sai sozinho, menos estocada (`doVento` no Sons).
+- Golpe novo: entrada em `Golpes` + quadros no arquivo de poses do estilo (`PosesGolpe`, `PosesPunhos`, `PosesEscudo`, `PosesArco`, `PosesFoice`). Só mexer no `Ataque` se um comando novo o escolhe. O som sai sozinho, menos estocada (`doVento` no Sons).
 - Fonte nova de dano: sempre `Combate.causarDano(alvo, dano, origem, pesado, tranco, atacante, repele)`; para dar EXP, também `Recompensas.acertou`.
 - Balancear: só `Golpes` (e `dano` do item, que no arco também muda a flecha). Em 31/12/2026 o Samuel pediu dano corpo a corpo um pouco menor: tudo caiu uns 15%, e o combo de espada (36 no total) precisa de umas três voltas para matar 100 de vida. Depois, lutas simuladas (`articulacoes/duelo/` nos arquivos do projeto).
 

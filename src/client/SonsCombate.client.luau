@@ -77,7 +77,8 @@ local function saque(personagem: Model, estado: Estado, root: BasePart)
 	local troca = passou(PUXA, DEVOLVE)
 	if troca ~= 0 then
 		-- Guardar porque a arma foi desequipada: já não há arma, vale o som da de aço
-		local madeira = Sons.material(personagem, "Arma") == "madeira"
+		-- A foice não tem bainha: vale o som do cabo, de madeira
+		local madeira = Saque.comFoice(personagem) or Sons.material(personagem, "Arma") == "madeira"
 		Sons.tocar((if troca > 0 then "Sacar" else "Guardar") .. (if madeira then "Madeira" else ""), root)
 	end
 end

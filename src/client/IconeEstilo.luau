@@ -42,6 +42,28 @@ local DESENHOS: { [string]: { string } } = {
 		".....oolmoo.........",
 		".....oabbo..........",
 	},
+	Foice = {
+		"......oooooooo......",
+		"...ooo11111112ooo...",
+		"..o11122222222234oo.",
+		".o1233333333333322co",
+		"o1234oooooooo3344abo",
+		"o134o........oo4bco.",
+		"o14o..........olmo..",
+		"o3o..........olmo...",
+		".o...........olno...",
+		"............olmo....",
+		"...........olmo.....",
+		"...........ormo.....",
+		"..........orso......",
+		".........osro.......",
+		".........olmo.......",
+		"........olmo........",
+		".......olmo.........",
+		".......obno.........",
+		"......obco..........",
+		".......oo...........",
+	},
 	Punhos = {
 		".....ooo.ooo........",
 		".oooofffofffoooo....",
@@ -136,8 +158,8 @@ local IconeEstilo = {}
 IconeEstilo.LADO = 20
 
 -- O estilo de quem tem isso nas mãos
-function IconeEstilo.de(temArma: boolean, temEscudo: boolean, temArco: boolean?): string
-	return if temArco then "Arco" elseif temArma then (if temEscudo then "EspadaEscudo" else "Espada") elseif temEscudo then "Escudo" else "Punhos"
+function IconeEstilo.de(temArma: boolean, temEscudo: boolean, temArco: boolean?, temFoice: boolean?): string
+	return if temArco then "Arco" elseif temFoice then "Foice" elseif temArma then (if temEscudo then "EspadaEscudo" else "Espada") elseif temEscudo then "Escudo" else "Punhos"
 end
 
 -- A cor de um quadradinho, contando de 1; nil = vazio

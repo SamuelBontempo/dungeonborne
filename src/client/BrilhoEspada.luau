@@ -7,8 +7,12 @@ local Articulacoes = require(game:GetService("ReplicatedStorage"):WaitForChild("
 
 local PONTA = 3.5 -- ponta da lâmina, a partir do cabo
 local VINCO_BASE, VINCO_TOPO = 1.12, 3.02 -- trecho do vinco que acende
+-- Na foice o vinco corre deitado, ao longo da lâmina: do soquete até perto da ponta
+local FOICE_PONTA = Vector3.new(-2.72, 2.4, 0)
+local FOICE_DE, FOICE_ATE = Vector3.new(-0.5, 3.66, 0), Vector3.new(-2.1, 3.4, 0)
 local LAMPEJO = 0.2 -- segundos
 local APAGA = 0.28 -- segundos que o vinco leva para apagar
+local FOICE_RUMO = (FOICE_ATE - FOICE_DE).Unit
 local BRASA = Color3.fromHex("C8281E")
 local QUENTE = Color3.fromHex("FF7A5C")
 local LUZ = 0.7
@@ -35,10 +39,10 @@ local function traco(pai: Instance, largura: number, altura: number, cor: Color3
 end
 
 -- punho: "cabo" é o antebraço, e quem brilha é a mão. altura: ou então o ponto dele que brilha
-function BrilhoEspada.novo(cabo: BasePart, punho: boolean?, altura: number?)
+function BrilhoEspada.novo(cabo: BasePart, punho: boolean?, altura: number?, foice: boolean?)
 	local ponta = Instance.new("Attachment")
 	ponta.Name = "PontaBrilho"
-	ponta.Position = Vector3.new(0, if altura then altura elseif punho then Articulacoes.PUNHO - 0.05 else PONTA, 0)
+	ponta.Position = if foice then FOICE_PONTA else Vector3.new(0, if altura then altura elseif punho then Articulacoes.PUNHO - 0.05 else PONTA, 0)
 	ponta.Parent = cabo
 
 	local tela = Instance.new("BillboardGui")
@@ -73,7 +77,7 @@ function BrilhoEspada.novo(cabo: BasePart, punho: boolean?, altura: number?)
 	luz.Brightness = 0
 	luz.Parent = ponta
 	return setmetatable({
-		tela = tela, tracos = tracos, vinco = vinco, solda = solda, luz = luz,
+		tela = tela, tracos = tracos, vinco = vinco, foice = foice, solda = solda, luz = luz,
 		aceso = 0, comprimento = 0, relogio = os.clock(),
 	}, BrilhoEspada)
 end
@@ -108,9 +112,11 @@ function BrilhoEspada.atualizar(self: any, carga: number, desdeCheia: number?, d
 	local vinco = self.vinco
 	vinco.Transparency = 1 - self.aceso
 	if self.aceso > 0 then
-		local altura = math.max((VINCO_TOPO - VINCO_BASE) * self.comprimento, 0.05)
+		local altura = math.max((if self.foice then (FOICE_ATE - FOICE_DE).Magnitude else VINCO_TOPO - VINCO_BASE) * self.comprimento, 0.05)
 		vinco.Size = Vector3.new(vinco.Size.X, altura, vinco.Size.Z)
-		self.solda.C0 = CFrame.new(0, VINCO_BASE + altura / 2, 0)
+		self.solda.C0 = if self.foice
+			then CFrame.fromMatrix(FOICE_DE + FOICE_RUMO * (altura / 2), Vector3.zAxis:Cross(-FOICE_RUMO), FOICE_RUMO)
+			else CFrame.new(0, VINCO_BASE + altura / 2, 0)
 	end
 	self.luz.Brightness = LUZ * math.max(self.aceso * self.comprimento * 0.5, lampejo)
 	self.tela.Enabled = lampejo > 0

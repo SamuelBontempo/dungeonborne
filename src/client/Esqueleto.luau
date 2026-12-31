@@ -590,9 +590,12 @@ local function reachFor(limb, pose, side, chest, target, weight)
 	return if weight >= 0.999 then line else poseLine(pose, suffix, side):Lerp(line, weight)
 end
 
+local ARMS = { 1, -1 } -- a direita primeiro
+
 -- Onde cada parte fica (joint.delta, no espaço do personagem), sem mexer no modelo.
 -- "hands": { [1] = mão direita, [-1] = esquerda }, cada uma { alvo, peso }: leva o meio da mão até um ponto. Pode ser uma
--- função, que recebe onde o peito ficou e devolve isso
+-- função, que recebe onde o peito ficou e devolve isso. Uma das mãos também pode ser função: recebe o peito, o antebraço
+-- direito já no lugar e o ombro, para a esquerda seguir o que a direita segura
 local function solvePose(rig, pose, height, hands)
 	-- Agachar encurta a linha até o pé: quem dobra é o joelho
 	if pose.crouch > 0 then
@@ -630,8 +633,19 @@ local function solvePose(rig, pose, height, hands)
 	if type(hands) == "function" then
 		hands = hands(chest)
 	end
-	for side, limb in rig.arm do
+	for _, side in ARMS do
+		local limb = rig.arm[side]
+		if not limb then
+			continue
+		end
 		local hand = hands and hands[side]
+		if type(hand) == "function" then
+			local other = rig.arm[1]
+			local lower = other and other.lower
+			hand = if lower and limb.lower
+				then hand(chest, lower.delta * lower.rest, limb.upper.pivot + Vector3.new(limb.axis, 0, 0), limb.upperArm + limb.forearm)
+				else nil
+		end
 		placeArm(limb, pose, side, chest, hand and reachFor(limb, pose, side, chest, hand.alvo, hand.peso))
 	end
 

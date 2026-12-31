@@ -13,7 +13,7 @@
 ## Receitas
 - Item novo: entrada em `Itens` + modelo em `Equipamentos` + id em `KIT_INICIAL` e no fim de `KIT_NOVOS` enquanto for teste. Menu, validação, save e corpo saem sozinhos.
 - Loot ou loja: `InventarioService.dar(jogador, id, n, qualidade?)`. Devolve quantos não couberam.
-- Conforme o tipo: guia/espada.md, guia/escudo.md, guia/armaduras.md ou guia/arco.md.
+- Conforme o tipo: guia/espada.md, guia/escudo.md, guia/armaduras.md, guia/arco.md ou guia/foice.md.
 
 ## Inventário
 - `src/shared/Itens.luau`: catalogo (espacos, raridades, itens, `KIT_INICIAL`). Item novo = uma entrada la + um modelo em `src/shared/Equipamentos`; menu, validacao, personagem e bonus saem dai. Nao precisa de icone: o menu mostra o modelo em 3D (`src/client/Miniatura.luau`).
@@ -25,8 +25,8 @@
 - `CharacterAppearanceModule.ApplyEquipment` veste por cima do visual; `cobre` no item esconde cabelo ou botas do visual. Na taverna o personagem fica sem equipamento.
 - `StatusService.SetBonus` soma o bonus aos atributos publicados, sem entrar no valor salvo.
 - Item novo no kit de teste tambem entra no fim de `KIT_NOVOS`, para quem ja tem save receber uma vez.
-- Por enquanto so existem as quinze espadas, o arco, os doze conjuntos de armadura e os tres escudos. Elmo de ferro e o conjunto dele, bracelete e tiara continuam no `Itens` com `fora = true`: tirar essa linha traz o item de volta, e quem ja tinha recebe de novo (sem dobrar, se o item estiver tambem no `KIT_NOVOS`).
-- O kit inicial da as quinze espadas, o arco, os doze conjuntos de armadura e os tres escudos para testar, com a de madeira equipada; quando houver loot, deixar so ela.
+- Por enquanto so existem as quinze espadas, o arco, a foice, os doze conjuntos de armadura e os tres escudos. Elmo de ferro e o conjunto dele, bracelete e tiara continuam no `Itens` com `fora = true`: tirar essa linha traz o item de volta, e quem ja tinha recebe de novo (sem dobrar, se o item estiver tambem no `KIT_NOVOS`).
+- O kit inicial da as quinze espadas, o arco, a foice, os doze conjuntos de armadura e os tres escudos para testar, com a de madeira equipada; quando houver loot, deixar so ela.
 
 ## Qualidade
 - Pedido do Samuel (30/12/2026): dois elmos iguais tem o mesmo nivel e exigencia, mas cada um tem a sua qualidade, de 0 a 100%. E o que vai puxar o grind. So no que se equipa (`Itens.temQualidade`): material nao tem e empilha.
