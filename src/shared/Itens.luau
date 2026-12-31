@@ -8,6 +8,9 @@
 --     nos dois fios); a bainha é outro Model, na mesma origem, com a peça "Boca".
 --   * escudo: um Model com a peça "Punho" (a almofada do braço). A origem é onde o antebraço encosta nas
 --     costas dele, a frente para -Z e o topo para +Y.
+--   * arco: um Model com a peça "Cabo" na origem (a mão esquerda), a ponta de cima para +Y, a flecha para -Z e a corda
+--     em +Z. As peças "Cima_n" e "Baixo_n" vergam e "Corda_n" só aparece no menu. A flecha tem a peça "Haste", a origem
+--     no fim dela e a ponta para -Z; a aljava, a peça "Corpo" e a origem onde encosta nas costas.
 -- O desenho do item no menu é o próprio modelo em 3D: não precisa de ícone.
 -- Os números daqui são os de um item de qualidade neutra; cada exemplar tem a sua (Qualidade).
 
@@ -39,6 +42,9 @@ export type Item = {
 	bonus: { [string]: number }?, -- atributos do RPGConfig (VIT, END, STR, DEX, INT, LCK). Arma usa "escala"
 	som: string?, -- arma ou escudo: "madeira" muda o barulho; sem nada, aço (Sons)
 	arma: boolean?, -- na mão direita: só aparece ao sacar (R), animada pelo Saque
+	duasMaos: boolean?, -- na mão direita, mas ocupa também a esquerda (Inventario)
+	-- arma de tiro (Arco): os modelos da flecha e da aljava
+	arco: { flecha: string, aljava: string }?,
 	porte: string?, -- arma: como ela aparece guardada no corpo (Porte); "Cintura" = de uma mão
 	bainha: string?, -- arma: modelo da bainha em Equipamentos, com a peça "Boca"
 	-- escudo (na mão esquerda): parte do dano que o bloqueio segura (sem escudo, 0.8), SP gasto por ponto de dano
@@ -712,6 +718,21 @@ local LISTA: { [string]: Item } = {
 	},
 	-- Escudos: seguram mais dano gastando menos SP, e pesam em tudo o que é andar, esquivar e recuperar o fôlego.
 	-- Quanto melhor, mais protege e mais pesa
+	-- Arco (duas mãos): segurar o botão direito mira, o esquerdo atira. Ver Arco
+	ArcoCaca = {
+		nome = "Arco de Caça",
+		descricao = "Teixo, corda de linho e couro no punho. De longe, abate um javali; de perto, é só um pedaço de pau.",
+		raridade = "Comum",
+		dano = 0.9,
+		escala = { DEX = "C" },
+		espaco = "MaoDireita",
+		duasMaos = true,
+		modelo = "ArcoCaca",
+		som = "madeira",
+		arma = true,
+		arco = { flecha = "FlechaCaca", aljava = "AljavaCaca" },
+		vista = Vector3.new(-1, 0, -0.35),
+	},
 	EscudoMadeira = {
 		nome = "Escudo de Madeira",
 		descricao = "Já foi tampa de barril. Subiu na vida.",
@@ -845,6 +866,7 @@ Itens.KIT_INICIAL = table.freeze({
 		"CapuzCacador", "CasacoCacador", "BotasCacador",
 		"ElmoGuardaReal", "CouracaGuardaReal", "GrevasGuardaReal",
 		"EscudoMadeira", "EscudoCavaleiro", "EscudoGuardaReal",
+		"ArcoCaca",
 	},
 })
 
@@ -867,6 +889,7 @@ Itens.KIT_NOVOS = table.freeze({
 	"CapuzCacador", "CasacoCacador", "BotasCacador",
 	"ElmoGuardaReal", "CouracaGuardaReal", "GrevasGuardaReal",
 	"EscudoMadeira", "EscudoCavaleiro", "EscudoGuardaReal",
+	"ArcoCaca",
 })
 
 local comQualidade: { [string]: { [number]: Item } } = {}

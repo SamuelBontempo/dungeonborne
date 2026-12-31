@@ -124,7 +124,7 @@ function Cena:copiarHeroi(personagem: Model, base: CFrame): boolean
 		return false
 	end
 	-- A arma, a bainha e o escudo do jogo (Porte) não entram: no portão a espada já está fincada ao lado
-	for _, nome in { "Arma", "Bainha", "Escudo" } do
+	for _, nome in { "Arma", "Bainha", "Escudo", "Arco", "Flecha", "Aljava" } do
 		local modelo = copia:FindFirstChild(nome)
 		if modelo then
 			modelo:Destroy()

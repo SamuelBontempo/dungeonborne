@@ -20,6 +20,28 @@ local PALETA: { [string]: Color3 } = {
 }
 
 local DESENHOS: { [string]: { string } } = {
+	Arco = {
+		"......ooo...........",
+		".....oabbo..........",
+		"......olmoo.........",
+		".......olllo........",
+		".......ohollo.......",
+		".......oho.llo......",
+		".......ogo.olmo.....",
+		".......ogo..olo.....",
+		".......ogo..olmo.oo.",
+		"ooooooooooooonnoo2o.",
+		"s1s1lllllllllnnl332o",
+		"ooooooooooooonnoo3o.",
+		".......ogo..olmo.oo.",
+		".......ogo..olo.....",
+		".......ogo.olmo.....",
+		".......oho.llo......",
+		".......ohollo.......",
+		".......olllo........",
+		".....oolmoo.........",
+		".....oabbo..........",
+	},
 	Punhos = {
 		".....ooo.ooo........",
 		".oooofffofffoooo....",
@@ -114,8 +136,8 @@ local IconeEstilo = {}
 IconeEstilo.LADO = 20
 
 -- O estilo de quem tem isso nas mãos
-function IconeEstilo.de(temArma: boolean, temEscudo: boolean): string
-	return if temArma then (if temEscudo then "EspadaEscudo" else "Espada") elseif temEscudo then "Escudo" else "Punhos"
+function IconeEstilo.de(temArma: boolean, temEscudo: boolean, temArco: boolean?): string
+	return if temArco then "Arco" elseif temArma then (if temEscudo then "EspadaEscudo" else "Espada") elseif temEscudo then "Escudo" else "Punhos"
 end
 
 -- A cor de um quadradinho, contando de 1; nil = vazio

@@ -114,6 +114,17 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - Vila segura (Samuel, 30/12/2026): entre jogadores ninguem da dano se um dos dois esta na vila (com fazenda, moinho e campo de treino). `src/shared/ZonaSegura.luau`: um retangulo por zona em `ZONAS`. Fora dali o PvP e livre; inimigos e bonecos nao mudam. A vila cresceu = aumentar o retangulo.
 - `src/server/BonecosTreino.server.luau`: dois bonecos no campo de treino da vila (a oeste da praca), um deles com escudo. Qualquer Model com Humanoid e HumanoidRootPart ja pode apanhar.
 
+### Arco e flecha
+- Pedido do Samuel (31/12/2026): arma de duas maos (ocupa MaoDireita e MaoEsquerda). Segurar o botao do pesado = mirar; com ele preso, o esquerdo solta a flecha. Sem mirar, o esquerdo e um combo corpo a corpo inspirado no Arqueiro Verde, MUITO mais fraco de proposito: e so saida para luta apertada, o foco e a longa distancia. Por enquanto so um arco, `ArcoCaca`.
+- `src/shared/Arco.luau`: todas as regras do tiro (dano, SP, tempos, velocidade e queda da flecha), iguais no cliente e no servidor. Arco novo = item com `duasMaos = true` e `arco = { flecha, aljava }`, mais os modelos (gerador em `arco/gera.py` nos arquivos do projeto).
+- `duasMaos` no item: equipar tira o escudo, equipar escudo tira a arma, e no menu o arco aparece apagado no espaco esquerdo (`Inventario.ocupa`). Espada de duas maos no futuro usa o mesmo campo.
+- `src/client/ArcoMao.luau`: arco, flecha, aljava, corda e o corpo de quem mira, de qualquer jogador; as maos chegam ao lugar por conta (`maos`, lido pelo Esqueleto). Vem depois do Conjuro no `Animacoes`. Poses em `PosesArco`. Quem mexer na pose do tronco pergunta a `ArcoMao.peso`.
+- `src/client/Arqueiro.client.luau`: comandos, mira e as flechas de todos no ar. A trava de mira liga sozinha enquanto mira e a camera chega um pouco. Sem carga: a flecha so sai com a corda inteira puxada, e o clique antes disso fica guardado.
+- `src/server/ArcoService.luau`: pedidos em ordem Mirar, Atirar, Cravou; confere cadencia, SP, curva da flecha e paredes. O dano passa pelo `Combate.causarDano` (bloqueio e vila segura valem). A flecha interrompe o golpe de quem leva, sem prender ate a proxima.
+- Golpes `Arco1` a `Arco4` (haste para um lado, para o outro, flecha na mao como punhal, chute que afasta): `arco = true` em Golpes, o servidor so aceita com arco. Somam 19 de dano, contra 42 do combo da espada.
+- Inimigo acertado de longe vai atras ate 180 studs (`CACA` no Inimigo).
+- Ver sem Studio e lutas simuladas: `arco/sim/` nos arquivos do projeto.
+
 ### Combate desarmado
 - Pedido do Samuel: R sem arma na mao direita = guarda com os punhos, com tudo o que a espada tem (F bloqueia, Q vira passo com as mesmas regras de direcao), combo de 4 socos no esquerdo (`Soco1` a `Soco4`: jab, direto, gancho, de baixo para cima) e `SocoPesado` no direito, que carrega e quebra a defesa.
 - Usa o mesmo Attribute `EspadaSacada`; o que diz se e desarmado e o `Arma` ser nil (`Saque.desarmado`). Equipar ou desequipar em combate baixa a guarda. O servidor so aceita soco sem arma e golpe de espada com arma.
@@ -182,6 +193,7 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - Um exemplar de cada som fica guardado em `SoundService.SonsCombate` (fim do `Sons.luau`): sem isso o Roblox descarrega o audio parado e o proximo toque sai uns 350 ms atrasado (medido no Play, 30/12/2026). Todo som que precise sair na hora faz o mesmo.
 - `src/client/Sons.luau`: volume de cada um (`VOLUME`) e a escolha pelo material. `src/client/SonsCombate.client.luau`: percebe cada momento lendo o estado das animacoes; o vento comeca antes, para o auge cair com a passagem da lamina. Os acertos saem do `Impactos`.
 - Fogo da magia: `FogoAcende`, `FogoChama` (trechos emendados enquanto segura), `FogoLanca` e `FogoExplode`, tocados pelo Conjuro e pelo Magia. Do pilar: `CirculoArcano` (dura o tempo do `brota`) e `FogoPilar`.
+- Do arco: `ArcoPuxa`, `ArcoSolta`, `FlechaAcerta` e `FlechaCrava`, tocados pelo Arqueiro e pelo Impactos.
 - Arma ou escudo novo: aco e o padrao; de madeira leva `som = "madeira"` no item. Estocada nova: acrescentar no `doVento`.
 
 ### Inventario e equipamentos
@@ -194,8 +206,8 @@ O que tem cara de equipamento nao entra aqui: vira item (ver Inventario).
 - `CharacterAppearanceModule.ApplyEquipment` veste por cima do visual; `cobre` no item esconde cabelo ou botas do visual. Na taverna o personagem fica sem equipamento.
 - `StatusService.SetBonus` soma o bonus aos atributos publicados, sem entrar no valor salvo.
 - Item novo no kit de teste tambem entra no fim de `KIT_NOVOS`, para quem ja tem save receber uma vez.
-- Por enquanto so existem as quinze espadas, os doze conjuntos de armadura e os tres escudos. Elmo de ferro e o conjunto dele, bracelete e tiara continuam no `Itens` com `fora = true`: tirar essa linha traz o item de volta, e quem ja tinha recebe de novo (sem dobrar, se o item estiver tambem no `KIT_NOVOS`).
-- O kit inicial da as quinze espadas, os doze conjuntos de armadura e os tres escudos para testar, com a de madeira equipada; quando houver loot, deixar so ela.
+- Por enquanto so existem as quinze espadas, o arco, os doze conjuntos de armadura e os tres escudos. Elmo de ferro e o conjunto dele, bracelete e tiara continuam no `Itens` com `fora = true`: tirar essa linha traz o item de volta, e quem ja tinha recebe de novo (sem dobrar, se o item estiver tambem no `KIT_NOVOS`).
+- O kit inicial da as quinze espadas, o arco, os doze conjuntos de armadura e os tres escudos para testar, com a de madeira equipada; quando houver loot, deixar so ela.
 
 ### Qualidade (cada equipamento e unico)
 - Pedido do Samuel (30/12/2026): dois elmos iguais tem o mesmo nivel e exigencia, mas cada um tem a sua qualidade, de 0 a 100%. E o que vai puxar o grind. So no que se equipa (`Itens.temQualidade`): material nao tem e empilha.

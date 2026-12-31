@@ -86,6 +86,12 @@ end
 	end
 end);
 
+(ReplicatedStorage:WaitForChild("ArcoEvent") :: RemoteEvent).OnClientEvent:Connect(function(acao: string, personagem: Model?, _alvo: any, _onde: any, _resultado: any, dano: any)
+	if acao == "Feriu" and personagem and personagem == jogador.Character and type(dano) == "number" then
+		somar(dano)
+	end
+end);
+
 -- Magia: uma explosão pode pegar vários de uma vez, e conta como um golpe só
 (ReplicatedStorage:WaitForChild("MagiaEvent") :: RemoteEvent).OnClientEvent:Connect(function(acao: string, personagem: Model?, _ponto: any, acertos: any)
 	if acao == "Queimou" and personagem and personagem == jogador.Character then

@@ -23,6 +23,7 @@ local CASTIGA = 0.55 -- chance de atacar quem acabou de errar um golpe perto del
 local CLIQUE = { 0.02, 0.12 } -- atraso entre um golpe do combo e o próximo
 
 local VISAO, DESISTE = 20, 60 -- studs: percebe o jogador; larga dele longe de casa
+local CACA = 180 -- e até onde vai atrás de quem o acertou há pouco: uma flecha de longe não sai de graça
 local ALCANCE = 5.6 -- distância boa para começar um combo
 local PERTO = 3.1 -- os golpes não empurram o alvo: param aqui
 local ANDAR, CORRER, BLOQUEANDO = 10, 21, 5
@@ -71,13 +72,14 @@ end
 
 function Inimigo.alvo(self: any): Alvo?
 	local bravo = os.clock() < self.bravoAte
-	local melhor: Alvo?, menor = nil, if self.lutando or bravo then DESISTE else VISAO
+	local melhor: Alvo?, menor = nil, if bravo then CACA elseif self.lutando then DESISTE else VISAO
+	local longe = if bravo then CACA else DESISTE + VISAO
 	for _, jogador in Players:GetPlayers() do
 		local personagem = jogador.Character
 		local humanoid = personagem and personagem:FindFirstChildOfClass("Humanoid")
 		local root = personagem and personagem:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if personagem and humanoid and root and humanoid.Health > 0 and not jogador:GetAttribute("NoMenu")
-			and (root.Position - self.lar).Magnitude < DESISTE + VISAO then
+			and (root.Position - self.lar).Magnitude < longe then
 			local distancia = (root.Position - self.root.Position).Magnitude
 			if distancia < menor then
 				melhor, menor = { jogador = jogador, personagem = personagem, humanoid = humanoid, root = root }, distancia

@@ -591,7 +591,8 @@ local function reachFor(limb, pose, side, chest, target, weight)
 end
 
 -- Onde cada parte fica (joint.delta, no espaço do personagem), sem mexer no modelo.
--- "hands": { [1] = mão direita, [-1] = esquerda }, cada uma { alvo, peso }: leva o meio da mão até um ponto
+-- "hands": { [1] = mão direita, [-1] = esquerda }, cada uma { alvo, peso }: leva o meio da mão até um ponto. Pode ser uma
+-- função, que recebe onde o peito ficou e devolve isso
 local function solvePose(rig, pose, height, hands)
 	-- Agachar encurta a linha até o pé: quem dobra é o joelho
 	if pose.crouch > 0 then
@@ -626,6 +627,9 @@ local function solvePose(rig, pose, height, hands)
 	for side, limb in rig.leg do
 		placeLeg(rig, limb, pose, side, hips, height)
 	end
+	if type(hands) == "function" then
+		hands = hands(chest)
+	end
 	for side, limb in rig.arm do
 		local hand = hands and hands[side]
 		placeArm(limb, pose, side, chest, hand and reachFor(limb, pose, side, chest, hand.alvo, hand.peso))
@@ -649,8 +653,8 @@ local function solvePose(rig, pose, height, hands)
 	end
 end
 
-local function applyPose(rig, pose, height, actionWeight)
-	solvePose(rig, pose, height)
+local function applyPose(rig, pose, height, actionWeight, hands)
+	solvePose(rig, pose, height, hands)
 	for _, joint in rig.joints do
 		local role = joint.role
 		if not role then

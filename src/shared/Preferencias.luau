@@ -120,7 +120,7 @@ Preferencias.TECLAS = {
 	{ id = "Esquivar", grupo = "Movimento", nome = "Esquivar", padrao = "Q" },
 	{ id = "Sacar", grupo = "Combate", nome = "Sacar arma ou punhos", padrao = "R" },
 	{ id = "AtaqueLeve", grupo = "Combate", nome = "Ataque leve", padrao = "MouseLeftButton" },
-	{ id = "AtaquePesado", grupo = "Combate", nome = "Ataque pesado", padrao = "MouseRightButton" },
+	{ id = "AtaquePesado", grupo = "Combate", nome = "Ataque pesado ou mira", padrao = "MouseRightButton" },
 	{ id = "Bloquear", grupo = "Combate", nome = "Bloquear", padrao = "F" },
 	{ id = "Trava", grupo = "Combate", nome = "Trava de mira", padrao = "LeftControl" },
 	{ id = "Interagir", grupo = "Geral", nome = "Interagir", padrao = "E" },

@@ -1,17 +1,22 @@
 --!strict
 -- Camera: sensibilidade do mouse, eixo vertical e campo de visão escolhidos nas configurações.
 
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local ArcoMao = require(script.Parent:WaitForChild("ArcoMao")) :: any
 local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
 local ControlesRoblox = require(script.Parent:WaitForChild("ControlesRoblox")) :: any
 local Giro = require(script.Parent:WaitForChild("Giro")) :: any
 local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
 
+local APROXIMA = 0.16 -- parte do campo de visão que fecha com o arco apontado
+
 -- Só com a câmera normal: o menu inicial tem o enquadramento dele
 RunService:BindToRenderStep("CampoDeVisao", Enum.RenderPriority.Camera.Value - 1, function()
 	local camera = workspace.CurrentCamera
-	local visao = Ajustes.valor("CampoDeVisao")
+	local personagem = Players.LocalPlayer.Character
+	local visao = Ajustes.valor("CampoDeVisao") * (1 - APROXIMA * (if personagem then ArcoMao.peso(personagem) else 0))
 	if camera.CameraType == Enum.CameraType.Custom and not MenuInicial.aberto() and camera.FieldOfView ~= visao then
 		camera.FieldOfView = visao
 	end

@@ -52,7 +52,7 @@ function Andamentos.cancelar(jogador: Quem): number
 	end
 	andamento.cancelado = true
 	local golpe = andamento.golpe
-	if golpe.dePasso or golpe.pesado or golpe.repele or (golpe.punho and not golpe.semArma) or next(andamento.atingidos) ~= nil
+	if golpe.dePasso or golpe.pesado or golpe.repele or (golpe.punho and not golpe.semArma) or golpe.arco or next(andamento.atingidos) ~= nil
 		or os.clock() - andamento.inicio > math.min(JUNTOS, golpe.impacto[1]) + FOLGA_JUNTOS then
 		return 0
 	end

@@ -11,6 +11,7 @@ local Lutador = require(script.Parent:WaitForChild("Lutador"))
 local Recompensas = require(script.Parent:WaitForChild("Recompensas")) :: any
 local VidaService = require(script.Parent:WaitForChild("VidaService")) :: any
 local VigorService = require(script.Parent:WaitForChild("VigorService")) :: any
+local Arco = require(ReplicatedStorage:WaitForChild("Arco")) :: any
 local Cadencia = require(ReplicatedStorage:WaitForChild("Cadencia")) :: any
 local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local Status = require(ReplicatedStorage:WaitForChild("Status")) :: any
@@ -53,7 +54,8 @@ function Ataques.comecar(jogador: Quem, personagem: Model, id: any, frente: any,
 	local golpe = if type(id) == "string" then Golpes[id] else nil
 	if not golpe or golpe.dano <= 0 or golpe.reservado or personagem:GetAttribute("EspadaSacada") ~= true
 		or personagem:GetAttribute("Atordoado") == true or Andamentos.trancado(jogador)
-		or (not golpe.bate and (golpe.punho ~= nil) ~= (personagem:GetAttribute("Arma") == nil)) -- soco só sem arma
+		or (golpe.arco == true) ~= (Arco.naMao(personagem) ~= nil) -- o arco só tem os golpes dele, e eles só saem com ele
+		or (not golpe.bate and not golpe.arco and (golpe.punho ~= nil) ~= (personagem:GetAttribute("Arma") == nil)) -- soco só sem arma
 		or (golpe.semArma and personagem:GetAttribute("Arma") ~= nil)
 		or (golpe.escudo and personagem:GetAttribute("Escudo") == nil) then
 		return false
@@ -74,7 +76,7 @@ function Ataques.comecar(jogador: Quem, personagem: Model, id: any, frente: any,
 		VigorService.devolver(jogador, anterior.vigor)
 		anterior.vigor = 0
 	end
-	if not Cadencia.pode(folego, golpe.pesado == true or golpe.repele ~= nil, FOLGA_CADENCIA) or not VigorService.pode(jogador) then
+	if not Cadencia.pode(folego, Cadencia.pesado(golpe), FOLGA_CADENCIA) or not VigorService.pode(jogador) then
 		return false
 	end
 	Cadencia.registrar(folego, golpe)

@@ -82,9 +82,9 @@ local function direcao(de: BasePart?, ate: Vector3): Vector3
 	return if para.Magnitude > 0.05 then para.Unit else Vector3.zAxis
 end
 
-local function mostrar(de: BasePart?, alvo: Model, ponto: Vector3, pesado: boolean, bloqueado: boolean)
+local function mostrar(de: BasePart?, alvo: Model, ponto: Vector3, pesado: boolean, bloqueado: boolean, flecha: boolean?)
 	local para = direcao(de, ponto)
-	Sons.impacto(if de then de.Parent :: Model? else nil, alvo, ponto, pesado, bloqueado)
+	Sons.impacto(if de then de.Parent :: Model? else nil, alvo, ponto, pesado, bloqueado, flecha)
 	if bloqueado then
 		lascas(ponto, -para * 0.5, LASCAS, FAISCA, 13) -- faísca volta para quem bateu
 	else
@@ -96,18 +96,21 @@ end
 
 -- Acerto do próprio jogador, na hora
 -- "forte" = tem o peso de um pesado sem quebrar a defesa (o contra-golpe)
-function Impactos.acertar(root: BasePart, alvo: Model, ponto: Vector3, pesado: boolean, forte: boolean?)
+function Impactos.acertar(root: BasePart, alvo: Model, ponto: Vector3, pesado: boolean, forte: boolean?, flecha: boolean?)
 	local bloqueado = alvo:GetAttribute("Bloqueando") == true and not pesado
 	local peso = pesado or forte == true
-	mostrar(root, alvo, ponto, peso, bloqueado)
+	mostrar(root, alvo, ponto, peso, bloqueado, flecha)
+	if flecha then
+		return -- quem atira está longe: a câmera não leva o tranco
+	end
 	trancoVelocidade += direcao(root, ponto) * (if peso then 7 else 2.6) - Vector3.yAxis * (if peso then 5 else 1)
 end
 
 -- Resposta do servidor; "meu" = o acerto que este cliente já mostrou
-function Impactos.resultado(atacante: Model, alvo: Model, ponto: Vector3, resultado: string, pesado: boolean, meu: boolean)
+function Impactos.resultado(atacante: Model, alvo: Model, ponto: Vector3, resultado: string, pesado: boolean, meu: boolean, flecha: boolean?)
 	local root = atacante:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not meu then
-		mostrar(root, alvo, ponto, pesado, resultado == "Bloqueado")
+		mostrar(root, alvo, ponto, pesado, resultado == "Bloqueado", flecha)
 	end
 	if resultado == "Quebrou" then
 		lascas(ponto, Vector3.yAxis * 0.4, LASCAS * 2, QUEBRA, 17)

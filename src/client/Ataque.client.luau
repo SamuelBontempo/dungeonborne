@@ -1,7 +1,7 @@
 --!strict
 -- Ataque: clique esquerdo faz o combo de 4 golpes, clique direito o golpe pesado. Correndo cada um
 -- tem a sua versão, o esquerdo no ar é o golpe aéreo, e no meio do passo (Q) ele vira estocada ou recuo com corte.
--- Desarmado: combo de 4 socos no esquerdo e o soco pesado no direito. Só com o escudo: combo de 5, com golpe aéreo e de passo como a espada. Aqui ficam os cliques, a ordem do combo, o impulso do corpo e o acerto.
+-- Desarmado: combo de 4 socos no esquerdo e o soco pesado no direito. Só com o escudo: combo de 5, com golpe aéreo e de passo como a espada. Com o arco: combo de 4 no esquerdo, e o direito é a mira (Arqueiro). Aqui ficam os cliques, a ordem do combo, o impulso do corpo e o acerto.
 -- As poses ficam em PosesGolpe e PosesPunhos, os números em Golpes e o dano no servidor (AtaqueHandler).
 
 local MEMORIA = 0.4 -- clicar um pouco antes da hora ainda conta
@@ -22,6 +22,7 @@ local PES = 3 -- do centro do corpo ao chão, em pé
 local ALTO = 1 -- studs dos pés ao chão para o clique virar golpe aéreo: um degrau não conta
 local PULO_JUNTO = 0.1 -- pular até este tempo depois do clique ainda vira golpe aéreo
 local PUNHO = Vector3.new(1.7, 2.2, 1.7) -- caixa do soco, em volta do punho
+local ARCO = Vector3.new(1.4, 4.4, 1.6) -- caixa da pancada com o arco, em volta do punho dele
 local ESCUDO = Vector3.new(2.6, 3, 2) -- caixa do golpe com o escudo, na frente dele
 
 local CollectionService = game:GetService("CollectionService")
@@ -30,6 +31,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Arco = require(ReplicatedStorage:WaitForChild("Arco")) :: any
+local ArcoMao = require(script.Parent:WaitForChild("ArcoMao")) :: any
 local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
 local Golpe = require(script.Parent:WaitForChild("Golpe")) :: any
 local Articulacoes = require(ReplicatedStorage:WaitForChild("Articulacoes")) :: any
@@ -111,14 +114,15 @@ local direitoEm: number? = nil
 local arrastado = 0
 
 Teclas.aoApertar("AtaqueLeve", function()
-	if podeClicar() then
+	-- Com o arco apontado o clique é a flecha (Arqueiro)
+	if podeClicar() and not (jogador.Character and ArcoMao.mirando(jogador.Character)) then
 		pedir(false)
 	end
 end)
 
 Teclas.aoApertar("AtaquePesado", function()
-	if not podeClicar() then
-		return
+	if not podeClicar() or Arco.naMao(jogador.Character) then
+		return -- com o arco este botão é a mira
 	end
 	-- Só o botão direito também gira a câmera; em outra tecla o golpe sai direto
 	if Giro.pediu("Trava") or Ajustes.tecla("AtaquePesado") ~= "MouseRightButton" then
@@ -208,6 +212,12 @@ local function varrer(personagem: Model, golpe: any, antes: CFrame?, aoTocar: (M
 		-- "alcance" cresce para o lado da ponta, que vai na frente
 		local extra = golpe.alcance or 0
 		agora, caixaTamanho = punho.CFrame * CFrame.new(0, -extra / 2, -0.7), ESCUDO + Vector3.new(0, extra, 0)
+	elseif golpe.arco and not golpe.punho then
+		local cabo = Porte.caboDoArco(personagem)
+		if not cabo then
+			return nil
+		end
+		agora, caixaTamanho = cabo.CFrame, ARCO
 	elseif golpe.punho then
 		local braco = personagem:FindFirstChild(golpe.punho) :: BasePart?
 		if not braco then
@@ -341,7 +351,7 @@ local function assumir(personagem: Model, humanoid: Humanoid, root: BasePart, id
 			forca = if frenteGolpe < -0.4 then PARA_TRAS elseif frenteGolpe < 0.4 then DE_LADO else 1
 		else
 			-- Sem espada o alcance vem do corpo: com um alvo na frente, entra nele mesmo sem andar
-			forca = if alvo and Saque.desarmado(personagem) then 1 else PARADO
+			forca = if alvo and (Saque.desarmado(personagem) or Golpes[id].arco) then 1 else PARADO
 		end
 	end
 	local direcao = (olhar :: Vector3) * frenteGolpe + direita * lado
@@ -378,9 +388,9 @@ local function ladoDoPasso(personagem: Model): number
 	return if os.clock() < passoFrenteAte then 1 else 0
 end
 
--- Lutando só com os punhos: os socos não têm golpe do passo nem do pulo
+-- Lutando só com os punhos ou com o arco: não há golpe do passo nem do pulo
 local function soPunhos(personagem: Model): boolean
-	return Saque.desarmado(personagem) and not personagem:GetAttribute(Porte.AtributoEscudo)
+	return Arco.naMao(personagem) ~= nil or Saque.desarmado(personagem) and not personagem:GetAttribute(Porte.AtributoEscudo)
 end
 
 -- O passo já andou o bastante para o golpe sair dele
@@ -462,6 +472,9 @@ end
 -- Qual golpe o clique vira, ainda sem contar o escudo
 local function escolherBase(pesado: boolean, personagem: Model, humanoid: Humanoid, root: BasePart, emGolpe: boolean): string
 	local seguinte = if proximo and os.clock() < retomarAte then proximo else nil
+	if Arco.naMao(personagem) then
+		return if seguinte and Golpes[seguinte].arco then seguinte else "Arco1"
+	end
 	local velocidade = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
 	-- Os golpes de corrida são para a frente. De costas ou de lado, com a trava, sai o combo
 	local pedida = Giro.noPlano(humanoid.MoveDirection)
@@ -527,7 +540,7 @@ local function mover(atual: Controle, golpe: any, t: number)
 	end
 	if atual.alvo and velocidade > 0 and atual.frente > 0.5 then
 		local ate = (atual.alvo.Position - atual.root.Position) * Vector3.new(1, 0, 1)
-		velocidade *= math.clamp((ate.Magnitude - (if golpe.punho then PERTO_PUNHO else PERTO)) / 1.5, 0, 1)
+		velocidade *= math.clamp((ate.Magnitude - (if golpe.punho and not golpe.arco then PERTO_PUNHO else PERTO)) / 1.5, 0, 1)
 	end
 	local direcao = atual.olhar * atual.frente + atual.olhar:Cross(Vector3.yAxis) * atual.lado
 	Velocidade.impor("Golpe", math.abs(velocidade))
