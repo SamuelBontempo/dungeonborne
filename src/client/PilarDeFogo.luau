@@ -6,7 +6,9 @@
 -- sobem no ar e uma coluna que passa dos telhados.
 
 local Debris = game:GetService("Debris")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local MiraChao = require(ReplicatedStorage:WaitForChild("MiraChao")) :: any
 local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
 local Fogo = require(script.Parent:WaitForChild("Fogo")) :: any
 local P: any = Fogo.pecas
@@ -18,6 +20,7 @@ local LUZ_CIRCULO = Color3.fromHex("FF2A1C")
 local TAU = math.pi * 2
 local DEITADO = CFrame.Angles(0, 0, math.pi / 2) -- o eixo do cilindro para cima
 local RENTE = 0.09 -- studs acima do chão
+local DEGRAU = 1.2 -- o mais alto que ele flutua para passar por cima de lajes e degraus
 local DESENHA = 0.42 -- parte do tempo em que o círculo ainda está se desenhando
 local JUNTA = 0.74 -- e a partir de quando ele recolhe a força
 local APAGADO = 0.42 -- quanto se vê dele enquanto se mira
@@ -57,13 +60,28 @@ local Circulo = {}
 Circulo.__index = Circulo
 
 function Circulo.por(self: any, onde: Vector3)
+	if self.ponto == onde then
+		return
+	end
 	self.ponto = onde
+	-- Chão desigual: ele fica na altura do ponto mais alto embaixo dele, senão um pedaço some dentro das lajes
+	local alto = 0
+	if self.pai == workspace then
+		for i = 0, 15 do
+			local giro, longe = i / 16 * TAU, self.raio * (if i % 2 == 0 then 0.97 else 0.6)
+			local toque = MiraChao.parede(onde + Vector3.new(math.cos(giro) * longe, DEGRAU, math.sin(giro) * longe), Vector3.yAxis * -DEGRAU, {})
+			if toque then
+				alto = math.max(alto, toque.Position.Y - onde.Y)
+			end
+		end
+	end
+	self.alto = alto
 end
 
 -- "brota" = segundos até o fogo sair
 function Circulo.acender(self: any, brota: number)
 	self.brota, self.aceso, self.tempo = brota, true, 0
-	self.centro = self.ponto
+	self.centro = self.ponto + Vector3.yAxis * self.alto
 end
 
 -- Desfeito antes da hora
@@ -83,7 +101,7 @@ local function andarCirculo(self: any, dt: number): boolean
 	end
 	local p, raio = self.poder, self.raio
 	-- Na mira ele corre atrás do ponto; aceso, não sai mais do lugar
-	self.centro = if self.centro and not self.aceso then self.centro:Lerp(self.ponto, 1 - math.exp(-28 * dt)) else self.centro or self.ponto
+	self.centro = if self.centro and not self.aceso then self.centro:Lerp(self.ponto + Vector3.yAxis * self.alto, 1 - math.exp(-28 * dt)) else self.centro or self.ponto
 	local f = if self.aceso then self.tempo / self.brota else 0
 	if self.brotou then
 		self.brotou += dt
@@ -175,7 +193,7 @@ function PilarDeFogo.circulo(pai: Instance, raio: number, poder: number): any
 	self.fundo.Shape = Enum.PartType.Cylinder
 	self.fundo.Transparency = 1
 
-	local fino = 0.1 + 0.05 * p
+	local fino = 0.13 + 0.06 * p
 	-- "de" e "ate" no plano do círculo, em partes do raio
 	local function traco(camada: number, x1: number, z1: number, x2: number, z2: number, grossura: number, nasce: number, guia: boolean, sobe: number?, aro: number?)
 		local a, b = Vector3.new(x1, 0, z1) * raio, Vector3.new(x2, 0, z2) * raio
@@ -343,7 +361,7 @@ function PilarDeFogo.pilar(pai: Instance, chao: Vector3, raio: number, poder: nu
 
 	-- Miolo: três colunas de luz, uma dentro da outra, que sobem de uma vez e se afinam até sumir
 	for i, camada in {
-		{ cor = P.BRANCO, r = 0.2 + 0.06 * p, opaca = 0.85 }, { cor = P.OURO, r = 0.36 + 0.06 * p, opaca = 0.42 }, { cor = P.LARANJA, r = 0.54 + 0.06 * p, opaca = 0.2 },
+		{ cor = P.BRANCO, r = 0.15 + 0.04 * p, opaca = 0.8 }, { cor = P.OURO, r = 0.3 + 0.04 * p, opaca = 0.3 }, { cor = P.VERMELHO, r = 0.52 + 0.06 * p, opaca = 0.22 },
 	} do
 		por(camada.cor :: Color3, 0, dura + 0.25, function(parte, k)
 			local s = k * (dura + 0.25)
@@ -369,7 +387,7 @@ function PilarDeFogo.pilar(pai: Instance, chao: Vector3, raio: number, poder: nu
 		local nasce = math.random() ^ 1.25 * dura
 		local lado = raio * (0.3 - 0.13 * solta) * (0.5 + 0.8 * math.random())
 		local ate = altura * (1.05 - 0.4 * solta * math.random()) * (0.9 + 0.25 * math.random())
-		local fria, gira = 0.02 + 0.42 * solta, P.sorteio() * 4
+		local fria, gira = 0.2 + 0.4 * solta + 0.12 * math.random(), P.sorteio() * 4
 		por(P.OURO, nasce, vida, function(parte, k)
 			local foi = 1 - (1 - k) ^ 1.5
 			local r = raio * 0.86 * fora * largura(foi)
@@ -475,8 +493,12 @@ function PilarDeFogo.pilar(pai: Instance, chao: Vector3, raio: number, poder: nu
 	corpo.CFrame = CFrame.new(chao + Vector3.yAxis * altura * 0.4)
 	local fogo = P.chamas(corpo, raio * (0.55 + 0.25 * p), NumberRange.new(0.3, 0.5 + 0.3 * p), NumberRange.new(altura * 0.5, altura))
 	fogo.EmissionDirection, fogo.SpreadAngle, fogo.Drag = Enum.NormalId.Top, Vector2.new(9, 9), 1.5
-	fogo.Rate, fogo.Enabled = n(45, 130), true
-	fogo:Emit(n(10, 30))
+	-- Menos claras que as da explosão: aqui são muitas, uma sobre a outra, e tudo viraria uma mancha branca
+	fogo.Brightness, fogo.LightEmission = 1, 0.55
+	fogo.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.5, 0.7), NumberSequenceKeypoint.new(1, 1) })
+	fogo.Color = ColorSequence.new(P.LARANJA, P.VERMELHO)
+	fogo.Rate, fogo.Enabled = n(35, 75), true
+	fogo:Emit(n(8, 20))
 	local faiscas = P.brasas(corpo, NumberRange.new(0.9, 1.6 + 1.4 * p), NumberRange.new(raio, raio * (2 + 1.6 * p)))
 	faiscas.Rate, faiscas.Enabled = n(30, 120), true
 	faiscas:Emit(n(10, 50))
