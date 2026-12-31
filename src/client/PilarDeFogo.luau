@@ -387,7 +387,7 @@ function PilarDeFogo.pilar(pai: Instance, chao: Vector3, raio: number, poder: nu
 		local nasce = math.random() ^ 1.25 * dura
 		local lado = raio * (0.3 - 0.13 * solta) * (0.5 + 0.8 * math.random())
 		local ate = altura * (1.05 - 0.4 * solta * math.random()) * (0.9 + 0.25 * math.random())
-		local fria, gira = 0.2 + 0.4 * solta + 0.12 * math.random(), P.sorteio() * 4
+		local fria, gira = 0.05 + 0.14 * p + 0.38 * solta + 0.12 * math.random(), P.sorteio() * 4
 		por(P.OURO, nasce, vida, function(parte, k)
 			local foi = 1 - (1 - k) ^ 1.5
 			local r = raio * 0.86 * fora * largura(foi)
