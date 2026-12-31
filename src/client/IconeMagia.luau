@@ -5,6 +5,8 @@
 local PALETA: { [string]: Color3 } = {
 	-- fogo, do contorno ao miolo
 	["o"] = Color3.fromHex("2A0F14"), ["w"] = Color3.fromHex("FFF6D2"), ["a"] = Color3.fromHex("FFD766"), ["b"] = Color3.fromHex("FFA62E"), ["c"] = Color3.fromHex("F2691B"), ["d"] = Color3.fromHex("C93A1B"), ["e"] = Color3.fromHex("86201C"), ["f"] = Color3.fromHex("541319"),
+	-- círculo arcano
+	["r"] = Color3.fromHex("E0231C"), ["s"] = Color3.fromHex("8E1018"),
 }
 
 local DESENHOS: { [string]: { string } } = {
@@ -29,6 +31,28 @@ local DESENHOS: { [string]: { string } } = {
 		"....oeeddcccddeo....",
 		".....ooeeeeeeoo.....",
 		".......oooooo.......",
+	},
+	PilarDeFogo = {
+		".......owo..........",
+		"......owao..........",
+		".....odwwbo.........",
+		".....ocwwado........",
+		"....odoawwco........",
+		"....ocbwwwbo........",
+		".....obwwwaco.......",
+		"....odawwwbodo..o...",
+		"...oocbwwwwbco.odo..",
+		"..odooawwwwbo..oco..",
+		"..ocodbwwwwacoodco..",
+		"..ocdcawwwwwbdocbo..",
+		"..odbcbwwwwwacdbco..",
+		"..oocaawwwwwwbcboo..",
+		".orrdbawwwwwwabdrro.",
+		"orrsrcbawwwwabcrsrro",
+		"rrsoorrcbaabcrroosrr",
+		"orrsroorrrrrroorsrro",
+		".oorrssroooorssrroo.",
+		"...oorrrrrrrrrroo...",
 	},
 }
 

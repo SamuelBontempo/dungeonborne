@@ -374,6 +374,34 @@ def fogo_explode(i):
     return sala(satura(y, 2.1), .2, .9, 2600)
 
 
+def circulo_arcano(i):
+    """o circulo se abre: um zumbido grave de duas notas que sobe com ele, sinos longe, e o ar puxado para dentro no fim"""
+    k, dur = [1, 1.06][i], 1.12
+    cresce = lambda t: min(t / .12, 1) * (.35 + .65 * (t / dur) ** 1.6) * min(max(dur - t, 0) / .03, 1)
+    t = np.arange(int(dur * SR)) / SR
+    fase = 2 * np.pi * np.cumsum(74 * k * (1 + .5 * (t / dur) ** 2)) / SR
+    env = np.array([cresce(x) for x in t])
+    zumbe = sum(np.sin(fase * m + d) * a for m, a, d in ((1, 1, 0), (1.5, .55, 1), (2.01, .5, 2), (3.02, .22, .5), (4.5, .1, 0)))
+    zumbe *= env * (1 + .3 * np.sin(2 * np.pi * (7 + 9 * t / dur) * t))
+    sinos = np.zeros(len(t))
+    for j in range(7):
+        a = int((.05 + j * .13) * SR)
+        x = t[:len(t) - a]
+        sinos[a:] += np.sin(2 * np.pi * 523 * k * [1, 1.189, 1.498, 1.782, 2, 2.378, 2.997][j] * x) * np.exp(-x / .16) * np.minimum(x / .004, 1)
+    puxa = ruido(dur, lambda s, f: sino(f, 300 * k + 3200 * (s / dur) ** 3, .6) * (s / dur) ** 2.2 * min(max(dur - s, 0) / .03, 1))
+    return sala(soma((n(zumbe), 0, 1), (n(sinos), 0, .16), (n(puxa), 0, .6), (crepita(dur, 24, cresce), 0, .25)), .12, .5)
+
+
+def fogo_pilar(i):
+    """o pilar: um estouro fundo e o rugido da coluna, que se segura mais de um segundo e desaba"""
+    k, dur = [1, 1.18, .88][i], 2.1
+    arde = lambda t: min(t / .015, 1) * (1 if t < 1 else np.exp(-(t - 1) / .28)) * (.75 + .5 * np.exp(-t / .15))
+    y = soma((grave(135 * k, 30, 1.1, .8, .003, .1), 0, .9), (n(estalo(.18, 80, 6500 * k, .12)), 0, .85),
+             (labareda(dur, arde, .62 * k, 15), .005, 1.5), (labareda(dur, arde, 1.5 * k, 22), .03, .55),
+             (vento(1.5, .16, 130, 1100 * k, 1.6, corpo=.9, agudo=.12), 0, .5), (crepita(dur, 70, lambda t: min(t / .1, 1) * np.exp(-max(t - .9, 0) / .4)), .05, .4))
+    return sala(satura(y, 2), .2, .9, 2600)
+
+
 # nome: (funcao, quantas variacoes, instante em que o golpe do som acontece)
 LISTA = {
     'CorteLeve': (corte_leve, 6, .11), 'CorteForte': (corte_forte, 4, .17), 'Estocada': (estocada, 3, .075),
@@ -391,4 +419,5 @@ LISTA = {
     'Carga': (carga, 2, 0), 'CargaCheia': (carga_cheia, 2, 0),
     'Passo': (passo, 4, 0), 'Rolamento': (rolamento, 3, 0), 'Queda': (queda, 3, 0), 'Folego': (folego, 4, 0),
     'FogoAcende': (fogo_acende, 3, 0), 'FogoChama': (fogo_chama, 4, 0), 'FogoLanca': (fogo_lanca, 3, 0), 'FogoExplode': (fogo_explode, 3, 0),
+    'CirculoArcano': (circulo_arcano, 2, 0), 'FogoPilar': (fogo_pilar, 3, 0),
 }

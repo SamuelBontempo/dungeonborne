@@ -1,7 +1,8 @@
 --!strict
 -- Magia: lançar o que está nas casas de 1 a 9. Apertar faz a magia nascer na mão, segurar mira parado, com a câmera no
 -- ombro, e soltar arremessa. A pose e a bola na mão são do Conjuro, o fogo do Fogo e o dano do MagiaService (servidor).
--- Aqui também voam as bolas de todos: a do próprio jogador na hora, as dos outros quando o servidor avisa.
+-- Aqui também voam as bolas e se abrem os círculos de todos: os do próprio jogador na hora, os dos outros quando o
+-- servidor avisa. No pilar, soltar leva a mão ao chão e abre o círculo onde ele mirava; o fogo sai "brota" segundos depois.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,7 +18,9 @@ local Grimorio = require(script.Parent:WaitForChild("Grimorio")) :: any
 local Impactos = require(script.Parent:WaitForChild("Impactos")) :: any
 local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
 local MenuJogo = require(script.Parent:WaitForChild("MenuJogo")) :: any
+local MiraChao = require(ReplicatedStorage:WaitForChild("MiraChao")) :: any
 local Passo = require(script.Parent:WaitForChild("Passo")) :: any
+local PilarDeFogo = require(script.Parent:WaitForChild("PilarDeFogo")) :: any
 local Rolamento = require(script.Parent:WaitForChild("Rolamento")) :: any
 local Sons = require(script.Parent:WaitForChild("Sons")) :: any
 local Teclas = require(script.Parent:WaitForChild("Teclas")) :: any
@@ -38,6 +41,7 @@ type Lancamento = {
 	magia: any, casa: number, personagem: Model, humanoid: Humanoid, root: BasePart,
 	entrada: number, golpes: number,
 	soltou: boolean, saiu: boolean, cancelado: boolean?,
+	alvo: Vector3?, riscou: boolean?, -- no pilar: onde ele vai sair, e se o círculo já se abriu
 }
 type Voo = {
 	magia: any, personagem: Model, n: number, bola: any, onde: Vector3, direcao: Vector3,
@@ -47,6 +51,7 @@ type Voo = {
 local pedido: { casa: number, ate: number }? = nil
 local atual: Lancamento? = nil
 local voos: { Voo } = {}
+local circulos: { [Model]: any } = {} -- o círculo aberto de cada um (PilarDeFogo.circulo)
 local contagem = 0
 
 local raio = RaycastParams.new()
@@ -86,6 +91,16 @@ end
 -- NO AR
 --------------------------------------------------------------------------------
 
+-- A câmera treme e a tela clareia, conforme a distância e o peso da magia
+local function abalar(ponto: Vector3, poder: number)
+	local longe = (workspace.CurrentCamera.CFrame.Position - ponto).Magnitude
+	if longe < TREMOR_ATE then
+		local perto = 1 - longe / TREMOR_ATE
+		Impactos.tremer(ponto, perto * (0.6 + 1.1 * poder))
+		Iluminacao.clarao(perto * (0.3 + 0.7 * poder))
+	end
+end
+
 local function explodir(voo: Voo, ponto: Vector3)
 	voo.bola:sumir()
 	local quem = Magias.dono(voo.personagem)
@@ -94,12 +109,7 @@ local function explodir(voo: Voo, ponto: Vector3)
 	local chao = if toque and not dono(toque.Instance) then toque else nil
 	Fogo.explodir(workspace, ponto, tamanho, chao and chao.Position.Y, poder)
 	Sons.tocar("FogoExplode", ponto)
-	local longe = (workspace.CurrentCamera.CFrame.Position - ponto).Magnitude
-	if longe < TREMOR_ATE then
-		local perto = 1 - longe / TREMOR_ATE
-		Impactos.tremer(ponto, perto * (0.6 + 1.1 * poder))
-		Iluminacao.clarao(perto * (0.3 + 0.7 * poder))
-	end
+	abalar(ponto, poder)
 end
 
 local function lancar(magia: any, personagem: Model, n: number, bola: any, onde: Vector3, direcao: Vector3, meu: boolean)
@@ -141,6 +151,59 @@ local function voar(dt: number)
 end
 
 --------------------------------------------------------------------------------
+-- CÍRCULO E PILAR
+--------------------------------------------------------------------------------
+
+local function apagarCirculo(personagem: Model)
+	local circulo = circulos[personagem]
+	if circulo then
+		circulos[personagem] = nil
+		circulo:apagar()
+		Sons.calar(circulo.som, 0.15)
+	end
+end
+
+local function circuloDe(personagem: Model, magia: any): any
+	local circulo = circulos[personagem]
+	if not circulo then
+		local quem = Magias.dono(personagem)
+		circulo = PilarDeFogo.circulo(workspace, Magias.raio(quem, magia), Magias.poder(quem))
+		circulos[personagem] = circulo
+		personagem.Destroying:Once(function()
+			apagarCirculo(personagem)
+		end)
+	end
+	return circulo
+end
+
+-- A mão bateu no chão: o fogo dela some ali, e o círculo se abre no alvo
+local function riscar(personagem: Model, magia: any, ponto: Vector3)
+	local bola, mao = Conjuro.largar(personagem)
+	if bola then
+		bola:sumir()
+	end
+	local circulo = circuloDe(personagem, magia)
+	circulo:por(ponto)
+	circulo:acender(magia.brota)
+	circulo.som = Sons.tocar("CirculoArcano", ponto)
+	if mao then
+		PilarDeFogo.toque(workspace, mao, Magias.poder(Magias.dono(personagem)))
+		Sons.tocar("Queda", mao, { volume = 0.6, tom = 1.15 })
+	end
+end
+
+local function brotar(personagem: Model)
+	local circulo = circulos[personagem]
+	if not circulo then
+		return
+	end
+	circulos[personagem] = nil
+	circulo:brotar()
+	Sons.tocar("FogoPilar", circulo.ponto)
+	abalar(circulo.ponto, 0.25 + 0.75 * circulo.poder)
+end
+
+--------------------------------------------------------------------------------
 -- LANÇAR
 --------------------------------------------------------------------------------
 
@@ -169,6 +232,7 @@ end
 local function desistir(quem: Lancamento)
 	if not quem.saiu then
 		Conjuro.cancelar(quem.personagem)
+		apagarCirculo(quem.personagem)
 		evento:FireServer("Cancelar")
 	end
 	devolver(quem)
@@ -222,6 +286,54 @@ local function mirar(quem: Lancamento, de: Vector3): Vector3
 	return (ponto - de).Unit
 end
 
+-- O chão embaixo do que o centro da tela aponta, dentro do alcance
+local function mirarChao(quem: Lancamento): Vector3?
+	local camera = workspace.CurrentCamera.CFrame
+	local longe = (camera.Position - quem.root.Position).Magnitude + quem.magia.alcance
+	local toque = procurar(camera.Position, camera.LookVector * longe, 0, { quem.personagem })
+	local alvo = if toque then toque.Position else camera.Position + camera.LookVector * longe
+	if not toque then
+		alvo = Vector3.new(alvo.X, quem.root.Position.Y, alvo.Z) -- mirou o céu
+	end
+	return MiraChao.ponto(quem.root.Position, alvo, quem.magia.alcance, { quem.personagem })
+end
+
+local function continuarPilar(quem: Lancamento, segurando: number?, lancando: number?)
+	local personagem, magia = quem.personagem, quem.magia
+	if segurando then
+		quem.alvo = mirarChao(quem) or quem.alvo
+		if quem.alvo then
+			-- Só quem lança vê o círculo apagado antes de ele se abrir
+			circuloDe(personagem, magia):por(quem.alvo)
+		end
+		if segurando >= magia.formar and quem.alvo and not Teclas.apertada("Magia" .. quem.casa) then
+			quem.soltou = true
+			Conjuro.soltar(personagem)
+			evento:FireServer("Soltar")
+		end
+		return
+	end
+	local alvo, t = quem.alvo :: Vector3, lancando :: number
+	-- Com a mão no chão a câmera fica livre, e o corpo olha para o círculo
+	local para = Giro.noPlano(alvo - quem.root.Position)
+	if para then
+		Giro.pedir("Magia", para, PRIORIDADE, RAPIDEZ_GIRO)
+	end
+	if t >= Magias.SOLTA and not quem.riscou then
+		quem.riscou = true
+		riscar(personagem, magia, alvo)
+		Grimorio.recarregar(magia)
+		evento:FireServer("Lancar", alvo)
+	end
+	if t >= Magias.SOLTA + magia.brota and not quem.saiu then
+		quem.saiu = true
+		brotar(personagem)
+	end
+	if t >= Magias.livre(magia) then
+		devolver(quem)
+	end
+end
+
 local function continuar(quem: Lancamento)
 	local personagem, humanoid = quem.personagem, quem.humanoid
 	local segurando, lancando = Conjuro.segurando(personagem), Conjuro.lancando(personagem)
@@ -238,7 +350,9 @@ local function continuar(quem: Lancamento)
 	local desde = (segurando or 0) + (if lancando then 1 else 0)
 	Velocidade.impor("Magia", if desde < 0.6 then quem.entrada * math.exp(-FREIO * desde) else 0)
 
-	if segurando and segurando >= quem.magia.formar and not Teclas.apertada("Magia" .. quem.casa) then
+	if quem.magia.forma == "pilar" then
+		continuarPilar(quem, segurando, lancando)
+	elseif segurando and segurando >= quem.magia.formar and not Teclas.apertada("Magia" .. quem.casa) then
 		quem.soltou = true
 		Conjuro.soltar(personagem)
 		evento:FireServer("Soltar")
@@ -257,7 +371,7 @@ local function continuar(quem: Lancamento)
 		local peito = quem.root.Position
 		local toque = procurar(peito, onde - peito, 0, { personagem })
 		lancar(quem.magia, personagem, contagem, bola, if toque then toque.Position - (onde - peito).Unit * 0.3 else onde, direcao, true)
-	elseif lancando and lancando >= Magias.LIVRE then
+	elseif lancando and lancando >= Magias.livre(quem.magia) then
 		devolver(quem)
 	end
 end
@@ -302,6 +416,14 @@ evento.OnClientEvent:Connect(function(acao: string, personagem: Model?, a: any, 
 		Conjuro.soltar(personagem)
 	elseif acao == "Cancelou" then
 		Conjuro.cancelar(personagem)
+		apagarCirculo(personagem)
+	elseif acao == "Riscou" then
+		local magia = Magias.obter(a)
+		if magia then
+			riscar(personagem, magia, b)
+		end
+	elseif acao == "Brotou" then
+		brotar(personagem)
 	elseif acao == "Lancou" then
 		local magia = Magias.obter(a)
 		if magia then

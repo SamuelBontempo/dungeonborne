@@ -1,7 +1,7 @@
 --!strict
 -- Conjuro: o corpo de quem está lançando uma magia, e a magia na mão dele. Vale para todos os jogadores: o próprio
 -- começa na hora (Magia), os outros quando o servidor avisa. O Animacoes chama aplicar() e posicionar() a cada quadro.
--- Fases: "segura" (nasce na mão e fica ali, mirando), "lanca" (o arremesso) e "sai" (desfeita antes de sair).
+-- Fases: "segura" (nasce na mão e fica ali, mirando), "lanca" (o arremesso, ou a mão no chão) e "sai" (desfeita antes de sair).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -24,6 +24,7 @@ local EMENDA = 0.12 -- segundos em que um crepitar cobre o seguinte
 type Pose = { [string]: number }
 type Estado = {
 	magia: any,
+	poses: any, -- as da forma dela
 	fase: "segura" | "lanca" | "sai",
 	inicio: number, -- da fase
 	desde: number, -- da magia
@@ -71,7 +72,7 @@ function Conjuro.iniciar(personagem: Model, id: string)
 	end
 	local agora = os.clock()
 	estados[personagem] = {
-		magia = magia, fase = "segura", inicio = agora, desde = agora, pesoSaida = 1, bola = Fogo.bola(workspace, Magias.poder(Magias.dono(personagem))), inclina = 0, chamaAte = 0,
+		magia = magia, poses = Poses[magia.forma], fase = "segura", inicio = agora, desde = agora, pesoSaida = 1, bola = Fogo.bola(workspace, Magias.poder(Magias.dono(personagem))), inclina = 0, chamaAte = 0,
 	} :: Estado
 	local root = personagem:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
@@ -84,7 +85,7 @@ function Conjuro.soltar(personagem: Model)
 	local estado = estados[personagem]
 	if estado and estado.fase == "segura" then
 		estado.fase, estado.inicio = "lanca", os.clock()
-		estado.partida = estado.ultima or Poses.MIRA
+		estado.partida = estado.ultima or estado.poses.MIRA
 		local root = personagem:FindFirstChild("HumanoidRootPart")
 		if root and root:IsA("BasePart") then
 			Sons.tocar("FogoLanca", root)
@@ -134,7 +135,7 @@ end
 -- O corpo ainda é da magia: nada de golpe, bloqueio ou saque
 function Conjuro.ocupado(personagem: Model): boolean
 	local lanca = Conjuro.lancando(personagem)
-	return Conjuro.segurando(personagem) ~= nil or (lanca ~= nil and lanca < Magias.LIVRE)
+	return Conjuro.segurando(personagem) ~= nil or (lanca ~= nil and lanca < Magias.livre((estados[personagem] :: Estado).magia))
 end
 
 -- Para onde a mira aponta, em graus acima do horizonte: só o próprio jogador sabe
@@ -157,7 +158,7 @@ function Conjuro.peso(personagem: Model): number
 	elseif estado.fase == "lanca" then
 		-- Um toque rápido solta antes de o corpo entrar inteiro
 		local entrou = suave(0, ENTRA, agora - estado.desde)
-		return entrou * (1 - suave(Poses.LANCA_DURACAO - SOLTA_CORPO, Poses.LANCA_DURACAO, agora - estado.inicio))
+		return entrou * (1 - suave(estado.poses.LANCA_DURACAO - SOLTA_CORPO, estado.poses.LANCA_DURACAO, agora - estado.inicio))
 	end
 	return estado.pesoSaida * (1 - suave(0, DESFAZ, agora - estado.inicio))
 end
@@ -165,20 +166,28 @@ end
 -- A pose no instante t de cada fase. O menu usa para a prévia
 function Conjuro.pose(magia: any, fase: string, t: number, partida: Pose?): Pose
 	local pose: Pose = {}
+	local poses = Poses[magia.forma]
 	if fase == "lanca" then
-		local lista: any = { { t = 0, pose = partida or Poses.MIRA } }
-		for _, quadro in Poses.LANCA do
+		local lista: any = { { t = 0, pose = partida or poses.MIRA } }
+		for _, quadro in poses.LANCA do
 			table.insert(lista, quadro)
 		end
-		local k = math.clamp(t / Poses.LANCA_DURACAO, 0, 1)
-		for campo in Poses.MIRA do
+		local k = math.clamp(t / poses.LANCA_DURACAO, 0, 1)
+		for campo in poses.MIRA do
 			pose[campo] = Quadros.valor(lista, k, campo)
+		end
+		if magia.brota then
+			-- Com a mão no chão, o esforço treme pelo braço cada vez mais, até o fogo sair
+			local forca = suave(Magias.SOLTA, Magias.SOLTA + magia.brota, t) * (1 - suave(0, 0.06, t - Magias.SOLTA - magia.brota))
+			pose.chestX += 0.7 * math.sin(t * 47) * forca
+			pose.armXR += 1.6 * math.sin(t * 41 + 1) * forca
+			pose.headX += 0.8 * math.sin(t * 53 + 2) * forca
 		end
 		return pose
 	end
 	local k = math.clamp(t / magia.formar, 0, 1)
-	for campo in Poses.MIRA do
-		pose[campo] = Quadros.valor(Poses.CONJURA, k, campo)
+	for campo in poses.MIRA do
+		pose[campo] = Quadros.valor(poses.CONJURA, k, campo)
 	end
 	-- Pronta: o corpo respira, e a mão sente o peso do fogo
 	local pronta = suave(0.8, 1.4, t / magia.formar)
@@ -201,12 +210,12 @@ function Conjuro.aplicar(personagem: Model, pose: Pose, lamina: CFrame?): CFrame
 	end
 	local peso = Conjuro.peso(personagem)
 	local t = os.clock() - estado.inicio
-	if (estado.fase == "lanca" and t >= Poses.LANCA_DURACAO) or (estado.fase == "sai" and t >= DESFAZ) then
+	if (estado.fase == "lanca" and t >= estado.poses.LANCA_DURACAO) or (estado.fase == "sai" and t >= DESFAZ) then
 		apagar(estado)
 		estados[personagem] = nil
 		return lamina
 	end
-	local alvo = if estado.fase == "sai" then estado.ultima or Poses.MIRA else Conjuro.pose(estado.magia, estado.fase, t, estado.partida)
+	local alvo = if estado.fase == "sai" then estado.ultima or estado.poses.MIRA else Conjuro.pose(estado.magia, estado.fase, t, estado.partida)
 	estado.ultima = alvo
 	for campo, valor in alvo do
 		if pose[campo] then
@@ -214,7 +223,7 @@ function Conjuro.aplicar(personagem: Model, pose: Pose, lamina: CFrame?): CFrame
 		end
 	end
 	-- O corpo acompanha a mira para cima e para baixo
-	local sobe = estado.inclina * peso
+	local sobe = estado.inclina * estado.poses.inclina * peso
 	pose.chestX += sobe * 0.35
 	pose.headX += sobe * 0.35
 	pose.armXR += sobe * 0.5

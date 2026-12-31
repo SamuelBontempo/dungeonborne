@@ -15,6 +15,7 @@ local Magias = require(ReplicatedStorage:WaitForChild("Magias")) :: any
 local Conjuro = require(script.Parent:WaitForChild("Conjuro")) :: any
 local Esqueleto = require(script.Parent:WaitForChild("Esqueleto")) :: any
 local Fogo = require(script.Parent:WaitForChild("Fogo")) :: any
+local PilarDeFogo = require(script.Parent:WaitForChild("PilarDeFogo")) :: any
 local Poses = require(script.Parent:WaitForChild("PosesMagia")) :: any
 
 local ESPERA, SEGURA, DESCANSA = 0.5, 1.5, 3.2 -- segundos antes, com a bola na mão e depois da explosão
@@ -29,6 +30,11 @@ local LIGACOES: { { any } } = { -- juntas do corpo, com o Torso na origem
 }
 -- Câmera de lado: de perto enquanto ele mira, e abre para a explosão
 local PERTO = { olha = Vector3.new(0, 0.1, -1.2), de = Vector3.new(-10.5, 2.4, -9.5) }
+-- O pilar sobe mais do que a explosão se abre, ainda mais com muita Inteligência
+local ALTA = {
+	fraca = { olha = Vector3.new(0, 4.5, -10.5), de = Vector3.new(-46, 9, -10) },
+	forte = { olha = Vector3.new(0, 16, -11), de = Vector3.new(-86, 17, -12) },
+}
 local ABERTA = { olha = Vector3.new(0, 1.6, -12), de = Vector3.new(-43, 10, -10) }
 
 local jogador = Players.LocalPlayer
@@ -128,7 +134,8 @@ local function posar(self: any): Vector3
 	local magia, fase, na, peso = self.magia, "segura", t - ESPERA, 1
 	if na >= SEGURA then
 		fase, na = "lanca", na - SEGURA
-		peso = 1 - Esqueleto.smoothstep(Poses.LANCA_DURACAO, Poses.LANCA_DURACAO + 0.4, na)
+		local dura = Poses[magia.forma].LANCA_DURACAO
+		peso = 1 - Esqueleto.smoothstep(dura, dura + 0.4, na)
 	else
 		peso = Esqueleto.smoothstep(0, 0.2, na)
 	end
@@ -176,14 +183,35 @@ function Previa.nova(pai: GuiObject): any
 end
 
 local function recomecar(self: any)
-	self.t, self.voando, self.explodiu = 0, false, false
+	-- bateu = o fogo já não está na mão
+	self.t, self.voando, self.bateu, self.explodiu = 0, false, false, false
 	if self.fogo then
 		self.fogo:Destroy()
 	end
-	self.bola = nil
+	self.bola, self.circulo = nil, nil
 	self.fogo = Instance.new("Folder")
 	self.fogo.Name = "Efeitos"
 	self.fogo.Parent = self.vitrine
+end
+
+-- "t" = segundos desde que a mão bateu no chão
+local function atualizarPilar(self: any, t: number, mao: Vector3)
+	if t < 0 then
+		if self.bola then
+			self.bola:por(mao, math.clamp((self.t - ESPERA) / self.magia.formar, 0, 1))
+		end
+	elseif self.bola then
+		self.bola:sumir()
+		self.bola, self.bateu = nil, true
+		local poder = Magias.poder(jogador)
+		PilarDeFogo.toque(self.fogo, mao, poder)
+		self.circulo = PilarDeFogo.circulo(self.fogo, Magias.raio(jogador, self.magia), poder)
+		self.circulo:por(Vector3.new(0, SOLA, -LONGE))
+		self.circulo:acender(self.magia.brota)
+	elseif self.circulo and t >= self.magia.brota then
+		self.circulo:brotar()
+		self.circulo, self.explodiu, self.fim = nil, true, self.t
+	end
 end
 
 local function atualizar(self: any, dt: number)
@@ -191,11 +219,13 @@ local function atualizar(self: any, dt: number)
 	self.t += dt
 	local t = self.t
 	local mao = posar(self)
-	if t >= ESPERA and not self.bola and not self.explodiu then
+	if t >= ESPERA and not self.bola and not self.bateu then
 		self.bola = Fogo.bola(self.fogo, Magias.poder(jogador))
 	end
 	local alvo = Vector3.new(0, SOLA + 1.6, -LONGE)
-	if self.bola then
+	if self.magia.forma == "pilar" then
+		atualizarPilar(self, t - ESPERA - SEGURA - Magias.SOLTA, mao)
+	elseif self.bola then
 		local voo = t - ESPERA - SEGURA - Magias.SOLTA
 		if voo < 0 then
 			self.bola:por(mao, math.clamp((t - ESPERA) / self.magia.formar, 0, 1))
@@ -209,17 +239,23 @@ local function atualizar(self: any, dt: number)
 			self.bola:por(self.de:Lerp(alvo, math.min(foi, 1)), 1)
 			if foi >= 1 then
 				self.bola:sumir()
-				self.bola, self.explodiu, self.fim = nil, true, t
+				self.bola, self.bateu, self.explodiu, self.fim = nil, true, true, t
 				Fogo.explodir(self.fogo, alvo, Magias.raio(jogador, self.magia), SOLA, Magias.poder(jogador))
 			end
 		end
-	elseif self.explodiu and t - self.fim > DESCANSA then
+	end
+	if self.explodiu and t - self.fim > DESCANSA then
 		recomecar(self)
 	end
 	-- Abre com o arremesso e volta para perto quando a cena recomeça
-	local abre = if t > ESPERA + SEGURA then 1 else 0
+	local abre = if self.t > ESPERA + SEGURA then 1 else 0
 	self.abre += (abre - self.abre) * (1 - math.exp(-(if abre == 1 then 5 else 3) * dt))
-	self.camera.CFrame = CFrame.lookAt((PERTO.de :: Vector3):Lerp(ABERTA.de, self.abre), (PERTO.olha :: Vector3):Lerp(ABERTA.olha, self.abre))
+	local longeDe: Vector3, longeOlha: Vector3 = ABERTA.de, ABERTA.olha
+	if self.magia.forma == "pilar" then
+		local poder = Magias.poder(jogador)
+		longeDe, longeOlha = ALTA.fraca.de:Lerp(ALTA.forte.de, poder), ALTA.fraca.olha:Lerp(ALTA.forte.olha, poder)
+	end
+	self.camera.CFrame = CFrame.lookAt((PERTO.de :: Vector3):Lerp(longeDe, self.abre), (PERTO.olha :: Vector3):Lerp(longeOlha, self.abre))
 end
 
 function Previa.tocar(self: any, magia: any, equipados: { [string]: string })
@@ -241,6 +277,10 @@ function Previa.parar(self: any)
 	if self.bola then
 		self.bola:sumir()
 		self.bola = nil
+	end
+	if self.circulo then
+		self.circulo:apagar()
+		self.circulo = nil
 	end
 	if self.fogo then
 		self.fogo:Destroy()
