@@ -41,7 +41,13 @@ local function quantos(n: number): number
 	return math.max(math.round(n * (QUANTOS[Ajustes.valor("Particulas")] or 1)), 1)
 end
 
-local function cubo(pai: Instance, cor: Color3, material: Enum.Material?): Part
+-- Criar as centenas de peças de uma explosão num quadro só dava um engasgo na hora do impacto. As usadas no mundo voltam
+-- para a reserva, e enquanto a bola está na mão ela se enche aos poucos
+local RESERVA, POR_QUADRO = 360, 10
+local GUARDADAS = CFrame.new(0, -300, 0)
+local reserva: { Part } = {}
+
+local function nova(pai: Instance): Part
 	local parte = Instance.new("Part")
 	parte.Name = "Fogo"
 	parte.Anchored = true
@@ -51,11 +57,47 @@ local function cubo(pai: Instance, cor: Color3, material: Enum.Material?): Part
 	parte.CastShadow = false
 	parte.TopSurface = Enum.SurfaceType.Smooth
 	parte.BottomSurface = Enum.SurfaceType.Smooth
+	parte.Material = Enum.Material.Neon
+	parte.Size = Vector3.one * 0.05
+	parte.CFrame = GUARDADAS
+	parte.Parent = pai
+	return parte
+end
+
+local function cubo(pai: Instance, cor: Color3, material: Enum.Material?): Part
+	local parte = (if pai == workspace then table.remove(reserva) else nil) or nova(pai)
+	parte.Shape = Enum.PartType.Block
+	parte.CastShadow = false
+	parte.Transparency = 0
 	parte.Material = material or Enum.Material.Neon
 	parte.Color = cor
 	parte.Size = Vector3.one * 0.05
-	parte.Parent = pai
 	return parte
+end
+
+-- Acabou de usar. As que levam luz ou partículas não servem para outra coisa
+local function largar(parte: BasePart)
+	if parte.Parent == workspace and parte:IsA("Part") and #reserva < RESERVA and #parte:GetChildren() == 0 then
+		parte.Transparency = 1
+		parte.CFrame = GUARDADAS
+		table.insert(reserva, parte)
+	else
+		parte:Destroy()
+	end
+end
+
+local function encher(ate: number)
+	efeitos[{ andar = function()
+		for _ = 1, POR_QUADRO do
+			if #reserva >= math.min(ate, RESERVA) then
+				return false
+			end
+			local parte = nova(workspace)
+			parte.Transparency = 1
+			table.insert(reserva, parte)
+		end
+		return true
+	end }] = true
 end
 
 local function entre(faixa: { number }, k: number): number
@@ -295,14 +337,14 @@ local function andarBola(self: any, dt: number): boolean
 	end
 	if vida <= 0 and self.miolo.Parent then
 		for _, parte in self.partes do
-			parte:Destroy()
+			largar(parte)
 		end
 	end
 	for i = #self.rastro, 1, -1 do
 		local pedaco: Rastro = self.rastro[i]
 		pedaco.idade += dt / self.vidaRastro
 		if pedaco.idade >= 1 then
-			pedaco.parte:Destroy()
+			largar(pedaco.parte)
 			table.remove(self.rastro, i)
 		else
 			local k = pedaco.idade
@@ -339,6 +381,7 @@ function Fogo.bola(pai: Instance, poder: number): any
 		table.insert(self.partes, parte)
 	end
 	if pai == workspace then
+		encher(quantos(80 + 190 * p))
 		-- Numa peça à parte, que fica um pouco mais que a bola
 		local sopro = cubo(pai, OURO)
 		sopro.Transparency = 1
@@ -628,7 +671,7 @@ function Fogo.explodir(pai: Instance, ponto: Vector3, raio: number, chao: number
 			local pedaco = pedacos[i]
 			local k = (t - pedaco.nasce) / pedaco.vida
 			if k >= 1 then
-				pedaco.parte:Destroy()
+				largar(pedaco.parte)
 				table.remove(pedacos, i)
 			elseif k >= 0 then
 				pedaco.mover(pedaco.parte, k)
