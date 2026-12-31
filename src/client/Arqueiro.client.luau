@@ -1,6 +1,6 @@
 --!strict
 -- Arqueiro: com o arco nas mãos, segurar o ataque pesado mira e um clique do leve solta a flecha; segurar o leve carrega
--- o tiro forte, que quebra a defesa, com os pés presos no chão; sem mirar, o leve é o combo de
+-- o tiro forte, que quebra a defesa. Em todo tiro os pés ficam presos no chão; sem mirar, o leve é o combo de
 -- perto (Ataque). O corpo de quem mira é do ArcoMao, a câmera no ombro da Trava e o dano do ArcoService (servidor).
 -- Aqui também voam as flechas de todos: as do próprio jogador na hora, as dos outros quando o servidor avisa.
 
@@ -31,7 +31,7 @@ local FUNDO = 0.45 -- studs que a ponta entra no que ela acerta
 local FICA_CHAO, FICA_CORPO = 6, 4 -- segundos cravada
 local MUITAS = 40 -- cravadas ao mesmo tempo: passou disso, a mais velha some
 local PONTA = 3.1 -- do fim dela à ponta
-local FREIO = 14 -- quem andava mirando planta os pés para carregar
+local FREIO = 14 -- quem andava mirando planta os pés para atirar
 local ESPERA = 1 -- segundos que a flecha dos outros espera o servidor dizer que acertou
 
 local jogador = Players.LocalPlayer
@@ -47,7 +47,9 @@ local querMirar = false
 local mirava = false
 local tiroAte = 0
 local leveDesde: number? = nil -- quando o leve foi apertado, se ainda está preso
-local carga: { desde: number, entrada: number, humanoid: Humanoid }? = nil
+local cargaDesde: number? = nil -- quando o tiro forte começou a carregar
+local firme: { desde: number, entrada: number, humanoid: Humanoid }? = nil -- os pés presos no chão
+local presoAte = 0
 local contagem = 0
 local voos: { Voo } = {}
 local cravadas: { Model } = {}
@@ -258,15 +260,10 @@ end
 
 -- Para de carregar. "avisa" = o servidor ainda não sabe (o tiro já conta para ele)
 local function largar(personagem: Model?, avisa: boolean)
-	local atual = carga
-	if not atual then
+	if not cargaDesde then
 		return
 	end
-	carga = nil
-	Velocidade.impor("Arco", nil)
-	if not (personagem and Rolamento.instante(personagem)) then -- rolando, quem devolve o pulo é o Dash
-		atual.humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
-	end
+	cargaDesde = nil
 	if personagem then
 		ArcoMao.pedirCarga(personagem, false)
 	end
@@ -275,9 +272,30 @@ local function largar(personagem: Model?, avisa: boolean)
 	end
 end
 
-local function carregar(personagem: Model, humanoid: Humanoid, root: BasePart)
-	carga = { desde = os.clock(), entrada = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude, humanoid = humanoid }
-	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+-- Prende os pés no chão, ou solta. A cada quadro
+local function firmar(personagem: Model?, humanoid: Humanoid?, root: BasePart?, sim: boolean)
+	local atual = firme
+	if not sim or not humanoid or not root then
+		if atual then
+			firme = nil
+			Velocidade.impor("Arco", nil)
+			if not (personagem and Rolamento.instante(personagem)) then -- rolando, quem devolve o pulo é o Dash
+				atual.humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+			end
+		end
+		return
+	end
+	if not atual then
+		atual = { desde = os.clock(), entrada = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude, humanoid = humanoid }
+		firme = atual
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+	end
+	local desde = os.clock() - (atual :: any).desde
+	Velocidade.impor("Arco", if desde < 0.4 then (atual :: any).entrada * math.exp(-FREIO * desde) else 0)
+end
+
+local function carregar(personagem: Model)
+	cargaDesde = os.clock()
 	ArcoMao.pedirCarga(personagem, true)
 	evento:FireServer("Carregar", true)
 end
@@ -287,7 +305,7 @@ local function atirar(personagem: Model, root: BasePart, forte: boolean)
 	if not daMao then
 		return
 	end
-	tiroAte = 0
+	tiroAte, presoAte = 0, os.clock() + Arco.PRESO
 	contagem += 1
 	local origem = root.CFrame * daMao
 	-- Encostado numa parede a mão já passou dela: sai do peito, e crava ali mesmo
@@ -309,6 +327,7 @@ RunService:BindToRenderStep("Arqueiro", Enum.RenderPriority.Input.Value + 5, fun
 	if not personagem or not humanoid or not root then
 		mirava, leveDesde = false, nil
 		largar(nil, false)
+		firmar(nil, nil, nil, false)
 		Velocidade.limitar("Mira", nil)
 		return
 	end
@@ -329,13 +348,19 @@ RunService:BindToRenderStep("Arqueiro", Enum.RenderPriority.Input.Value + 5, fun
 	end
 	ArcoMao.pedir(personagem, mira)
 	Velocidade.limitar("Mira", if mira then Arco.PARADA else nil)
+	local agora = os.clock()
+	local outraCoisa = Golpe.atual(personagem) ~= nil or Rolamento.instante(personagem) ~= nil or Saque.bloqueando(personagem) or humanoid.Health <= 0
+	if outraCoisa then
+		presoAte = 0
+	end
+	-- Do botão descer até a flecha sair, e mais um pouco: não dá para atirar andando
+	firmar(personagem, humanoid, root, not outraCoisa and (agora < presoAte or mira and (leveDesde ~= nil or agora < tiroAte)))
 	if not mira then
 		return
 	end
 	ArcoMao.inclinar(personagem, math.deg(math.asin(math.clamp(workspace.CurrentCamera.CFrame.LookVector.Y, -1, 1))))
-	local agora = os.clock()
-	if Golpe.atual(personagem) or Rolamento.instante(personagem) or Saque.bloqueando(personagem) then
-		if carga then -- levou um golpe, rolou ou subiu a guarda: perde a carga, e soltar o botão não atira
+	if outraCoisa then
+		if cargaDesde then -- levou um golpe, rolou ou subiu a guarda: perde a carga, e soltar o botão não atira
 			largar(personagem, true)
 			leveDesde = nil
 		end
@@ -344,18 +369,14 @@ RunService:BindToRenderStep("Arqueiro", Enum.RenderPriority.Input.Value + 5, fun
 	local pronta = ArcoMao.puxada(personagem) >= 1 and Vigor.pode()
 	if agora < tiroAte then
 		if pronta then
-			local forte = carga ~= nil and agora - carga.desde >= Arco.CARGA
+			local forte = cargaDesde ~= nil and agora - cargaDesde >= Arco.CARGA
 			largar(personagem, not forte)
 			atirar(personagem, root, forte)
 		end
-	elseif leveDesde and not carga and pronta and agora - leveDesde >= Arco.SEGURA then
-		carregar(personagem, humanoid, root)
-	elseif carga and not leveDesde then
+	elseif leveDesde and not cargaDesde and pronta and agora - leveDesde >= Arco.SEGURA then
+		carregar(personagem)
+	elseif cargaDesde and not leveDesde then
 		largar(personagem, true) -- o botão foi solto por fora do jogo
-	end
-	if carga then
-		local desde = agora - carga.desde
-		Velocidade.impor("Arco", if desde < 0.4 then carga.entrada * math.exp(-FREIO * desde) else 0)
 	end
 end)
 

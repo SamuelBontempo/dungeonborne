@@ -1,7 +1,7 @@
 --!strict
 -- Trava de mira: Ctrl liga e desliga, ou vale enquanto segura (configuração "ModoTrava"). O mouse fica preso no centro e gira a câmera, a câmera vai
 -- para o ombro (configuração "Ombro") e o personagem fica virado para a mira. É a "trava do shift" do Roblox,
--- refeita aqui porque o Shift é a corrida e a original depende de uma opção do jogador. Mirando uma magia ou o arco ela liga sozinha.
+-- refeita aqui porque o Shift é a corrida e a original depende de uma opção do jogador. Mirando o arco ela liga sozinha; nas magias o jogador escolhe.
 
 local OMBRO = 1.75 -- studs para o lado
 local FOLGA = 0.5 -- distância mínima da câmera até uma parede
@@ -14,7 +14,6 @@ local UserInputService = game:GetService("UserInputService")
 
 local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
 local ArcoMao = require(script.Parent:WaitForChild("ArcoMao")) :: any
-local Conjuro = require(script.Parent:WaitForChild("Conjuro")) :: any
 local Giro = require(script.Parent:WaitForChild("Giro")) :: any
 local IconeMira = require(script.Parent:WaitForChild("IconeMira")) :: any
 local MenuInicial = require(script.Parent:WaitForChild("MenuInicial")) :: any
@@ -72,8 +71,8 @@ RunService:BindToRenderStep("Trava", Enum.RenderPriority.Camera.Value + 1, funct
 	local camera = workspace.CurrentCamera
 	local personagem = jogador.Character
 	local humanoid = personagem and personagem:FindFirstChildOfClass("Humanoid")
-	-- Mirando uma magia ou o arco ela liga sozinha, e desliga quando o braço volta
-	local mirando = personagem ~= nil and (Conjuro.ocupado(personagem) or ArcoMao.mirando(personagem))
+	-- Mirando o arco ela liga sozinha, e desliga quando o braço volta
+	local mirando = personagem ~= nil and ArcoMao.mirando(personagem)
 	local vale = (ligada or mirando) and not MenuInicial.aberto() and camera.CameraType == Enum.CameraType.Custom
 		and humanoid ~= nil and humanoid.Health > 0
 
