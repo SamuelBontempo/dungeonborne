@@ -23,7 +23,6 @@ local REDUCAO_BLOQUEIO = 0.8 -- parte do dano que o bloqueio segura
 local ANGULO_BLOQUEIO = 75 -- graus para cada lado da frente do personagem
 local EMPURRAO = 9 -- studs/s de um golpe comum
 local EMPURRAO_BLOQUEADO = 0.6 -- parte do empurrão que passa pela defesa
-local PARA_PERTO, PUXAO = 3.2, 5.5 -- studs entre os dois no fim de um puxão, e studs/s por stud que falta
 local ATORDOADO = 0.85 -- segundos sem agir depois que a defesa quebra
 
 export type Resultado = "Nada" | "Normal" | "Bloqueado" | "Quebrou"
@@ -75,7 +74,7 @@ end
 -- golpe comum o bloqueio ainda reduz o dano dele, mas a defesa abre.
 -- "tranco" = segundos em que o golpe, se entrar, interrompe e segura o ataque de quem apanhou
 -- "atacante" = quem bateu, para os marcos dos status dele; o dano já vem com a arma e os atributos (Ataques)
--- "repele" = studs/s com que o golpe joga quem apanhou para longe; negativo, puxa para perto de "origem"
+-- "repele" = studs/s com que o golpe joga quem apanhou para longe
 function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: boolean?, tranco: number?, atacante: Lutador.Quem?, repele: number?): (number, Resultado)
 	local humanoid = alvo:FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 or dano <= 0 then
@@ -118,13 +117,8 @@ function Combate.causarDano(alvo: Model, dano: number, origem: Vector3, pesado: 
 	if not bloqueado or repele then
 		local root = alvo:FindFirstChild("HumanoidRootPart")
 		local para = if root and root:IsA("BasePart") then (root.Position - origem) * Vector3.new(1, 0, 1) else Vector3.zero
-		local forca, sentido = repele or EMPURRAO, 1
-		if forca < 0 then
-			-- Puxado, ele para na frente de quem bateu, sem atravessar
-			forca, sentido = math.clamp((para.Magnitude - PARA_PERTO) * PUXAO, 4, -forca), -1
-		end
-		alvo:SetAttribute("AtingidoDe", if para.Magnitude > 0.05 then para.Unit * sentido else Vector3.zAxis)
-		alvo:SetAttribute("Empurrao", forca * (if bloqueado then EMPURRAO_BLOQUEADO else 1))
+		alvo:SetAttribute("AtingidoDe", if para.Magnitude > 0.05 then para.Unit else Vector3.zAxis)
+		alvo:SetAttribute("Empurrao", (repele or EMPURRAO) * (if bloqueado then EMPURRAO_BLOQUEADO else 1))
 	end
 	if bloqueado and repele then
 		somar(alvo, "Empurrado")

@@ -75,14 +75,16 @@ local GUARDA: Pose = com(PosesEspada.GUARDA, {
 })
 PosesFoice.GUARDA = GUARDA
 
--- Andando: o cabo em pé, apoiado no ombro direito, com a lâmina por cima da cabeça. Correndo ele cai para trás e a
--- lâmina vai arrastada, virada para fora. Só o que muda nos braços
+-- Andando: em pé na frente do braço direito, inclinada para fora, com a lâmina por cima da cabeça. Correndo a mão vai para
+-- trás e ela arrasta, virada para fora. Só o que muda nos braços
 PosesFoice.ANDANDO = com({}, {
-	mao = { 1.28, -0.28, -0.68 }, cotR = 14, laminaX = 104, laminaY = 4, laminaZ = -14, pega = 1.2, segura = 0, desliza = 0,
+	mao = { 1.5, -0.2, -1 }, cotR = 12, laminaX = 74, laminaY = -60, laminaZ = -78, pega = 1.2, segura = 0, desliza = 0,
 })
 PosesFoice.CORRENDO = com({}, {
-	mao = { 1.72, -0.52, 0.34 }, cotR = 12, laminaX = 194, laminaY = 14, laminaZ = 84, pega = -0.9, segura = 0, desliza = 0,
+	mao = { 1.72, -0.52, 0.34 }, cotR = 12, laminaX = -14, laminaY = -166, laminaZ = -96, pega = -0.9, segura = 0, desliza = 0,
 })
+-- No meio do caminho entre as duas ela passa por fora do braço: graus para a direita e studs que a mão desce no cabo
+PosesFoice.POR_FORA = { graus = 28, desliza = 0.9 }
 
 -- Bloqueio: o cabo deitado na frente do rosto, nas duas mãos, com a lâmina protegendo o lado esquerdo
 PosesFoice.BLOQUEIO_CIMA = com({
@@ -123,11 +125,12 @@ PosesFoice.PASSO_TRAS = vestir(PosesEspada.PASSO_TRAS, {
 	{ mao = { 0.66, -0.22, -0.95 }, laminaX = 32, laminaY = 50 },
 	{ mao = { 0.62, -0.4, -0.8 }, laminaX = 36, laminaY = 58 },
 })
+-- Para a frente ela fica para trás, à direita: é de onde sai o corte do passo (FoiceInvestida)
 PosesFoice.PASSO_FRENTE = vestir(PosesEspada.PASSO_FRENTE, {
-	{},
-	{ mao = { 0.8, -0.4, -0.6 }, laminaX = 32, laminaY = 44, laminaZ = 30 },
-	{ mao = { 0.8, -0.4, -0.6 }, laminaX = 28, laminaY = 42, laminaZ = 26 },
-	{ mao = { 0.7, -0.38, -0.75 }, laminaX = 36, laminaY = 50 },
+	{ chestY = -26, headY = 38, mao = { 1.35, -0.3, -0.85 }, laminaX = 8, laminaY = -100, laminaZ = -70, segura = 0, desliza = 0.9, armXL = 40, armYL = 0, armZL = 20, elbowL = 50 },
+	{ mao = { 1.45, -0.36, -0.85 }, laminaX = -10, laminaY = -138, laminaZ = -92, segura = 0, desliza = 1, armXL = 46, armYL = 0, armZL = 22, elbowL = 56, chestY = -34, headY = 46 },
+	{ mao = { 1.45, -0.36, -0.85 }, laminaX = -10, laminaY = -134, laminaZ = -90, segura = 0, desliza = 1, armXL = 46, armYL = 0, armZL = 22, elbowL = 56, chestY = -34, headY = 46 },
+	{ mao = { 1.1, -0.36, -0.8 }, chestY = -20, headY = 34, laminaX = 26, laminaY = -40, laminaZ = -50, segura = 0, desliza = 0.8, armXL = 60, armYL = -6, armZL = 12, elbowL = 52 },
 })
 PosesFoice.PASSO_DIREITA = vestir(PosesEspada.PASSO_DIREITA, {
 	{},
@@ -186,7 +189,7 @@ GOLPES.Foice2 = {
 	q(0.1, {
 		pitch = -9, yaw = -18, chestX = -5, chestY = -45, headX = 12, headY = 57, crouch = 0.18,
 		legXL = 30, legXR = -28,
-		mao = { 1.3, 0.15, -1.1 }, cotR = 16, laminaX = 40, laminaY = -112, laminaZ = 170, segura = 0, pega = -1.1,
+		mao = { 1.3, 0.1, -1.2 }, cotR = 16, laminaX = 50, laminaY = -112, laminaZ = 170, desliza = 1.1, segura = 0, pega = -1.1,
 		armXL = 54, armYL = -20, armZL = 10, elbowL = 50,
 	}),
 	q(0.2, {
@@ -216,67 +219,71 @@ GOLPES.Foice2 = {
 	q(1, {}),
 }
 
--- 3: a volta inteira. A foice puxa o corpo pela esquerda, nas duas mãos, rente à cintura (a volta é o "giro" do Golpe)
+-- 3: a lâmina vira no alto e passa deitada na altura da cintura, com a passada mais funda do combo
 GOLPES.Foice3 = {
-	q(0.13, {
-		pitch = -8, yaw = 6, chestX = -5, chestY = 24, headX = 11, headY = -20, crouch = 0.2,
-		legXL = -18, legXR = 22,
-		mao = { 0.5, -0.05, -1 }, laminaX = 12, laminaY = 104, laminaZ = 268, pega = 1.6,
+	q(0.09, {
+		pitch = -5, yaw = 11, chestX = 0, chestY = 38, headX = 4, headY = -46, crouch = 0.12,
+		legXL = -26, legXR = 28,
+		mao = { 0.4, 0.3, -1.1 }, laminaX = 32, laminaY = 116, laminaZ = 172, pega = 1.6, segura = 0.7,
+		armXL = 40, armYL = 0, armZL = 20, elbowL = 50,
 	}),
-	q(0.33, { -- no meio da volta, na ponta do pé, o corpo de contrapeso
-		pitch = 2, yaw = 0, roll = -5, chestX = 4, chestY = 12, headX = -4, headY = 22, crouch = 0.05, hop = 0.1,
-		legXL = 10, legXR = -16, liftR = 0.3, legZR = 14,
-		mao = { 0.45, -0.05, -1.15 }, laminaX = 3, laminaY = 92, laminaZ = 270, pega = 1.65,
+	q(0.19, { -- o peso desce antes de a lâmina sair
+		pitch = -9, yaw = 6, chestX = -4, chestY = 33, headX = 11, headY = -36, crouch = 0.22,
+		legXL = -8, legXR = 14, liftL = 0.14,
+		mao = { 0.45, 0, -1.1 }, laminaX = 12, laminaY = 114, laminaZ = 98, pega = 1.65,
 	}),
-	q(0.54, { -- trava as pernas, a lâmina ainda corre
-		pitch = -9, yaw = 4, chestX = -6, chestY = 24, headX = 14, headY = -24, crouch = 0.2,
-		legXL = -32, legXR = 33,
-		mao = { 0.4, -0.05, -1.1 }, laminaX = -3, laminaY = 104, laminaZ = 270, pega = 1.6,
+	q(0.3, {
+		pitch = -13, yaw = -2, chestX = -7, chestY = -4, headX = 18, headY = 4, crouch = 0.2,
+		legXL = 26, legXR = -20,
+		mao = { 0.68, -0.05, -1.3 }, cotR = 14, laminaX = 1, laminaY = 24, laminaZ = 90, pega = 1.5, segura = 0.6, desliza = 1,
+		armXL = 56, armYL = 0, armZL = 18, elbowL = 44,
 	}),
-	q(0.7, {
-		pitch = -9, yaw = 8, chestX = -4, chestY = 36, headX = 12, headY = -40, crouch = 0.19,
-		legXL = -30, legXR = 32,
-		mao = { 0.35, 0.05, -1.05 }, laminaX = 6, laminaY = 126, laminaZ = 280, pega = 1.6,
+	q(0.4, {
+		pitch = -14, yaw = -16, chestX = -7, chestY = -42, headX = 19, headY = 54, crouch = 0.27,
+		legXL = 42, legXR = -40,
+		mao = { 1.45, -0.08, -1.05 }, cotR = 10, laminaX = -3, laminaY = -64, laminaZ = 88, segura = 0, desliza = 1,
+		armXL = 20, armYL = 0, armZL = 40, elbowL = 34,
+	}),
+	q(0.58, {
+		pitch = -12, yaw = -17, chestX = -6, chestY = -46, headX = 17, headY = 58, crouch = 0.24,
+		legXL = 40, legXR = -37,
+		mao = { 1.45, -0.05, -1 }, cotR = 12, laminaX = 0, laminaY = -80, laminaZ = 80, segura = 0, pega = 1, desliza = 0.6,
+		armXL = 34, armYL = 0, armZL = 30, elbowL = 46,
 	}),
 	q(1, {}),
 }
 
--- 4: sobe por cima da cabeça, crava por trás do alvo e puxa: o corpo inteiro vai para trás com o cabo
+-- 4: por cima do ombro direito, desce atravessando a frente até o lado esquerdo. Um movimento só: nada volta atrás
 GOLPES.Foice4 = {
-	q(0.13, {
-		pitch = -1, yaw = 4, chestX = 5, chestY = 10, headX = -2, headY = -10, crouch = 0.08,
-		legXL = -24, legXR = 24,
-		mao = { 0.6, 0.8, -0.95 }, cotR = 22, laminaX = 76, laminaY = 70, laminaZ = 330, pega = 0.9, segura = 0.5,
-		armXL = 120, armYL = -20, armZL = 0, elbowL = 70,
+	q(0.12, { -- sobe no embalo da volta
+		pitch = -4, yaw = -17, chestX = 0, chestY = -46, headX = 6, headY = 58, crouch = 0.14,
+		legXL = 32, legXR = -30,
+		mao = { 1.3, 0.4, -0.95 }, cotR = 18, laminaX = 46, laminaY = -108, laminaZ = 20, segura = 0, pega = -1, desliza = 1.1,
+		armXL = 60, armYL = -10, armZL = 16, elbowL = 56,
 	}),
-	q(0.26, { -- no alto, o peso na perna de trás
-		pitch = 5, yaw = -12, chestX = 9, chestY = -26, headX = -10, headY = 34, crouch = 0.1,
-		legXL = -22, legXR = 22, liftL = 0.08,
-		mao = { 0.75, 1.2, -0.55 }, cotR = 28, laminaX = 128, laminaY = 14, laminaZ = 358, pega = -1,
-		armXL = 130, armYL = -30, armZL = 0, elbowL = 80, cotL = 26,
+	q(0.25, { -- no alto, o peso na perna de trás
+		pitch = 3, yaw = -19, chestX = 6, chestY = -46, headX = -5, headY = 60, crouch = 0.12,
+		legXL = 26, legXR = -26, liftR = 0.06,
+		mao = { 1.05, 0.95, -0.85 }, cotR = 24, laminaX = 58, laminaY = -138, laminaZ = -36, segura = 0.5, pega = -0.8, desliza = 0.9,
+		armXL = 100, armYL = -34, armZL = 0, elbowL = 60, cotL = 22,
 	}),
-	q(0.34, {
-		pitch = -9, yaw = -4, chestX = -6, chestY = 6, headX = 14, headY = 0, crouch = 0.1,
-		legXL = 16, legXR = 0, liftL = 0.2,
-		mao = { 0.6, 0.5, -1.25 }, cotR = 16, laminaX = 46, laminaY = -14, laminaZ = 360, desliza = 0.5, pega = -1,
-		armXL = 80, armYL = -30, armZL = 0, elbowL = 60, cotL = 22,
+	q(0.335, {
+		pitch = -10, yaw = -4, chestX = -6, chestY = -2, headX = 15, headY = 6, crouch = 0.12,
+		legXL = 4, legXR = 12, liftR = 0.22,
+		mao = { 0.7, 0.4, -1.3 }, cotR = 14, laminaX = 26, laminaY = -46, laminaZ = -62, segura = 0.3, pega = -0.6, desliza = 1,
+		armXL = 50, armYL = -10, armZL = 16, elbowL = 50,
 	}),
-	q(0.41, { -- crava
-		pitch = -18, yaw = 2, chestX = -13, chestY = 28, headX = 26, headY = -24, crouch = 0.24,
-		legXL = 40, legXR = -38,
-		mao = { 0.45, -0.05, -1.35 }, cotR = 12, laminaX = 14, laminaY = -8, laminaZ = 360, desliza = 1, pega = -0.9, segura = 0,
-		armXL = 20, armYL = -20, armZL = 26, elbowL = 60,
+	q(0.42, {
+		pitch = -18, yaw = 13, chestX = -11, chestY = 38, headX = 25, headY = -46, crouch = 0.28,
+		legXL = -46, legXR = 46,
+		mao = { 0.5, -0.08, -1.35 }, cotR = 10, laminaX = -3, laminaY = 58, laminaZ = -74, segura = 0, pega = 1, desliza = 1,
+		armXL = -24, armYL = 0, armZL = 38, elbowL = 34,
 	}),
-	q(0.55, { -- e arranca para si: o tronco abre para trás, as mãos vêm para o quadril
-		pitch = 1, yaw = -18, chestX = 2, chestY = -30, headX = 2, headY = 44, crouch = 0.26,
-		legXL = 40, legXR = -30,
-		mao = { 1.35, -0.4, -0.7 }, cotR = 14, laminaX = 14, laminaY = 14, laminaZ = 360, desliza = 0.8, pega = 1.35,
-		armXL = 60, armYL = -10, armZL = 4, elbowL = 50,
-	}),
-	q(0.72, {
-		pitch = -1, yaw = -18, chestX = 0, chestY = -28, headX = 4, headY = 42, crouch = 0.22,
-		legXL = 36, legXR = -28,
-		mao = { 1.2, -0.42, -0.65 }, cotR = 16, laminaX = 16, laminaY = 20, laminaZ = 366, desliza = 0.4, pega = 1.4,
+	q(0.62, { -- a lâmina ainda corre um pouco e o corpo assenta
+		pitch = -15, yaw = 15, chestX = -9, chestY = 43, headX = 21, headY = -52, crouch = 0.27,
+		legXL = -44, legXR = 44,
+		mao = { 0.38, 0, -1.2 }, laminaX = 3, laminaY = 96, laminaZ = -80, segura = 0.3, pega = 1.6, desliza = 0.4,
+		armXL = 0, armYL = 0, armZL = 30, elbowL = 42,
 	}),
 	q(1, {}),
 }
@@ -310,27 +317,31 @@ GOLPES.FoiceAereo = {
 	q(1, {}),
 }
 
--- De lado para o alvo, como uma lança: a cabeça da foice fura com a lâmina para baixo, e a volta rasga com o fio de dentro
-GOLPES.FoiceEstocada = {
-	q(0.12, {
-		pitch = -10, yaw = -24, chestX = -2, chestY = -34, headX = 13, headY = 52, crouch = 0.15,
-		legXL = 36, legXR = -34,
-		mao = { 1.45, -0.35, -0.2 }, cotR = 12, laminaX = 10, laminaY = 6, laminaZ = 6, pega = 1.35,
+-- Saindo do passo para a frente: a foice, que ficou para trás, passa rente ao chão e sobe cortando para a esquerda
+GOLPES.FoiceInvestida = {
+	q(0.08, {
+		pitch = -16, yaw = -18, chestX = -8, chestY = -43, headX = 21, headY = 56, crouch = 0.24,
+		legXL = 40, legXR = -38,
+		mao = { 1.42, -0.36, -0.8 }, cotR = 14, laminaX = -11, laminaY = -132, laminaZ = -92, segura = 0, pega = -1, desliza = 1.1,
+		armXL = 46, armYL = 0, armZL = 22, elbowL = 56,
 	}),
-	q(0.25, { -- as duas mãos empurram juntas
-		pitch = -17, yaw = -22, chestX = -6, chestY = -40, headX = 22, headY = 56, crouch = 0.16,
-		legXL = 46, legXR = -42, liftL = 0.05,
-		mao = { 0.42, 0, -1.2 }, cotR = 18, laminaX = 12, laminaY = 2, laminaZ = 0, desliza = 0.8, pega = 1.1,
+	q(0.22, {
+		pitch = -15, yaw = -2, chestX = -7, chestY = 0, headX = 20, headY = 2, crouch = 0.17,
+		legXL = 6, legXR = 12, liftR = 0.24,
+		mao = { 0.78, -0.12, -1.3 }, cotR = 12, laminaX = -5, laminaY = -34, laminaZ = -102, segura = 0, pega = -1, desliza = 1.1,
+		armXL = 20, armYL = 0, armZL = 30, elbowL = 46,
 	}),
-	q(0.42, { -- e trazem a lâmina de volta
-		pitch = -4, yaw = -22, chestX = 1, chestY = -30, headX = 6, headY = 48, crouch = 0.22,
-		legXL = 42, legXR = -34,
-		mao = { 1.35, -0.4, -0.25 }, cotR = 12, laminaX = 14, laminaY = 10, laminaZ = 0, pega = 1.35,
+	q(0.35, {
+		pitch = -9, yaw = 13, chestX = 0, chestY = 38, headX = 8, headY = -46, crouch = 0.14,
+		legXL = -44, legXR = 44,
+		mao = { 0.5, 0.4, -1.3 }, cotR = 12, laminaX = 22, laminaY = 60, laminaZ = -106, segura = 0, pega = 1, desliza = 0.9,
+		armXL = -18, armYL = 0, armZL = 36, elbowL = 34,
 	}),
-	q(0.64, {
-		pitch = -6, yaw = -18, chestX = -2, chestY = -20, headX = 9, headY = 36, crouch = 0.16,
-		legXL = 32, legXR = -28,
-		mao = { 1, -0.38, -0.6 }, cotR = 18, laminaX = 20, laminaY = 30, laminaZ = 20, pega = 1.45,
+	q(0.56, {
+		pitch = -8, yaw = 14, chestX = 1, chestY = 41, headX = 6, headY = -50, crouch = 0.15,
+		legXL = -40, legXR = 41,
+		mao = { 0.35, 0.36, -1.15 }, laminaX = 27, laminaY = 100, laminaZ = -98, segura = 0.4, pega = 1.6, desliza = 0.2,
+		armXL = 16, armYL = 0, armZL = 26, elbowL = 48,
 	}),
 	q(1, {}),
 }
@@ -368,13 +379,13 @@ GOLPES.FoiceCorrida = {
 	q(0.13, {
 		pitch = -16, yaw = -16, chestX = -9, chestY = -40, headX = 22, headY = 52, crouch = 0.16,
 		legXL = 40, legXR = -38,
-		mao = { 1.45, -0.45, -0.55 }, cotR = 14, laminaX = -9, laminaY = -146, laminaZ = -86, pega = -1.2, segura = 0.4,
+		mao = { 1.45, -0.45, -0.55 }, cotR = 14, laminaX = -9, laminaY = -146, laminaZ = -86, desliza = 0.6, pega = -1.2, segura = 0.4,
 		armXL = 56, armYL = -14, armZL = 6, elbowL = 60,
 	}),
 	q(0.26, {
 		pitch = -18, yaw = -2, chestX = -9, chestY = 2, headX = 24, headY = 0, crouch = 0.14,
 		legXL = 2, legXR = 14, liftR = 0.28,
-		mao = { 0.8, -0.2, -1.3 }, cotR = 12, laminaX = -9, laminaY = -38, laminaZ = -90, desliza = 1, pega = -1.1, segura = 0.4,
+		mao = { 0.95, 0, -1.25 }, cotR = 12, laminaX = -4, laminaY = -38, laminaZ = -90, desliza = 1.1, pega = -1.1, segura = 0.4,
 		armXL = 30, armYL = 0, armZL = 28, elbowL = 50,
 	}),
 	q(0.38, {
@@ -456,7 +467,7 @@ GOLPES.FoiceMoinho = {
 	q(0.76, {
 		pitch = -12, yaw = 13, chestX = -6, chestY = 40, headX = 16, headY = -46, crouch = 0.22,
 		legXL = -36, legXR = 38,
-		mao = { 0.4, 0.08, -1.2 }, laminaX = 0, laminaY = 96, laminaZ = -88, desliza = 0.4, segura = 0.2, pega = 1.6,
+		mao = { 0.4, 0.08, -1.2 }, laminaX = 0, laminaY = 96, laminaZ = -88, desliza = 0.9, segura = 0.2, pega = 1.6,
 		armXL = -14, armYL = 0, armZL = 34, elbowL = 40,
 	}),
 	q(1, {}),

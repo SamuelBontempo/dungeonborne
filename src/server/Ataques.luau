@@ -169,7 +169,7 @@ function Ataques.acertar(jogador: Quem, personagem: Model, tocado: any, ponto: a
 	vezes *= Status.dano(jogador, arma, golpe.pesado)
 	-- Uma casa decimal: arredondar para inteiro esconderia os pontos nos golpes leves
 	local bruto = math.round(golpe.dano * vezes * 10) / 10
-	local dano, resultado = Combate.causarDano(alvo, bruto, root.Position, golpe.pesado, golpe.tranco, jogador, golpe.repele or (golpe.puxa and -golpe.puxa))
+	local dano, resultado = Combate.causarDano(alvo, bruto, root.Position, golpe.pesado, golpe.tranco, jogador, golpe.repele)
 	if resultado == "Nada" then
 		return
 	end

@@ -52,7 +52,7 @@ local PONTA = 3.5 -- altura da ponta da lâmina, a partir do cabo
 local PONTA_FOICE = 3.45 -- a cabeça da foice: o risco sai de onde a lâmina começa e acompanha a volta
 local LARGA = 1.7 -- a partir de quantos studs do ombro a mão esquerda já largou o cabo da foice
 local PEGA_PERTO, PE_DO_CABO, ALTO_DO_CABO = 0.5, -1.7, 2.7 -- entre onde ela pode correr, a partir da mão direita
-local VOLTA_FOICE = Vector3.new(0.9, 0.5, 0.35) -- studs para fora do corpo no meio do caminho entre as costas e a mão
+local VOLTA_FOICE = Vector3.new(1.3, 0.5, 0.35) -- studs para fora do corpo no meio do caminho entre as costas e a mão
 local TEMPO_PEGA = 0.13 -- segundos para a mão esquerda pegar ou largar o cabo
 local MEDIR = 0.1 -- segundos depois de a roupa mudar para medir as costas: a troca inteira já terminou
 local TEMPO_DEITA, TEMPO_LEVANTA = 0.12, 0.45 -- segundos para a foice deitar nas costas no rolamento e voltar
@@ -84,6 +84,7 @@ type Estado = {
 	alerta: Mola, -- andando de lado ou de costas: a espada fica entre o corpo e o adversário
 	noPasso: boolean, -- estava no meio de um passo no quadro anterior
 	antesDoPasso: Pose?, -- corpo no quadro em que o passo começou
+	antesEscrito: boolean?, -- foice: a direção dele já foi escrita como a do corpo de agora
 	leva: number, -- 0 a 1: passo que saiu da corrida e leva a espada para trás do corpo
 	soltaLeva: number, -- segundos até a corrida reassumir a espada depois do passo
 	embalo: number, -- balanço do braço direito, atrasado: é o que move a ponta da espada
@@ -143,7 +144,7 @@ end
 
 -- Braço da espada e lâmina: no passo que sai da corrida eles continuam para trás
 local daEspada: { [string]: boolean } = {
-	armXR = true, armYR = true, armZR = true, elbowR = true, cotR = true, laminaX = true, laminaY = true,
+	armXR = true, armYR = true, armZR = true, elbowR = true, cotR = true, laminaX = true, laminaY = true, laminaZ = true, desliza = true,
 }
 
 local estados: { [Model]: Estado } = setmetatable({}, { __mode = "k" }) :: any
@@ -599,11 +600,16 @@ local function comFoice(estado: Estado, pose: Pose, mov: Movimento): Pose
 	local tras, arrasto, t = estado.tras.valor, estado.arrasto.valor, mov.tempo
 	local corpo = table.clone(pose)
 	corpo.puxaL, corpo.laminaZ = 0, 0
-	-- Andando ela vai em pé, no ombro; correndo cai para trás e vai arrastada, primeiro o braço e depois a lâmina
+	-- Andando ela vai em pé, por fora do ombro; correndo cai para trás e vai arrastada, primeiro o braço e depois a lâmina
 	for campo, valor in PosesFoice.ANDANDO do
 		local lento = campo == "laminaX" or campo == "laminaY" or campo == "laminaZ"
 		corpo[campo] = lerp(valor, PosesFoice.CORRENDO[campo], if lento then arrasto else tras)
 	end
+	-- De uma para a outra ela dá a volta por fora: reto, o cabo atravessaria o ombro
+	local caminho = math.clamp(tras, 0, 1)
+	local fora = 4 * caminho * (1 - caminho)
+	corpo.laminaY -= PosesFoice.POR_FORA.graus * fora
+	corpo.desliza += PosesFoice.POR_FORA.desliza * fora
 	-- Ela pesa: o braço que a leva quase não balança
 	corpo.armXR += estado.embalo * lerp(0.12, 0.3, tras) - estado.quique * 16
 	corpo.elbowR += estado.embalo * 0.1
@@ -645,6 +651,8 @@ local function comFoice(estado: Estado, pose: Pose, mov: Movimento): Pose
 		guarda.laminaX += atraso * 2.2
 		guarda.laminaY += math.sin(t * 0.95 - 0.6) * 3
 		misturar(corpo, guarda, parado, bracos)
+		local volta = math.clamp(bracos, 0, 1)
+		corpo.desliza += PosesFoice.POR_FORA.desliza * 4 * volta * (1 - volta) -- o pé do cabo passa por cima da perna
 	end
 	return corpo
 end
@@ -718,6 +726,12 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 		-- O passo nasce do corpo como ele estava. Sem isto o fim do golpe ou da corrida se desfaz ao
 		-- mesmo tempo em que o passo entra, e braços e pernas pulam de lugar
 		local antes = estado.antesDoPasso
+		if antes and estado.foice and not estado.antesEscrito then
+			-- Escrita de outro jeito ela daria uma volta à toa no começo do passo
+			antes = table.clone(antes)
+			Golpe.aproximar(antes, corpo, 360)
+			estado.antesDoPasso, estado.antesEscrito = antes, true
+		end
 		if antes and instante < ENTRA_BRACOS then
 			local solta, bracos = Quadros.suave(0, ENTRA_PASSO, instante), Quadros.suave(0, ENTRA_BRACOS, instante)
 			for campo, valor in antes do
@@ -734,9 +748,14 @@ local function emPunho(personagem: Model, estado: Estado, pose: Pose, mov: Movim
 		if estado.leva > 0 and not estado.punhos then
 			-- Para a frente vindo da corrida, só o resto do corpo dá o passo: a espada vai no embalo
 			for campo in daEspada do
-				passo[campo] = lerp(passo[campo], if estado.foice then PosesFoice.CORRENDO[campo] else corpo[campo], estado.leva)
+				if passo[campo] then
+					passo[campo] = lerp(passo[campo], if estado.foice then PosesFoice.CORRENDO[campo] else corpo[campo], estado.leva)
+				end
 			end
-			if not estado.foice then
+			if estado.foice then
+				passo.chestY = lerp(passo.chestY, corpo.chestY, estado.leva) -- a mão já está atrás: torcido, o cabo entraria no peito
+				passo.headY = lerp(passo.headY, corpo.headY, estado.leva)
+			else
 				passo.armXR = lerp(passo.armXR, -32, estado.leva * (1 - estado.escudo)) -- com o escudo ela já vai armada
 				passo.armZR = lerp(passo.armZR, 20, estado.leva * (1 - estado.escudo))
 				passo.elbowR = lerp(passo.elbowR, 26, estado.leva * (1 - estado.escudo))
@@ -849,12 +868,7 @@ function Saque.aplicar(personagem: Model, pose: Pose, mov: Movimento, dt: number
 	local noPasso = Passo.instante(personagem) ~= nil
 	if noPasso and not estado.noPasso then
 		estado.antesDoPasso = estado.ultimo
-		if estado.foice and estado.antesDoPasso then
-			-- O fim de um golpe pode ter voltas a mais na lâmina: sem isto ela rodaria no passo
-			local antes = table.clone(estado.antesDoPasso)
-			Golpe.aproximar(antes, PosesFoice.GUARDA, 360)
-			estado.antesDoPasso = antes
-		end
+		estado.antesEscrito = false
 		estado.leva = math.clamp(estado.tras.valor, 0, 1) * math.clamp((Passo.frente(personagem) - 0.1) / 0.5, 0, 1)
 		estado.soltaLeva = SOLTA_LEVA
 	elseif not noPasso and estado.leva > 0 then
