@@ -14,24 +14,26 @@ local Arco = {}
 Arco.ATRIBUTO, Arco.ATRIBUTO_CARGA = "Mirando", "ArcoCarga" -- do personagem, postos pelo servidor
 
 Arco.DANO = 14 -- da flecha, antes da arma e dos atributos: quase o dobro do primeiro corte da espada
-Arco.VIGOR = 13 -- SP por flecha: atirar sem parar gasta mais do que volta
+Arco.VIGOR = 24 -- SP por flecha
+Arco.FOLEGO = 1.1 -- segundos sem o SP voltar depois de cada uma: com a espera comum o intervalo entre elas pagava o tiro
 Arco.TRANCO = 0.3 -- segundos sem atacar para quem levou: interrompe, mas não prende até a próxima
-Arco.PARADA = 6 -- studs/s: o máximo que se anda mirando
+Arco.PARADA = 6 -- studs/s: o máximo que se anda mirando, entre um tiro e outro
 
 -- Segundos de cada parte do tiro. Com a flecha já na mão, o primeiro pula a BUSCA
-Arco.BUSCA = 0.46 -- a mão vai à aljava
-Arco.ENCAIXA = 0.23 -- a flecha chega à corda
-Arco.PUXA = 0.37 -- a corda vem até o rosto
-Arco.SOLTA = 0.14 -- a mão abre, antes de buscar outra
+Arco.BUSCA = 0.48 -- a mão vai à aljava
+Arco.ENCAIXA = 0.24 -- a flecha chega à corda
+Arco.PUXA = 0.38 -- a corda vem até o rosto
+Arco.SOLTA = 0.15 -- a mão abre, antes de buscar outra
 Arco.PRONTA = Arco.BUSCA + Arco.ENCAIXA + Arco.PUXA
-Arco.ENTRE = Arco.SOLTA + Arco.PRONTA -- de uma flecha à outra: 1,2 s (pedido do Samuel)
+Arco.ENTRE = Arco.SOLTA + Arco.PRONTA -- de uma flecha à outra: 1,25 s (pedido do Samuel)
+Arco.PRESO = 0.45 -- segundos com os pés presos depois da flecha; antes dela, desde que o botão desce (pedido do Samuel)
 
--- Tiro carregado: com a corda no rosto, segurar o botão puxa mais um pouco. Quebra a defesa, mas prende os pés no chão.
--- Contando a flecha seguinte, dá um pouco menos de dano por segundo que os tiros comuns: o ganho é a defesa aberta
+-- Tiro carregado: com a corda no rosto, segurar o botão puxa mais um pouco. Quebra a defesa.
+-- Contando a flecha seguinte, dá o mesmo dano por segundo que os tiros comuns: o ganho é a defesa aberta
 Arco.SEGURA = 0.18 -- segundos com o botão preso para deixar de ser um clique
 Arco.CARGA = 0.9 -- segundos até a força toda; soltar antes disso é um tiro comum
 Arco.CARGA_DANO = 1.9 -- vezes o dano da flecha
-Arco.CARGA_VIGOR = 24
+Arco.CARGA_VIGOR = 38
 Arco.CARGA_TRANCO = 0.6
 Arco.CARGA_VELOCIDADE = 190
 
