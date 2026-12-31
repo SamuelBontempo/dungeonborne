@@ -41,6 +41,6 @@ return table.freeze({
 	FogoChama = { id = 70567043108876, pico = 0, partes = { { 0.030, 1.827 }, { 1.947, 3.678 }, { 3.798, 5.466 }, { 5.586, 7.197 } } },
 	FogoLanca = { id = 84652537302011, pico = 0, partes = { { 0.030, 0.867 }, { 0.987, 1.768 }, { 1.888, 2.616 } } },
 	FogoExplode = { id = 120674813531828, pico = 0, partes = { { 0.030, 1.722 }, { 1.842, 3.500 }, { 3.620, 5.153 } } },
-	CirculoArcano = { id = 0, pico = 0, partes = { { 0.030, 1.529 }, { 1.649, 2.993 } } },
-	FogoPilar = { id = 0, pico = 0, partes = { { 0.030, 2.450 }, { 2.570, 4.889 }, { 5.009, 7.164 } } },
+	CirculoArcano = { id = 73471943166864, pico = 0, partes = { { 0.030, 1.529 }, { 1.649, 2.993 } } },
+	FogoPilar = { id = 84537701038806, pico = 0, partes = { { 0.030, 2.450 }, { 2.570, 4.889 }, { 5.009, 7.164 } } },
 }) :: { [string]: { id: number, pico: number, partes: { { number } } } }

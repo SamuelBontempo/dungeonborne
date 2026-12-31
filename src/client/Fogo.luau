@@ -659,7 +659,7 @@ end
 Fogo.pecas = {
 	cubo = cubo, largar = largar, encher = encher, animar = animar, quantos = quantos, entre = entre, luzEm = luzEm,
 	corDoFogo = corDoFogo, sorteio = sorteio, chamas = chamas, fumaca = fumaca, brasas = brasas,
-	BRANCO = BRANCO, OURO = OURO, LARANJA = LARANJA, LUZ = LUZ, CASCA = CASCA, TERRA = TERRA, POEIRA = POEIRA,
+	BRANCO = BRANCO, OURO = OURO, LARANJA = LARANJA, VERMELHO = VERMELHO, LUZ = LUZ, CASCA = CASCA, TERRA = TERRA, POEIRA = POEIRA,
 	FUMACA_CLARA = FUMACA_CLARA, FUMACA_ESCURA = FUMACA_ESCURA, APAGA = APAGA, FRIO = FRIO,
 }
 
