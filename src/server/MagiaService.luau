@@ -181,8 +181,8 @@ local function queimar(jogador: Player, voo: Voo, ponto: Vector3)
 	perto.FilterDescendantsInstances = { voo.personagem }
 	local vistos: { [Model]: boolean } = {}
 	local acertos = {}
-	local bruto = Magias.dano(jogador, magia)
-	for _, peca in workspace:GetPartBoundsInRadius(ponto, magia.raio + LARGURA, perto) do
+	local bruto, raio = Magias.dano(jogador, magia), Magias.raio(jogador, magia)
+	for _, peca in workspace:GetPartBoundsInRadius(ponto, raio + LARGURA, perto) do
 		local alvo = peca:FindFirstAncestorOfClass("Model")
 		while alvo and not alvo:FindFirstChildOfClass("Humanoid") do
 			alvo = alvo:FindFirstAncestorOfClass("Model")
@@ -193,7 +193,7 @@ local function queimar(jogador: Player, voo: Voo, ponto: Vector3)
 		end
 		vistos[alvo] = true
 		local ate = root.Position - ponto
-		local parte = Magias.parte(magia, math.max(ate.Magnitude - LARGURA, 0))
+		local parte = Magias.parte(magia, math.max(ate.Magnitude - LARGURA, 0), raio)
 		-- Atrás de uma parede o fogo não chega
 		if parte <= 0 or parede(ponto, ate, { voo.personagem }) then
 			continue

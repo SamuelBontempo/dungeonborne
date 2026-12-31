@@ -17,7 +17,7 @@ local Esqueleto = require(script.Parent:WaitForChild("Esqueleto")) :: any
 local Fogo = require(script.Parent:WaitForChild("Fogo")) :: any
 local Poses = require(script.Parent:WaitForChild("PosesMagia")) :: any
 
-local ESPERA, SEGURA, DESCANSA = 0.5, 1.5, 2.6 -- segundos antes, com a bola na mão e depois da explosão
+local ESPERA, SEGURA, DESCANSA = 0.5, 1.5, 3.2 -- segundos antes, com a bola na mão e depois da explosão
 local LONGE = 17 -- studs até o que ela acerta
 local VOO = 42 -- mais devagar que no jogo, para dar para ver
 local SOLA = -3 -- altura do chão, com o meio do tronco em 0
@@ -192,7 +192,7 @@ local function atualizar(self: any, dt: number)
 	local t = self.t
 	local mao = posar(self)
 	if t >= ESPERA and not self.bola and not self.explodiu then
-		self.bola = Fogo.bola(self.fogo)
+		self.bola = Fogo.bola(self.fogo, Magias.poder(jogador))
 	end
 	local alvo = Vector3.new(0, SOLA + 1.6, -LONGE)
 	if self.bola then
@@ -210,7 +210,7 @@ local function atualizar(self: any, dt: number)
 			if foi >= 1 then
 				self.bola:sumir()
 				self.bola, self.explodiu, self.fim = nil, true, t
-				Fogo.explodir(self.fogo, alvo, self.magia.raio, SOLA)
+				Fogo.explodir(self.fogo, alvo, Magias.raio(jogador, self.magia), SOLA, Magias.poder(jogador))
 			end
 		end
 	elseif self.explodiu and t - self.fim > DESCANSA then

@@ -26,6 +26,7 @@ type Boneco = { base: CFrame, eixo: Vector3, angulo: number, velocidade: number 
 -- esquecer o boneco no meio do tombo, e ele fica deitado
 local bonecos: { [Model]: Boneco } = {}
 local tranco, trancoVelocidade = Vector3.zero, Vector3.zero
+local ronco, roncoTempo = 0, 0 -- o tremor que sobra depois de uma explosão
 
 local function lascas(ponto: Vector3, para: Vector3, quantas: number, cor: Color3, forca: number, tamanho: number?)
 	for _ = 1, quantas do
@@ -115,10 +116,11 @@ function Impactos.resultado(atacante: Model, alvo: Model, ponto: Vector3, result
 	end
 end
 
--- Uma explosão em "ponto": a câmera leva o tranco. "forca" de 0 (longe) a 1 (em cima)
+-- Uma explosão em "ponto": a câmera leva o tranco e ainda treme um pouco. "forca" 1 = bem perto; uma grande passa disso
 function Impactos.tremer(ponto: Vector3, forca: number)
 	local para = workspace.CurrentCamera.CFrame.Position - ponto
 	trancoVelocidade += (if para.Magnitude > 0.05 then para.Unit else Vector3.yAxis) * 13 * forca + Vector3.yAxis * 7 * forca
+	ronco = math.max(ronco, forca)
 end
 
 -- A explosão pegou em alguém
@@ -150,6 +152,14 @@ RunService:BindToRenderStep("Impactos", Enum.RenderPriority.Camera.Value + 3, fu
 	dt = math.min(dt, 0.05)
 	trancoVelocidade += (-420 * tranco - 30 * trancoVelocidade) * dt
 	tranco += trancoVelocidade * dt
+	if ronco > 0.02 then
+		-- Ondas lisas em vez de sorteio: treme sem dar estalo
+		roncoTempo += dt
+		trancoVelocidade += Vector3.new(math.sin(roncoTempo * 47), math.sin(roncoTempo * 61 + 1), math.sin(roncoTempo * 53 + 2)) * 95 * ronco * dt
+		ronco *= math.exp(-5 * dt)
+	else
+		ronco = 0
+	end
 	local camera = workspace.CurrentCamera
 	if tranco.Magnitude > 0.001 and camera.CameraType == Enum.CameraType.Custom then
 		camera.CFrame += tranco * (Ajustes.valor("Tremor") / 100)
