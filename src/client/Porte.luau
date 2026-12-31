@@ -69,15 +69,96 @@ end
 -- A aljava fica rente às costas, em diagonal, com a boca e as penas acima do ombro direito, que é por onde a mão chega.
 -- O arco cruza por cima dela na outra diagonal, da ponta no ombro esquerdo à ponta no quadril direito, com o punho no meio
 -- das costas. No rolamento ele deita na largura do corpo ("deita" de 0 a 1), senão as pontas fincam no chão.
--- "fundo" = Porte.fundoCostas
+-- Os dois encostam na roupa que há embaixo deles (Porte.encostos), e não na peça mais saliente das costas: um vão parece
+-- arco levitando, e entrar um pouco num capuz ou numa gola não incomoda (pedido do Samuel)
 Porte.NomeArco, Porte.NomeFlecha, Porte.NomeAljava = "Arco", "Flecha", "Aljava"
-local GROSSA = 0.42 -- da aljava: o arco passa por fora dela
-function Porte.arcoNasCostas(fundo: number, abre: number?, deita: number?): CFrame
-	return CFrame.new(-0.22, -0.3, fundo - CURVA + GROSSA + 0.17) * CFrame.Angles(math.rad(-(abre or 0)), 0, 0)
-		* CFrame.Angles(0, 0, math.rad(30 + 56 * (deita or 0))) * CFrame.Angles(0, math.rad(90), 0)
+export type Encosto = { fundo: number, graus: number } -- z das costas atrás do meio da peça, e o quanto elas inclinam
+export type Encostos = { arco: Encosto, aljava: Encosto }
+Porte.ENCOSTO_NU = { arco = { fundo = RENTE, graus = 0 }, aljava = { fundo = RENTE, graus = 0 } } :: Encostos
+local ARCO, TOMBA_ARCO = Vector2.new(-0.22, -0.3), 30 -- meio da peça nas costas, e graus da diagonal
+local ALJAVA, TOMBA_ALJAVA = Vector2.new(0.32, 0.26), -28
+local MEIA_VERGA, AFUNDA = 0.17, 0.14 -- meia grossura do arco; quanto a aljava entra na roupa, para o arco caber por cima
+local INCLINA_MAXIMO = 9
+
+function Porte.arcoNasCostas(encosto: Encosto, abre: number?, deita: number?): CFrame
+	return CFrame.new(ARCO.X, ARCO.Y, encosto.fundo + MEIA_VERGA) * CFrame.Angles(math.rad(-encosto.graus - (abre or 0)), 0, 0)
+		* CFrame.Angles(0, 0, math.rad(TOMBA_ARCO + 56 * (deita or 0))) * CFrame.Angles(0, math.rad(90), 0)
 end
-function Porte.aljavaNasCostas(fundo: number): CFrame
-	return CFrame.new(0.32, 0.26, fundo - CURVA) * CFrame.Angles(0, 0, math.rad(-28))
+function Porte.aljavaNasCostas(encosto: Encosto): CFrame
+	return CFrame.new(ALJAVA.X, ALJAVA.Y, encosto.fundo - AFUNDA) * CFrame.Angles(math.rad(-encosto.graus), 0, 0)
+		* CFrame.Angles(0, 0, math.rad(TOMBA_ALJAVA))
+end
+
+type Caixa = { cf: CFrame, meio: Vector3 }
+
+-- Até onde vão as costas neste ponto do tronco; nil = abaixo dele, sem nada pendurado
+local function fundoEm(caixas: { Caixa }, x: number, y: number): number?
+	local fundo = if math.abs(y) <= 1 then RENTE else nil
+	for _, caixa in caixas do
+		local o = caixa.cf:PointToObjectSpace(Vector3.new(x, y, 0))
+		local d = caixa.cf:VectorToObjectSpace(Vector3.zAxis)
+		local entra, sai = -math.huge, math.huge
+		for _, eixo in { "X", "Y", "Z" } do
+			local onde, rumo, meio = (o :: any)[eixo], (d :: any)[eixo], (caixa.meio :: any)[eixo]
+			if math.abs(rumo) > 1e-6 then
+				local a, b = (-meio - onde) / rumo, (meio - onde) / rumo
+				entra, sai = math.max(entra, math.min(a, b)), math.min(sai, math.max(a, b))
+			elseif math.abs(onde) > meio then
+				sai = -math.huge
+			end
+		end
+		if sai >= entra and sai > (fundo or 0) then
+			fundo = sai
+		end
+	end
+	return fundo
+end
+
+-- Mede as costas ao longo da peça, na metade de baixo e na de cima. "baixo" e "cima" = distâncias do meio dela;
+-- "qual" = o ponto que vale em cada metade, do mais fundo para o mais raso
+local function encostar(caixas: { Caixa }, meio: Vector2, tomba: number, baixo: { number }, cima: { number }, qual: { number }): Encosto
+	local rumo = Vector2.new(-math.sin(math.rad(tomba)), math.cos(math.rad(tomba)))
+	local fundos, alturas = {}, {}
+	for i, lado in { baixo, cima } do
+		local achados, altura = {}, 0
+		for _, s in lado do
+			local ponto = meio + rumo * s
+			local fundo = fundoEm(caixas, ponto.X, ponto.Y)
+			if fundo then
+				table.insert(achados, fundo)
+				altura += ponto.Y
+			end
+		end
+		table.sort(achados, function(a, b)
+			return a > b
+		end)
+		fundos[i], alturas[i] = achados[math.min(qual[i], #achados)], altura / #achados
+	end
+	local graus = math.clamp(math.deg(math.atan2(fundos[1] - fundos[2], alturas[2] - alturas[1])), -INCLINA_MAXIMO, INCLINA_MAXIMO)
+	local sobe = (alturas[1] + alturas[2]) / 2 - meio.Y
+	return { fundo = (fundos[1] + fundos[2]) / 2 + sobe * math.tan(math.rad(graus)), graus = graus }
+end
+
+-- Onde o arco e a aljava encostam, com a capa, o cabelo e a armadura do personagem. Varre as peças: guardar o resultado
+function Porte.encostos(personagem: Model): Encostos
+	local tronco, cabeca = personagem:FindFirstChild("Torso"), personagem:FindFirstChild("Head")
+	local caixas: { Caixa } = {}
+	for _, solda in personagem:GetDescendants() do
+		if solda:IsA("Weld") and solda.Part1 and (solda.Part0 == tronco or solda.Part0 == cabeca) and solda.Part1.Transparency < 1 then
+			local cf = solda.C0 * solda.C1:Inverse()
+			if solda.Part0 == cabeca then
+				cf += Vector3.new(0, 1.5, 0)
+			end
+			local meio = solda.Part1.Size / 2
+			if cf.Position.Z + meio.Magnitude > RENTE then
+				table.insert(caixas, { cf = cf, meio = meio })
+			end
+		end
+	end
+	return {
+		arco = encostar(caixas, ARCO, TOMBA_ARCO, { -1.9, -1.5, -1.1, -0.7, -0.2 }, { 0.3, 0.65, 1, 1.3 }, { 2, 1 }),
+		aljava = encostar(caixas, ALJAVA, TOMBA_ALJAVA, { -0.8, -0.57, -0.33 }, { -0.1, 0.13, 0.37, 0.6 }, { 2, 2 }),
+	}
 end
 
 -- O punho do arco, se ele está no corpo
@@ -202,9 +283,9 @@ function Porte.vestirBoneco(boneco: Model, arma: string?): boolean
 	local item = Itens.obter(arma)
 	local tronco = boneco:FindFirstChild("Torso") :: BasePart?
 	if item and item.arco and tronco then
-		local fundo = Porte.fundoCostas(boneco)
-		colar(boneco, item.arco.aljava, tronco.CFrame * Porte.aljavaNasCostas(fundo))
-		colar(boneco, item.modelo, tronco.CFrame * Porte.arcoNasCostas(fundo))
+		local encostos = Porte.encostos(boneco)
+		colar(boneco, item.arco.aljava, tronco.CFrame * Porte.aljavaNasCostas(encostos.aljava))
+		colar(boneco, item.modelo, tronco.CFrame * Porte.arcoNasCostas(encostos.arco))
 		return true
 	end
 	local lugar = Porte.lugar(arma)
