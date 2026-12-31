@@ -70,7 +70,7 @@ function Teclas.aoSoltar(acao: string, resposta: Resposta)
 end
 
 function Teclas.apertada(acao: string): boolean
-	return pressas[acao] ~= nil and not UserInputService:GetFocusedTextBox()
+	return pressas[acao] ~= nil and not MenuInicial.digitando()
 end
 
 -- Como a tecla da ação aparece na tela. Letras e sinais seguem o teclado do jogador (Ç no ABNT)
