@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Arco = require(game:GetService("ReplicatedStorage"):WaitForChild("Arco")) :: any
+local Itens = require(game:GetService("ReplicatedStorage"):WaitForChild("Itens")) :: any
 local Ajustes = require(script.Parent:WaitForChild("Ajustes")) :: any
 local Grimorio = require(script.Parent:WaitForChild("Grimorio")) :: any
 local IconeEstilo = require(script.Parent:WaitForChild("IconeEstilo")) :: any
@@ -32,7 +33,7 @@ RunService.PreRender:Connect(function()
 	if not gui.Enabled or not personagem then
 		return
 	end
-	local estilo = IconeEstilo.de(personagem:GetAttribute("Arma") ~= nil, personagem:GetAttribute("Escudo") ~= nil, Arco.naMao(personagem) ~= nil)
+	local estilo = IconeEstilo.de(personagem:GetAttribute("Arma") ~= nil, personagem:GetAttribute("Escudo") ~= nil, Arco.naMao(personagem) ~= nil, Itens.comFoice(personagem))
 	if estilo ~= desenhado then
 		desenhado = estilo
 		PecasHud.pintar(interior, PecasHud.DESENHO, function(x, y)

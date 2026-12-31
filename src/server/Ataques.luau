@@ -18,6 +18,7 @@ local Status = require(ReplicatedStorage:WaitForChild("Status")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
 
 local ALCANCE = 5.2 -- do centro do corpo à ponta da espada
+local ALCANCE_FOICE = 6.4
 local ALCANCE_PUNHO = 3.4 -- e ao punho esticado
 local FOLGA = 5 -- studs a mais, pelo atraso da rede com os dois em movimento
 local RECUO_ABERTURA = 3 -- studs: o cone do acerto nasce atrás do corpo, pelo mesmo atraso
@@ -56,6 +57,7 @@ function Ataques.comecar(jogador: Quem, personagem: Model, id: any, frente: any,
 		or personagem:GetAttribute("Atordoado") == true or Andamentos.trancado(jogador)
 		or (golpe.arco == true) ~= (Arco.naMao(personagem) ~= nil) -- o arco só tem os golpes dele, e eles só saem com ele
 		or (not golpe.bate and not golpe.arco and (golpe.punho ~= nil) ~= (personagem:GetAttribute("Arma") == nil)) -- soco só sem arma
+		or (golpe.foice == true) ~= Itens.comFoice(personagem) -- a foice também só tem os dela
 		or (golpe.semArma and personagem:GetAttribute("Arma") ~= nil)
 		or (golpe.escudo and personagem:GetAttribute("Escudo") == nil) then
 		return false
@@ -144,7 +146,7 @@ function Ataques.acertar(jogador: Quem, personagem: Model, tocado: any, ponto: a
 	end
 	local ate = rootAlvo.Position - root.Position
 	local plano = ate * Vector3.new(1, 0, 1)
-	local alcance = if golpe.punho then ALCANCE_PUNHO else ALCANCE
+	local alcance = if golpe.punho then ALCANCE_PUNHO elseif golpe.foice then ALCANCE_FOICE else ALCANCE
 	local limite = alcance + FOLGA + (golpe.alcance or 0) + math.abs(golpe.avanco[3]) * DEFASAGEM
 	if plano.Magnitude > limite or math.abs(ate.Y) > ALCANCE + FOLGA then
 		return
@@ -167,7 +169,7 @@ function Ataques.acertar(jogador: Quem, personagem: Model, tocado: any, ponto: a
 	vezes *= Status.dano(jogador, arma, golpe.pesado)
 	-- Uma casa decimal: arredondar para inteiro esconderia os pontos nos golpes leves
 	local bruto = math.round(golpe.dano * vezes * 10) / 10
-	local dano, resultado = Combate.causarDano(alvo, bruto, root.Position, golpe.pesado, golpe.tranco, jogador, golpe.repele)
+	local dano, resultado = Combate.causarDano(alvo, bruto, root.Position, golpe.pesado, golpe.tranco, jogador, golpe.repele or (golpe.puxa and -golpe.puxa))
 	if resultado == "Nada" then
 		return
 	end

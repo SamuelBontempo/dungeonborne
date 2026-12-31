@@ -7,9 +7,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Quadros = require(script.Parent:WaitForChild("Quadros")) :: any
 local PosesGolpe = require(script.Parent:WaitForChild("PosesGolpe")) :: any
 local PosesArco = require(script.Parent:WaitForChild("PosesArco")) :: any
+local PosesFoice = require(script.Parent:WaitForChild("PosesFoice")) :: any
 local PosesPunhos = require(script.Parent:WaitForChild("PosesPunhos")) :: any
 local PosesEscudo = require(script.Parent:WaitForChild("PosesEscudo")) :: any
 local Golpes = require(ReplicatedStorage:WaitForChild("Golpes")) :: any
+local Itens = require(ReplicatedStorage:WaitForChild("Itens")) :: any
 local Impulso = require(ReplicatedStorage:WaitForChild("Impulso")) :: any
 
 local Golpe = {}
@@ -73,7 +75,7 @@ function Golpe.trancar(personagem: Model, tempo: number, defesa: number, frente:
 	local esquerda = if math.abs(torcido) > 14 then torcido > 0 else vezes % 2 == 0
 	local nome = if esquerda then "TrancoL" else "TrancoR"
 	ativos[personagem] = { id = "Tranco", golpe = golpe, inicio = os.clock(), congeladoAte = 0, frente = 1, lado = 0,
-		lista = if arco then PosesArco.GOLPES[nome] elseif punhos then PosesPunhos.GOLPES[nome] else PosesGolpe[nome] }
+		lista = if arco then PosesArco.GOLPES[nome] elseif Itens.comFoice(personagem) then PosesFoice.GOLPES[nome] elseif punhos then PosesPunhos.GOLPES[nome] else PosesGolpe[nome] }
 end
 
 function Golpe.preso(personagem: Model): boolean
@@ -227,6 +229,24 @@ local function perto(valor: number, alvo: number, passo: number): number
 	return valor + math.round((alvo - valor) / passo) * passo
 end
 
+-- Escreve a direção da lâmina de "pose" do jeito mais perto de "alvo": a mesma se escreve por baixo ou por cima da
+-- cabeça, e com voltas inteiras a mais. "vel" acompanha. "fios" = de quantos em quantos graus o giro da lâmina se repete
+-- (180 na espada, que tem dois fios iguais; 360 na foice)
+function Golpe.aproximar(pose: Pose, alvo: Pose, fios: number, vel: Pose?)
+	local porBaixo, porCima = perto(pose.laminaY, alvo.laminaY, 360), perto(pose.laminaY + 180, alvo.laminaY, 360)
+	local xCima = 180 - pose.laminaX
+	if math.abs(porCima - alvo.laminaY) + math.abs(xCima - alvo.laminaX)
+		< math.abs(porBaixo - alvo.laminaY) + math.abs(pose.laminaX - alvo.laminaX) then
+		pose.laminaX, pose.laminaY, pose.laminaZ = xCima, porCima, pose.laminaZ + 180
+		if vel then
+			vel.laminaX = -vel.laminaX
+		end
+	else
+		pose.laminaY = porBaixo
+	end
+	pose.laminaZ = perto(pose.laminaZ, alvo.laminaZ, fios)
+end
+
 -- Os quadros são de um passo para a frente. Para trás a troca de pernas é a mesma, só que quem sai
 -- do chão é a outra; de lado as pernas abrem e fecham em vez de cruzar
 local function direcionar(pose: Pose, dados: Dados, k: number)
@@ -271,25 +291,15 @@ function Golpe.pose(personagem: Model, partida: Pose, anterior: Pose?, dt: numbe
 	local dados = ativos[personagem]
 	local quadros = dados.quadros
 	if not quadros then
-		local lista = dados.lista or PosesGolpe[dados.id] or PosesPunhos.GOLPES[dados.id] or PosesArco.GOLPES[dados.id] or PosesEscudo.GOLPES[dados.id]
+		local foice = Itens.comFoice(personagem)
+		local lista = dados.lista or (foice and PosesFoice.GOLPES[dados.id]) or PosesGolpe[dados.id] or PosesPunhos.GOLPES[dados.id] or PosesArco.GOLPES[dados.id] or PosesEscudo.GOLPES[dados.id]
 		local primeira = lista[1].pose
 		local inicio: Pose, vel: Pose = {}, {}
 		for campo in primeira do
 			inicio[campo] = partida[campo] or 0
 			vel[campo] = if anterior then (inicio[campo] - (anterior[campo] or inicio[campo])) / dt * dados.golpe.duracao else 0
 		end
-		-- A mesma direção se escreve de dois jeitos: por baixo ou por cima da cabeça
-		local porBaixo = perto(inicio.laminaY, primeira.laminaY, 360)
-		local porCima = perto(inicio.laminaY + 180, primeira.laminaY, 360)
-		local xCima = 180 - inicio.laminaX
-		if math.abs(porCima - primeira.laminaY) + math.abs(xCima - primeira.laminaX)
-			< math.abs(porBaixo - primeira.laminaY) + math.abs(inicio.laminaX - primeira.laminaX) then
-			inicio.laminaX, inicio.laminaY = xCima, porCima
-			vel.laminaX = -vel.laminaX
-		else
-			inicio.laminaY = porBaixo
-		end
-		inicio.laminaZ = perto(inicio.laminaZ, primeira.laminaZ, 180) -- os dois fios são iguais
+		Golpe.aproximar(inicio, primeira, if foice then 360 else 180, vel)
 		quadros = emendar(inicio, vel, lista)
 		dados.quadros = quadros
 		-- "partida" já foi vista: começar nela de novo seria um quadro parado

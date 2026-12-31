@@ -34,7 +34,7 @@ end
 
 -- "livre" = quanto o corpo pode mostrar o cansaço (0 no meio de golpe, rolamento, no ar, sentado).
 -- Muda a pose do quadro e devolve a direção da lâmina
-function Ofegante.aplicar(personagem: Model, pose: Pose, lamina: CFrame?, andando: number, livre: number, dt: number): CFrame?
+function Ofegante.aplicar(personagem: Model, pose: Pose, lamina: CFrame?, andando: number, livre: number, dt: number, foice: boolean?): CFrame?
 	local ativo = Ofegante.ativo(personagem)
 	local estado = estados[personagem]
 	if not estado then
@@ -91,6 +91,10 @@ function Ofegante.aplicar(personagem: Model, pose: Pose, lamina: CFrame?, andand
 
 	if lamina then
 		local descansa = CFrame.fromEulerAnglesYXZ(math.rad(lerp(-24, -17, andando)), math.rad(lerp(-6, -10, andando)), 0)
+		if foice then
+			-- A foice vira apoio: em pé, com o pé do cabo no chão e a lâmina por cima dele
+			descansa = CFrame.fromEulerAnglesYXZ(math.rad(lerp(84, 98, andando)), math.rad(8), math.rad(-10))
+		end
 		return lamina:Lerp(descansa, peso)
 	end
 	return nil

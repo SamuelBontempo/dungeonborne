@@ -17,5 +17,6 @@ Som novo: função em `sons/sons.py` + `gera.py` + enviar o .ogg + id em `sons/i
 - Um exemplar de cada som fica guardado em `SoundService.SonsCombate` (fim do `Sons.luau`): sem isso o Roblox descarrega o audio parado e o proximo toque sai uns 350 ms atrasado (medido no Play, 30/12/2026). Todo som que precise sair na hora faz o mesmo.
 - `src/client/Sons.luau`: volume de cada um (`VOLUME`) e a escolha pelo material. `src/client/SonsCombate.client.luau`: percebe cada momento lendo o estado das animacoes; o vento comeca antes, para o auge cair com a passagem da lamina. Os acertos saem do `Impactos`.
 - Fogo da magia: `FogoAcende`, `FogoChama` (trechos emendados enquanto segura), `FogoLanca` e `FogoExplode`, tocados pelo Conjuro e pelo Magia. Do pilar: `CirculoArcano` (dura o tempo do `brota`) e `FogoPilar`.
+- Da foice: os da espada, mais graves (`Sons.doVento`), e o saque com som de madeira, porque ela não tem bainha.
 - Do arco: `ArcoPuxa`, `ArcoSolta`, `FlechaAcerta` e `FlechaCrava`, tocados pelo Arqueiro e pelo Impactos.
 - Arma ou escudo novo: aco e o padrao; de madeira leva `som = "madeira"` no item. Estocada nova: acrescentar no `doVento`.

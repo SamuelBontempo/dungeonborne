@@ -1,6 +1,7 @@
 --!strict
 -- Golpes: números de cada ataque, com a espada ou com os punhos, em segundos e studs. O cliente usa para animar e
--- mover, o servidor para conferir e dar o dano. As poses ficam em PosesGolpe e PosesPunhos (cliente).
+-- mover, o servidor para conferir e dar o dano. As poses ficam em PosesGolpe, PosesPunhos,
+-- PosesEscudo, PosesArco e PosesFoice (cliente).
 
 export type Golpe = {
 	duracao: number,
@@ -34,6 +35,10 @@ export type Golpe = {
 	-- Com o arco na mão (PosesArco), que não tem outros golpes: "arco" = quem acerta é ele, na mão esquerda; com "punho"
 	-- também, é a flecha na mão direita ou o pé
 	arco: boolean?,
+	-- Foice (PosesFoice): também um jeito de lutar próprio, com os nomes dos cliques da espada
+	comFoice: string?, -- com a foice na mão, este golpe vira aquele
+	foice: boolean?, -- só sai com ela
+	puxa: number?, -- studs/s com que quem levou é puxado para perto de quem bateu
 	reservado: boolean?, -- pronto, mas nenhum comando usa ainda
 	-- Espada e escudo (PosesEscudo): outro jeito de lutar, com os seus próprios golpes
 	comEscudo: string?, -- com um escudo no braço, este golpe vira aquele
@@ -51,22 +56,22 @@ local Golpes: { [string]: Golpe } = {
 	Leve1 = { -- diagonal, de cima da direita para baixo da esquerda
 		duracao = 0.62, impacto = { 0.12, 0.26 }, encadeia = 0.33, solta = 0.41, dano = 7, vigor = 5,
 		avanco = { 0.06, 0.27, 13 }, abertura = 110, parada = 0.05, tranco = 0.55, proximo = "Leve2",
-		comEscudo = "Escudo1",
+		comEscudo = "Escudo1", comFoice = "Foice1",
 	},
 	Leve2 = { -- a diagonal de volta, de cima da esquerda para baixo da direita
 		duracao = 0.66, impacto = { 0.16, 0.3 }, encadeia = 0.38, solta = 0.45, dano = 7, vigor = 5,
 		avanco = { 0.08, 0.3, 12 }, abertura = 110, parada = 0.05, tranco = 0.52, proximo = "Leve3",
-		comEscudo = "Escudo2",
+		comEscudo = "Escudo2", comFoice = "Foice2",
 	},
 	Leve3 = { -- na horizontal, da direita para a esquerda, passada mais longa
 		duracao = 0.7, impacto = { 0.15, 0.3 }, encadeia = 0.4, solta = 0.48, dano = 8.5, vigor = 6,
 		avanco = { 0.08, 0.32, 15 }, abertura = 110, parada = 0.06, tranco = 0.65, proximo = "Leve4",
-		comEscudo = "Escudo3",
+		comEscudo = "Escudo3", comFoice = "Foice3",
 	},
 	Leve4 = { -- fecha: a lâmina sobe da esquerda e desce reta
 		duracao = 0.94, impacto = { 0.29, 0.44 }, encadeia = 0.62, solta = 0.69, dano = 13.5, vigor = 8,
 		avanco = { 0.2, 0.43, 18 }, abertura = 90, parada = 0.085, tranco = 0.6, proximo = "Leve1", fecha = true,
-		comEscudo = "Escudo4",
+		comEscudo = "Escudo4", comFoice = "Foice4",
 	},
 	-- Clique esquerdo no ar: a espada sobe junto com o corpo, espera a queda e desce com ele. O preço é a
 	-- recuperação longa no chão, para o pulo não virar o único jeito de atacar
@@ -74,33 +79,36 @@ local Golpes: { [string]: Golpe } = {
 		duracao = 1.02, impacto = { 0.18, 0.35 }, encadeia = 0.62, solta = 0.72, dano = 15, vigor = 13,
 		avanco = { 0, 0.4, 13 }, embala = 0.24, freio = 0.26, abertura = 100, parada = 0.085, tranco = 0.62,
 		proximo = "Leve2", aereo = true, carga = { 0.15, 1, 1.5 }, queda = 0.13,
+		comFoice = "FoiceAereo",
 	},
 	-- Clique esquerdo durante o passo (Q)
 	Estocada = { -- passo para a frente: aproveita o embalo e fura
 		duracao = 0.74, impacto = { 0.13, 0.3 }, encadeia = 0.42, solta = 0.5, dano = 12, vigor = 7,
 		avanco = { 0, 0.32, 27 }, abertura = 70, parada = 0.07, tranco = 0.5, proximo = "Leve2", dePasso = true,
+		comFoice = "FoiceEstocada",
 	},
 	Recuo = { -- passo para trás: corta enquanto o corpo desliza para longe, num movimento só
 		duracao = 0.66, impacto = { 0.07, 0.22 }, encadeia = 0.34, solta = 0.42, dano = 7.5, vigor = 6,
 		avanco = { 0, 0.4, 9 }, freio = 0.05, alcance = 2.3,
 		abertura = 110, parada = 0.03, tranco = 0.4, proximo = "Leve2", dePasso = true, recua = true,
+		comFoice = "FoiceRecuo",
 	},
 	-- Clique esquerdo correndo: aproveita a espada que já vem atrás do corpo
 	Corrida = {
 		duracao = 0.76, impacto = { 0.1, 0.29 }, encadeia = 0.38, solta = 0.5, dano = 12, vigor = 8,
 		avanco = { 0, 0.44, 27 }, abertura = 120, parada = 0.06, tranco = 0.55, proximo = "Leve2",
-		comEscudo = "EscudoCorrida",
+		comEscudo = "EscudoCorrida", comFoice = "FoiceCorrida",
 	},
 	-- Clique direito
 	Pesado = { -- torce o corpo inteiro e varre
 		duracao = 1.1, impacto = { 0.43, 0.62 }, encadeia = 0.78, solta = 0.84, dano = 22, vigor = 14,
 		avanco = { 0.38, 0.6, 24 }, abertura = 120, parada = 0.11, tranco = 0.8, proximo = "Leve1", pesado = true,
-		carga = { 0.3, 0.9, 1.7 }, cargaDano = 1.8, aviso = 0.32, comEscudo = "EscudoPesado",
+		carga = { 0.3, 0.9, 1.7 }, cargaDano = 1.8, aviso = 0.32, comEscudo = "EscudoPesado", comFoice = "FoicePesado",
 	},
 	PesadoCorrida = { -- passada longa, a espada desce por cima do ombro
 		duracao = 1, impacto = { 0.39, 0.54 }, encadeia = 0.72, solta = 0.78, dano = 25.5, vigor = 15,
 		avanco = { 0, 0.5, 25 }, abertura = 90, parada = 0.12, tranco = 0.8, proximo = "Leve1", pesado = true,
-		carga = { 0.24, 0.9, 1.7 }, cargaDano = 1.8, aviso = 0.26, comEscudo = "Trombada",
+		carga = { 0.24, 0.9, 1.7 }, cargaDano = 1.8, aviso = 0.26, comEscudo = "Trombada", comFoice = "FoiceMoinho",
 	},
 	-- Espada e escudo: a lâmina trabalha por trás do escudo, em estocadas e cortes curtos, e ele também bate. Menos
 	-- dano que a espada sozinha, em troca da defesa. Nos cliques os nomes continuam os da espada: quem troca é o "comEscudo"
@@ -187,6 +195,54 @@ local Golpes: { [string]: Golpe } = {
 		duracao = 0.8, impacto = { 0.2, 0.34 }, encadeia = 0.52, solta = 0.56, dano = 5, vigor = 8,
 		avanco = { 0.1, 0.32, 17 }, abertura = 70, parada = 0.08, tranco = 0.55, proximo = "Arco1", arco = true, fecha = true,
 		punho = "Right Shin", repele = 26,
+	},
+	-- Foice, de duas mãos (PosesFoice): lenta, comprida e larga. Cada golpe é uma volta que alimenta a seguinte, e o arco
+	-- pega quem estiver em volta. O preço é a preparação: quem entra antes de a lâmina sair interrompe tudo
+	Foice1 = { -- do ombro esquerdo, desce abrindo para a direita
+		duracao = 0.84, impacto = { 0.17, 0.35 }, encadeia = 0.45, solta = 0.56, dano = 8.5, vigor = 7,
+		avanco = { 0.08, 0.34, 11 }, abertura = 125, parada = 0.055, tranco = 0.7, proximo = "Leve2", foice = true,
+	},
+	Foice2 = { -- o cabo gira nas mãos e a lâmina volta subindo, da direita para a esquerda
+		duracao = 0.88, impacto = { 0.2, 0.37 }, encadeia = 0.45, solta = 0.58, dano = 8.5, vigor = 7,
+		avanco = { 0.1, 0.37, 11 }, abertura = 125, parada = 0.055, tranco = 0.75, proximo = "Leve3", foice = true,
+	},
+	Foice3 = { -- a colheita: o corpo segue a lâmina numa volta inteira
+		duracao = 1, impacto = { 0.2, 0.56 }, encadeia = 0.64, solta = 0.74, dano = 10.5, vigor = 9,
+		avanco = { 0.12, 0.54, 12 }, abertura = 180, parada = 0.05, tranco = 0.95, proximo = "Leve4", foice = true,
+		giro = { 0.1, 0.56 },
+	},
+	Foice4 = { -- fecha: crava por trás do alvo e puxa
+		duracao = 1.16, impacto = { 0.33, 0.47 }, encadeia = 0.78, solta = 0.86, dano = 16, vigor = 11,
+		avanco = { 0.22, 0.45, 13 }, abertura = 80, parada = 0.1, tranco = 0.7, proximo = "Leve1", foice = true, fecha = true,
+		puxa = 24, forte = true,
+	},
+	FoiceAereo = { -- as duas mãos no alto, e a lâmina crava na frente com a queda
+		duracao = 1.12, impacto = { 0.18, 0.36 }, encadeia = 0.7, solta = 0.8, dano = 17, vigor = 15,
+		avanco = { 0, 0.4, 13 }, embala = 0.24, freio = 0.26, abertura = 95, parada = 0.095, tranco = 0.75,
+		proximo = "Leve2", foice = true, aereo = true, carga = { 0.15, 1, 1.5 }, queda = 0.13,
+	},
+	FoiceEstocada = { -- saindo do passo para a frente: a cabeça da foice vai reta e a lâmina volta rasgando
+		duracao = 0.84, impacto = { 0.13, 0.36 }, encadeia = 0.5, solta = 0.58, dano = 12, vigor = 9,
+		avanco = { 0, 0.3, 24 }, abertura = 75, parada = 0.07, tranco = 0.65, proximo = "Leve2", foice = true, dePasso = true,
+	},
+	FoiceRecuo = { -- saindo do passo para trás: ceifa o espaço que o corpo deixa
+		duracao = 0.76, impacto = { 0.08, 0.26 }, encadeia = 0.42, solta = 0.5, dano = 8.5, vigor = 8,
+		avanco = { 0, 0.4, 9 }, freio = 0.05, alcance = 1.6,
+		abertura = 120, parada = 0.03, tranco = 0.45, proximo = "Leve2", foice = true, dePasso = true, recua = true,
+	},
+	FoiceCorrida = { -- a lâmina que vinha arrastada atrás passa rente ao chão
+		duracao = 0.9, impacto = { 0.13, 0.34 }, encadeia = 0.48, solta = 0.6, dano = 13, vigor = 10,
+		avanco = { 0, 0.46, 25 }, abertura = 130, parada = 0.065, tranco = 0.7, proximo = "Leve1", foice = true,
+	},
+	FoicePesado = { -- a ceifa: torce tudo para trás e varre a frente inteira
+		duracao = 1.28, impacto = { 0.5, 0.72 }, encadeia = 0.94, solta = 1, dano = 25, vigor = 17,
+		avanco = { 0.42, 0.7, 20 }, abertura = 145, parada = 0.12, tranco = 0.9, proximo = "Leve1", foice = true, pesado = true,
+		carga = { 0.32, 1, 1.8 }, cargaDano = 1.8, aviso = 0.34,
+	},
+	FoiceMoinho = { -- pesado da investida: gira com a foice toda aberta enquanto o corpo ainda desliza
+		duracao = 1.26, impacto = { 0.42, 0.8 }, encadeia = 0.96, solta = 1.02, dano = 25, vigor = 18,
+		avanco = { 0, 0.76, 21 }, abertura = 180, parada = 0.09, tranco = 0.9, proximo = "Leve1", foice = true, pesado = true,
+		carga = { 0.26, 1, 1.8 }, cargaDano = 1.8, aviso = 0.28, giro = { 0.34, 0.8 },
 	},
 	-- Só o escudo (PosesEscudo): ele fura e corta com a ponta, bate com a face, e a mão e o pé livres ajudam
 	-- (referência do Samuel: Capitão América). Os nomes dos cliques são os dos socos, e quem

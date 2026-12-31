@@ -339,7 +339,7 @@ local function step(self, dt)
 
 	-- Sem SP: curvado, puxando o ar
 	blade = Ofegante.aplicar(character, pose, blade, self.moving, (1 - roll) * (1 - self.air)
-		* (1 - max(self.sit, self.climb)) * (1 - Golpe.peso(character)) * (if stepTime then 1 - Passo.peso(stepTime) else 1), dt)
+		* (1 - max(self.sit, self.climb)) * (1 - Golpe.peso(character)) * (if stepTime then 1 - Passo.peso(stepTime) else 1), dt, Saque.comFoice(character))
 
 	-- Lançando magia o corpo é dela
 	blade = Conjuro.aplicar(character, pose, blade)
@@ -383,7 +383,9 @@ local function step(self, dt)
 	local grounded = (1 - self.air) * (1 - self.sit) * (1 - self.climb)
 	self.action = actionWeightOf(humanoid)
 	-- Rolando, a altura vem do applyRoll: a conta pelas pernas não vale de cabeça para baixo
-	applyPose(rig, pose, grounded * (1 - roll), self.action, ArcoMao.maos(character))
+	local hands = ArcoMao.maos(character) or Saque.maos(character, blade, (1 - roll) * (1 - max(self.sit, self.climb))
+		* (1 - Conjuro.peso(character)) * (1 - Ofegante.respiro(character) * (1 - Golpe.peso(character))))
+	applyPose(rig, pose, grounded * (1 - roll), self.action, hands)
 	local swordArm = rig.arm[1]
 	if swordArm and rig.torso then
 		local hand = swordArm.lower or swordArm.upper

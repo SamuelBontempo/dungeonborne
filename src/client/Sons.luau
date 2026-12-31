@@ -185,7 +185,11 @@ end
 function Sons.doVento(personagem: Model, golpe: any): (string, number)
 	local batedor = Sons.batedor(personagem, golpe)
 	local forte = golpe.pesado or golpe.fecha or golpe.aereo
-	if golpe.bate then
+	if golpe == Golpes.FoiceEstocada then
+		return "Estocada", 0.85
+	elseif golpe.foice then
+		return if forte or golpe.giro then "CorteForte" else "CorteLeve", if golpe.pesado then 0.78 else 0.85 -- lâmina maior, mais lenta
+	elseif golpe.bate then
 		return "VentoEscudo", if forte then 0.85 else 1
 	elseif batedor == "punho" then
 		return "VentoSoco", if forte then 0.8 else 1

@@ -17,6 +17,7 @@ RPG de Roblox em blocos (grind, souls-like, PvP e PvE fortes), sincronizado com 
 | Socos | guia/punhos.md |
 | Escudos, espada com escudo, só escudo | guia/escudo.md |
 | Arco e flecha | guia/arco.md |
+| Foice | guia/foice.md |
 | Magias, fogo, aba Magias | guia/magias.md |
 | SP, status, níveis, EXP, requisitos, regeneração | guia/status.md |
 | Inventário, item novo, loot, qualidade | guia/itens.md |

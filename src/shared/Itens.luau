@@ -6,6 +6,8 @@
 --     RelativeCFrame em relação a ele (igual às peças de customização);
 --   * arma: um Model com a peça "Cabo" na origem e a ponta para +Y (3.5 na espada de uma mão, igual
 --     nos dois fios); a bainha é outro Model, na mesma origem, com a peça "Boca".
+--   * foice: como a espada, sem bainha: o cabo reto no eixo Y (a mão esquerda corre por ele), a lâmina para -X com o
+--     fio por dentro da curva e as medidas do FoiceCombate (Saque, Ataque e BrilhoEspada contam com elas).
 --   * escudo: um Model com a peça "Punho" (a almofada do braço). A origem é onde o antebraço encosta nas
 --     costas dele, a frente para -Z e o topo para +Y.
 --   * arco: um Model com a peça "Cabo" na origem (a mão esquerda), a ponta de cima para +Y, a flecha para -Z e a corda
@@ -43,9 +45,10 @@ export type Item = {
 	som: string?, -- arma ou escudo: "madeira" muda o barulho; sem nada, aço (Sons)
 	arma: boolean?, -- na mão direita: só aparece ao sacar (R), animada pelo Saque
 	duasMaos: boolean?, -- na mão direita, mas ocupa também a esquerda (Inventario)
+	foice: boolean?, -- foice de duas mãos: golpes e corpo próprios (PosesFoice)
 	-- arma de tiro (Arco): os modelos da flecha e da aljava
 	arco: { flecha: string, aljava: string }?,
-	porte: string?, -- arma: como ela aparece guardada no corpo (Porte); "Cintura" = de uma mão
+	porte: string?, -- arma: como ela aparece guardada no corpo (Porte); "Cintura" = de uma mão, "Costas" = foice
 	bainha: string?, -- arma: modelo da bainha em Equipamentos, com a peça "Boca"
 	-- escudo (na mão esquerda): parte do dano que o bloqueio segura (sem escudo, 0.8), SP gasto por ponto de dano
 	-- (sem escudo, 1.7) e graus para cada lado da frente em que ele vale (sem escudo, 75)
@@ -733,6 +736,21 @@ local LISTA: { [string]: Item } = {
 		arco = { flecha = "FlechaCaca", aljava = "AljavaCaca" },
 		vista = Vector3.new(-1, 0, -0.35),
 	},
+	-- Foice (duas mãos): golpes largos e longos, mais lentos que os da espada. Ver PosesFoice
+	FoiceCombate = {
+		nome = "Foice de Combate",
+		descricao = "Ferramenta de campo que alguém reforçou para a guerra. A colheita mudou.",
+		raridade = "Comum",
+		nivel = 1,
+		espaco = "MaoDireita",
+		duasMaos = true,
+		modelo = "FoiceCombate",
+		dano = 0.85,
+		escala = { STR = "C", DEX = "D" },
+		arma = true,
+		foice = true,
+		porte = "Costas",
+	},
 	EscudoMadeira = {
 		nome = "Escudo de Madeira",
 		descricao = "Já foi tampa de barril. Subiu na vida.",
@@ -866,7 +884,7 @@ Itens.KIT_INICIAL = table.freeze({
 		"CapuzCacador", "CasacoCacador", "BotasCacador",
 		"ElmoGuardaReal", "CouracaGuardaReal", "GrevasGuardaReal",
 		"EscudoMadeira", "EscudoCavaleiro", "EscudoGuardaReal",
-		"ArcoCaca",
+		"ArcoCaca", "FoiceCombate",
 	},
 })
 
@@ -890,6 +908,7 @@ Itens.KIT_NOVOS = table.freeze({
 	"ElmoGuardaReal", "CouracaGuardaReal", "GrevasGuardaReal",
 	"EscudoMadeira", "EscudoCavaleiro", "EscudoGuardaReal",
 	"ArcoCaca",
+	"FoiceCombate",
 })
 
 local comQualidade: { [string]: { [number]: Item } } = {}
@@ -910,6 +929,12 @@ end
 -- InventarioService publica no personagem. Um inimigo sem qualidade usa os números do catálogo
 function Itens.naMao(personagem: Instance?, mao: string): Item?
 	return if personagem then Itens.obter(personagem:GetAttribute(mao), personagem:GetAttribute(mao .. "Qualidade")) else nil
+end
+
+-- Quem está com uma foice equipada: outros golpes, outro corpo
+function Itens.comFoice(personagem: Instance?): boolean
+	local item = if personagem then Itens.obter(personagem:GetAttribute("Arma")) else nil
+	return item ~= nil and item.foice == true
 end
 
 -- Só o que se equipa tem qualidade; o resto (materiais, por exemplo) é tudo igual e empilha

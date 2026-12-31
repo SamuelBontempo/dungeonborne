@@ -8,8 +8,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Impulso = require(ReplicatedStorage:WaitForChild("Impulso")) :: any
 local Quadros = require(script.Parent:WaitForChild("Quadros")) :: any
-local PosesEspada = require(script.Parent:WaitForChild("PosesEspada")) :: any
-local PosesPunhos = require(script.Parent:WaitForChild("PosesPunhos")) :: any
 
 local Passo = {}
 
@@ -112,9 +110,8 @@ function Passo.velocidade(k: number, final: number, personagem: Model?): number
 	return Impulso.passo(k, final, if personagem then math.clamp(-Passo.frente(personagem), 0, 1) else 0)
 end
 
--- Pose do instante k. Na diagonal mistura o passo da frente (ou de trás) com o do lado
-function Passo.pose(personagem: Model, k: number, desarmado: boolean?): Pose
-	local poses = if desarmado then PosesPunhos else PosesEspada
+-- Pose do instante k, com os quadros de um estilo (PosesEspada, PosesPunhos, PosesFoice). Na diagonal mistura o passo da frente (ou de trás) com o do lado
+function Passo.pose(personagem: Model, k: number, poses: any): Pose
 	local dados = passos[personagem]
 	local frente, lado = dados.frente, dados.lado
 	local total = math.max(frente * frente + lado * lado, 0.001)

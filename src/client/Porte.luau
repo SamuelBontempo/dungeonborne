@@ -12,6 +12,7 @@ export type Lugar = {
 	membro: string,
 	cf: CFrame, -- da origem da arma, em relação ao membro
 	boca: number, -- altura da boca da bainha, onde ela balança
+	costas: boolean?, -- o lugar depende da roupa: vem do Porte.foiceNasCostas
 }
 
 local Porte = {}
@@ -29,6 +30,7 @@ end
 
 local LUGARES: { [string]: Lugar } = {
 	-- Armas de uma mão: no lado esquerdo, para a mão direita puxar
+	Costas = { membro = "Torso", cf = CFrame.identity, boca = 0, costas = true }, -- foice: medida em cada corpo (foiceNasCostas)
 	Cintura = { membro = "Torso", cf = naCintura(Vector3.new(-0.86, 0.02, -1.36), 45, 17), boca = 1 },
 }
 
@@ -73,11 +75,15 @@ end
 -- arco levitando, e entrar um pouco num capuz ou numa gola não incomoda (pedido do Samuel)
 Porte.NomeArco, Porte.NomeFlecha, Porte.NomeAljava = "Arco", "Flecha", "Aljava"
 export type Encosto = { fundo: number, graus: number } -- z das costas atrás do meio da peça, e o quanto elas inclinam
-export type Encostos = { arco: Encosto, aljava: Encosto }
-Porte.ENCOSTO_NU = { arco = { fundo = RENTE, graus = 0 }, aljava = { fundo = RENTE, graus = 0 } } :: Encostos
+export type Encostos = { arco: Encosto, aljava: Encosto, foice: Encosto }
+Porte.ENCOSTO_NU = { arco = { fundo = RENTE, graus = 0 }, aljava = { fundo = RENTE, graus = 0 },
+	foice = { fundo = RENTE, graus = 0 } } :: Encostos
 local ARCO, TOMBA_ARCO = Vector2.new(-0.22, -0.3), 30 -- meio da peça nas costas, e graus da diagonal
 local ALJAVA, TOMBA_ALJAVA = Vector2.new(0.32, 0.26), -28
 local MEIA_VERGA, AFUNDA = 0.17, 0.14 -- meia grossura do arco; quanto a aljava entra na roupa, para o arco caber por cima
+-- A foice cruza as costas com a cabeça por cima do ombro direito e a lâmina atravessada atrás da nuca. "mão" é a origem dela
+local FOICE, TOMBA_FOICE = Vector2.new(0.02, -0.06), -30
+local MEIO_CABO = 0.15
 local INCLINA_MAXIMO = 9
 
 function Porte.arcoNasCostas(encosto: Encosto, abre: number?, deita: number?): CFrame
@@ -87,6 +93,11 @@ end
 function Porte.aljavaNasCostas(encosto: Encosto): CFrame
 	return CFrame.new(ALJAVA.X, ALJAVA.Y, encosto.fundo - AFUNDA) * CFrame.Angles(math.rad(-encosto.graus), 0, 0)
 		* CFrame.Angles(0, 0, math.rad(TOMBA_ALJAVA))
+end
+
+function Porte.foiceNasCostas(encosto: Encosto, deita: number?): CFrame
+	return CFrame.new(FOICE.X, FOICE.Y, encosto.fundo + MEIO_CABO) * CFrame.Angles(math.rad(-encosto.graus), 0, 0)
+		* CFrame.Angles(0, 0, math.rad(TOMBA_FOICE - 56 * (deita or 0)))
 end
 
 type Caixa = { cf: CFrame, meio: Vector3, raio: number }
@@ -163,6 +174,7 @@ function Porte.encostos(personagem: Model): Encostos
 	return {
 		arco = encostar(caixas, ARCO, TOMBA_ARCO, { -1.9, -1.5, -1.1, -0.7, -0.2 }, { 0.3, 0.65, 1, 1.3 }, { 2, 1 }),
 		aljava = encostar(caixas, ALJAVA, TOMBA_ALJAVA, { -0.8, -0.57, -0.33 }, { -0.1, 0.13, 0.37, 0.6 }, { 2, 2 }),
+		foice = encostar(caixas, FOICE, TOMBA_FOICE, { -1.3, -1, -0.7, -0.3 }, { 0.2, 0.55, 0.9, 1.2 }, { 1, 1 }),
 	}
 end
 
@@ -298,7 +310,8 @@ function Porte.vestirBoneco(boneco: Model, arma: string?): boolean
 	if not lugar or not membro then
 		return false
 	end
-	colar(boneco, item.modelo, membro.CFrame * lugar.cf)
+	local onde = if lugar.costas then Porte.foiceNasCostas(Porte.encostos(boneco).foice) else lugar.cf
+	colar(boneco, item.modelo, membro.CFrame * onde)
 	if item.bainha then
 		colar(boneco, item.bainha, membro.CFrame * lugar.cf)
 	end
