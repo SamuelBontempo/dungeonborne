@@ -66,15 +66,18 @@ function Porte.nasCostas(fundo: number, abre: number?): CFrame
 	return alca * CFrame.Angles(math.rad(-(abre or 0)), 0, 0) * CFrame.new(0, ALTURA_COSTAS - 0.8, 0) * giro
 end
 
--- O arco nas costas, atravessado: a ponta de cima para fora do ombro esquerdo e a corda para o lado de fora, longe da
--- cabeça. A aljava vai do outro lado, com a boca no ombro direito. "fundo" = Porte.fundoCostas
+-- A aljava fica rente às costas, em diagonal, com a boca e as penas acima do ombro direito, que é por onde a mão chega.
+-- O arco cruza por cima dela na outra diagonal, da ponta no ombro esquerdo à ponta no quadril direito, com o punho no meio
+-- das costas. No rolamento ele deita na largura do corpo ("deita" de 0 a 1), senão as pontas fincam no chão.
+-- "fundo" = Porte.fundoCostas
 Porte.NomeArco, Porte.NomeFlecha, Porte.NomeAljava = "Arco", "Flecha", "Aljava"
-function Porte.arcoNasCostas(fundo: number, abre: number?): CFrame
-	return CFrame.new(-0.42, -0.1, fundo - CURVA + 0.2) * CFrame.Angles(math.rad(-(abre or 0)), 0, 0)
-		* CFrame.Angles(0, 0, math.rad(25)) * CFrame.Angles(0, math.rad(-90), 0)
+local GROSSA = 0.42 -- da aljava: o arco passa por fora dela
+function Porte.arcoNasCostas(fundo: number, abre: number?, deita: number?): CFrame
+	return CFrame.new(-0.22, -0.3, fundo - CURVA + GROSSA + 0.17) * CFrame.Angles(math.rad(-(abre or 0)), 0, 0)
+		* CFrame.Angles(0, 0, math.rad(30 + 56 * (deita or 0))) * CFrame.Angles(0, math.rad(90), 0)
 end
 function Porte.aljavaNasCostas(fundo: number): CFrame
-	return CFrame.new(0.5, 0, fundo - CURVA) * CFrame.Angles(0, 0, math.rad(-18))
+	return CFrame.new(0.32, 0.26, fundo - CURVA) * CFrame.Angles(0, 0, math.rad(-28))
 end
 
 -- O punho do arco, se ele está no corpo

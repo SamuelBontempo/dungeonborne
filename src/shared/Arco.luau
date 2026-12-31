@@ -18,12 +18,12 @@ Arco.TRANCO = 0.3 -- segundos sem atacar para quem levou: interrompe, mas não p
 Arco.PARADA = 6 -- studs/s: o máximo que se anda mirando
 
 -- Segundos de cada parte do tiro. Com a flecha já na mão, o primeiro pula a BUSCA
-Arco.BUSCA = 0.3 -- a mão vai à aljava
-Arco.ENCAIXA = 0.14 -- a flecha chega à corda
+Arco.BUSCA = 0.42 -- a mão vai à aljava
+Arco.ENCAIXA = 0.21 -- a flecha chega à corda
 Arco.PUXA = 0.34 -- a corda vem até o rosto
 Arco.SOLTA = 0.13 -- a mão abre, antes de buscar outra
 Arco.PRONTA = Arco.BUSCA + Arco.ENCAIXA + Arco.PUXA
-Arco.ENTRE = Arco.SOLTA + Arco.PRONTA -- de uma flecha à outra
+Arco.ENTRE = Arco.SOLTA + Arco.PRONTA -- de uma flecha à outra: 1,1 s (pedido do Samuel)
 
 Arco.VELOCIDADE = 150 -- studs/s
 Arco.QUEDA = 28 -- studs/s²: bem menos que a do mundo, para o arco dela ser leve

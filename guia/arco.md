@@ -20,3 +20,6 @@ Mudar dano, cadência ou queda da flecha: só `shared/Arco`.
 - Golpes `Arco1` a `Arco4` (haste para um lado, para o outro, flecha na mao como punhal, chute que afasta): `arco = true` em Golpes, o servidor so aceita com arco. Somam 19 de dano, contra 42 do combo da espada.
 - Inimigo acertado de longe vai atras ate 180 studs (`CACA` no Inimigo).
 - Ver sem Studio e lutas simuladas: `arco/sim/` nos arquivos do projeto.
+- Pedidos do Samuel (31/12/2026, polimento): uma flecha a cada 1,1 s (`ENTRE`, a soma dos tempos do `Arco`; a primeira sai rápido porque a flecha já está na corda), arco maior (4,9 studs, quase a altura do personagem) e um lugar melhor nas costas.
+- Nas costas (`Porte.arcoNasCostas` e `aljavaNasCostas`): aljava rente e em diagonal, com a boca acima do ombro direito; o arco cruza por cima dela na outra diagonal. Rolando ou sentado ele deita na largura do corpo (`deita`), senão finca no chão.
+- Mudou o tamanho do arco no gerador: acertar `FIO`, `PONTA_FIO`, `BRACO` e o 1.86 do `vestir` no ArcoMao, e a caixa `ARCO` do Ataque.

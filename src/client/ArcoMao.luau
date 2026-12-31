@@ -26,10 +26,11 @@ local NAS_COSTAS, SOLTA_COSTAS = 0.34, 0.85 -- parte do caminho em que a mão o 
 local VOLTA = Vector3.new(-0.5, 0.1, 0.5) -- studs para fora do corpo no meio dessa volta
 local MEDIR = 0.5 -- de quanto em quanto tempo confere a grossura de capa e armadura nas costas
 local ERGUE = 0.18 -- segundos para o corpo entrar na mira, ou sair dela
-local FIO = 0.57 -- da mão do arco à corda em repouso
-local PONTA_FIO = 1.83 -- do punho a onde a corda se prende
+local FIO = 0.66 -- da mão do arco à corda em repouso
+local PONTA_FIO = 2.28 -- do punho a onde a corda se prende
 local ENCAIXE = Regras.BUSCA + Regras.ENCAIXA -- instante em que a flecha está na corda
 local PEGOU = Regras.BUSCA * 0.6 -- e em que ela sai da aljava
+local BRACO = 0.42 -- do punho a onde cada braço dele começa, e dobra
 local VERGA = 11 -- graus que cada braço do arco dobra, ao todo, com a corda no rosto
 local INCLINA = -2 -- graus que o arco tomba para a direita ao mirar
 -- Onde as mãos ficam, a partir do pescoço e na direção da mira: { com a flecha na corda, com a corda no rosto }
@@ -48,7 +49,7 @@ type Estado = {
 	aljava: Model?, juntaAljava: Motor6D?,
 	fios: { Beam }, no: Attachment?, dobras: { Dobra },
 	saque: number, -- 0 = nas costas, 1 = na mão
-	fundo: number, medidoEm: number, abre: number,
+	fundo: number, medidoEm: number, abre: number, deita: number,
 	pedido: boolean?, -- mira do próprio jogador, sem esperar o servidor
 	mira: number, -- 0 a 1: quanto o corpo está na mira
 	mirando: boolean,
@@ -80,7 +81,7 @@ local function estadoDe(personagem: Model): Estado
 		return atual
 	end
 	local novo: Estado = {
-		fios = {}, dobras = {}, saque = 0, fundo = 0.6, medidoEm = 0, abre = 0, mira = 0, mirando = false, inclina = 0, inclinaAlvo = 0,
+		fios = {}, dobras = {}, saque = 0, fundo = 0.6, medidoEm = 0, abre = 0, deita = 0, mira = 0, mirando = false, inclina = 0, inclinaAlvo = 0,
 		t = 0, parado = 1, fio = 0, soltoHa = 9, desviou = 0, dobrado = 0,
 	}
 	estados[personagem] = novo
@@ -146,8 +147,8 @@ local function vestir(personagem: Model, estado: Estado, item: any, id: string?)
 			local sinal = if lado == "Cima" then 1 else -1
 			local altura = math.abs(solda.C0.Position.Y)
 			table.insert(estado.dobras, {
-				solda = solda, base = solda.C0, pivo = CFrame.new(0, sinal * 0.36, 0),
-				parte = sinal * math.clamp((altura - 0.36) / 1.5, 0.1, 1),
+				solda = solda, base = solda.C0, pivo = CFrame.new(0, sinal * BRACO, 0),
+				parte = sinal * math.clamp((altura - BRACO) / 1.86, 0.1, 1),
 			})
 		end
 	end
@@ -185,8 +186,8 @@ local function vergar(estado: Estado, cabo: BasePart, quanto: number)
 	for nome, sinal in { PontaCima = 1, PontaBaixo = -1 } do
 		local ponta = cabo:FindFirstChild(nome) :: Attachment?
 		if ponta then
-			local pivo = CFrame.new(0, sinal * 0.36, 0)
-			ponta.Position = pivo * CFrame.Angles(math.rad(VERGA * quanto * sinal), 0, 0) * Vector3.new(0, sinal * (PONTA_FIO - 0.36), FIO)
+			local pivo = CFrame.new(0, sinal * BRACO, 0)
+			ponta.Position = pivo * CFrame.Angles(math.rad(VERGA * quanto * sinal), 0, 0) * Vector3.new(0, sinal * (PONTA_FIO - BRACO), FIO)
 		end
 	end
 end
@@ -221,7 +222,11 @@ end
 -- Quanto a corda já veio, de 0 a 1; em 1 a flecha pode sair
 function ArcoMao.puxada(personagem: Model): number
 	local estado = estados[personagem]
-	return if estado and estado.mirando and estado.mira >= 0.95 then math.clamp((estado.t - ENCAIXE) / Regras.PUXA, 0, 1) else 0
+	if not estado or not estado.mirando or estado.mira < 0.95 then
+		return 0
+	end
+	-- Pela conta, o arredondamento pode parar um triz antes de 1
+	return if estado.t >= Regras.PRONTA then 1 else math.clamp((estado.t - ENCAIXE) / Regras.PUXA, 0, 1)
 end
 
 -- A flecha sai: devolve de onde (o meio dela), no espaço do personagem
@@ -272,6 +277,8 @@ function ArcoMao.aplicar(personagem: Model, pose: Pose, andando: number, noAr: n
 	atual.saque = math.clamp(antes + (if sobe then dt / TEMPO_PEGAR else -dt / (if magia then TEMPO_MAGIA else TEMPO_PEGAR)), 0, 1)
 	local k = atual.saque
 	atual.abre += (andando * 5 + 4 * noAr - atual.abre) * (1 - math.exp(-9 * dt))
+
+	atual.deita = math.max(rolando, ocupado * 0.5) -- sentado também: a ponta de baixo entraria no banco
 
 	-- Mira
 	local golpe = Golpe.peso(personagem)
@@ -380,7 +387,7 @@ function ArcoMao.posicionar(personagem: Model, esquerdo: CFrame, direito: CFrame
 	estado.juntaAljava.Transform = Porte.aljavaNasCostas(estado.fundo)
 	local k, t = estado.saque, estado.t
 	local cabo = estado.junta.Part1 :: BasePart
-	local costas = Porte.arcoNasCostas(estado.fundo + 0.25 * suave(0, NAS_COSTAS, k), estado.abre)
+	local costas = Porte.arcoNasCostas(estado.fundo + 0.25 * suave(0, NAS_COSTAS, k), estado.abre, estado.deita)
 	local corpo = estado.corpo or Poses.GUARDA
 	local maoE, maoD = (esquerdo * Articulacoes.MAO).Position, (direito * Articulacoes.MAO).Position
 	local mira = suave(0, 1, estado.mira)
