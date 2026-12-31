@@ -4,6 +4,7 @@
 -- Com a espada na mão, ou com os punhos erguidos, o rolamento vira um passo (módulo Passo). Com a trava de mira ou bloqueando, o
 -- personagem encara a câmera e o passo sai para a frente, para trás ou para o lado. Sem elas, o
 -- passo é para a frente do corpo, na direção em que ele anda. Parado, passo para trás.
+-- Com o arco é sempre o rolamento (pedido do Samuel): quem luta de longe precisa da distância.
 -- Com a trava de mira ligada, ir para trás também é um passo, mesmo sem espada: rolar de costas
 -- obrigaria o corpo a virar e desvirar.
 
@@ -91,7 +92,9 @@ local function comecar()
 	local corpo: Vector3? = Giro.noPlano(root.CFrame.LookVector)
 	local pedida: Vector3? = Giro.noPlano(humanoid.MoveDirection)
 	local olhar: Vector3? = nil
-	if Saque.sacada(personagem) then
+	if Saque.sacada(personagem) and Saque.comArco(personagem) then
+		olhar = nil
+	elseif Saque.sacada(personagem) then
 		-- Só com a trava ou bloqueando o corpo encara a câmera. Sem elas ele já corre virado para onde
 		-- anda: o passo é sempre para a frente dele, sem virar e desvirar
 		local encarando = Giro.pediu("Trava") or Giro.pediu("Bloqueio")
