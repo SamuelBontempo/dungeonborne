@@ -50,7 +50,8 @@ type Estado = {
 	aljava: Model?, juntaAljava: Motor6D?,
 	fios: { Beam }, no: Attachment?, dobras: { Dobra },
 	saque: number, -- 0 = nas costas, 1 = na mão
-	fundo: number, medidoEm: number, abre: number, deita: number,
+	encostos: any, -- onde ele e a aljava encostam nas costas (Porte)
+	medidoEm: number, abre: number, deita: number,
 	pedido: boolean?, -- mira do próprio jogador, sem esperar o servidor
 	mira: number, -- 0 a 1: quanto o corpo está na mira
 	mirando: boolean,
@@ -86,7 +87,7 @@ local function estadoDe(personagem: Model): Estado
 		return atual
 	end
 	local novo: Estado = {
-		fios = {}, dobras = {}, saque = 0, fundo = 0.6, medidoEm = 0, abre = 0, deita = 0, mira = 0, mirando = false, inclina = 0, inclinaAlvo = 0,
+		fios = {}, dobras = {}, saque = 0, encostos = Porte.ENCOSTO_NU, medidoEm = 0, abre = 0, deita = 0, mira = 0, mirando = false, inclina = 0, inclinaAlvo = 0,
 		t = 0, parado = 1, fio = 0, soltoHa = 9, desviou = 0, dobrado = 0,
 		carga = 0, forca = 1, rolando = 0,
 	}
@@ -300,7 +301,7 @@ function ArcoMao.aplicar(personagem: Model, pose: Pose, andando: number, noAr: n
 		return
 	end
 	if (atual.saque < 1 or atual.medidoEm == 0) and os.clock() - atual.medidoEm > MEDIR then
-		atual.medidoEm, atual.fundo = os.clock(), Porte.fundoCostas(personagem)
+		atual.medidoEm, atual.encostos = os.clock(), Porte.encostos(personagem)
 	end
 
 	-- Costas e mão
@@ -426,10 +427,10 @@ function ArcoMao.posicionar(personagem: Model, esquerdo: CFrame, direito: CFrame
 		return
 	end
 	local dentro = tronco:Inverse()
-	estado.juntaAljava.Transform = Porte.aljavaNasCostas(estado.fundo)
+	estado.juntaAljava.Transform = Porte.aljavaNasCostas(estado.encostos.aljava)
 	local k, t = estado.saque, estado.t
 	local cabo = estado.junta.Part1 :: BasePart
-	local costas = Porte.arcoNasCostas(estado.fundo + 0.25 * suave(0, NAS_COSTAS, k), estado.abre, estado.deita)
+	local costas = Porte.arcoNasCostas(estado.encostos.arco, estado.abre, estado.deita) + Vector3.new(0, 0, 0.25 * suave(0, NAS_COSTAS, k))
 	local corpo = estado.corpo or Poses.GUARDA
 	local maoE, maoD = (esquerdo * Articulacoes.MAO).Position, (direito * Articulacoes.MAO).Position
 	local mira = suave(0, 1, estado.mira)
