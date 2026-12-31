@@ -22,7 +22,7 @@ local PES = 3 -- do centro do corpo ao chão, em pé
 local ALTO = 1 -- studs dos pés ao chão para o clique virar golpe aéreo: um degrau não conta
 local PULO_JUNTO = 0.1 -- pular até este tempo depois do clique ainda vira golpe aéreo
 local PUNHO = Vector3.new(1.7, 2.2, 1.7) -- caixa do soco, em volta do punho
-local ARCO = Vector3.new(1.4, 4.4, 1.6) -- caixa da pancada com o arco, em volta do punho dele
+local ARCO = Vector3.new(1.4, 5, 1.6) -- caixa da pancada com o arco, em volta do punho dele
 local ESCUDO = Vector3.new(2.6, 3, 2) -- caixa do golpe com o escudo, na frente dele
 
 local CollectionService = game:GetService("CollectionService")
